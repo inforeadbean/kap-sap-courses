@@ -58,7 +58,7 @@ export function AdminLoginForm() {
               <ShieldCheck className="size-3.5 text-bean-400" /> Team access
             </span>
             <h1 className="font-display mt-5 text-4xl font-bold tracking-tight text-ink-900">Admin console</h1>
-            <p className="mt-2 text-ink-400">Sign in with your Redbean team account</p>
+            <p className="mt-2 text-ink-400">Sign in with your team account</p>
 
             <label htmlFor="admin-email" className="mt-10 block text-sm font-medium text-ink-700">Email</label>
             <div className="group relative mt-2">

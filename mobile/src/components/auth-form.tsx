@@ -1,10 +1,9 @@
 import { Icon, type IconName } from '@/components/icon';
 import { Image } from 'expo-image';
-import { Link } from 'expo-router';
+import { Link, router } from 'expo-router';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import {
   ActivityIndicator,
-  ImageBackground,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -15,26 +14,24 @@ import {
   View,
   type TextInputProps,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { LinearGradient } from 'expo-linear-gradient';
 
+import { HelpPill } from '@/components/ui';
 import { ApiError, parseIdentifier } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
-import { brand } from '@/lib/brand';
+import { brand, font, isRoyal } from '@/lib/brand';
+import { SUPPORT_PHONE } from '@/lib/config';
 import { storage } from '@/lib/storage';
 
 const LAST_KEY = 'rb_last_identifier';
 const RESEND_SECONDS = 30;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
-/** Faded Redbean beans in the corners, like the web login. Decorative only. */
-const BEANS = [
-  { top: 380, left: -26, size: 96, rotate: '-28deg', opacity: 0.07 },
-  { top: 520, right: -34, size: 150, rotate: '14deg', opacity: 0.06 },
-  { bottom: 90, left: -18, size: 110, rotate: '-12deg', opacity: 0.06 },
-  { bottom: 30, right: 40, size: 70, rotate: '-35deg', opacity: 0.08 },
-] as const;
-
-/** Login and register in one screen: details, then the 6 digit code. Same look as the web login. */
+/**
+ * Login and register in one screen (Look 9 Ocean Blue): a centred white card on the light page with the
+ * Redbean logo, the details step and then the six code boxes, with "Step 1 of 2" under the card.
+ */
 export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
   const { requestOtp, verifyOtp } = useAuth();
   const isRegister = mode === 'register';
@@ -103,101 +100,126 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
     if (c.length === 6) void verify(c);
   };
 
+  const back = () => {
+    if (step === 'verify') {
+      setStep('identify');
+      setCode('');
+      setError(null);
+      return;
+    }
+    if (router.canGoBack()) router.back();
+    else router.replace('/welcome');
+  };
+
   return (
-    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
-      {BEANS.map((b, i) => (
-        <Image key={i} source={require('../../assets/brand/redbean-mark.png')} contentFit="contain" style={[styles.bean, { width: b.size, height: b.size, opacity: b.opacity, transform: [{ rotate: b.rotate }] }, b]} />
-      ))}
+    <SafeAreaView style={styles.safe} edges={isRoyal ? ['bottom'] : ['top', 'bottom']}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-          <View style={styles.column}>
-            <Banner />
+          {isRoyal ? <PhotoTop step={step} onBack={back} /> : null}
+          <View style={[styles.column, isRoyal && styles.sheet]}>
+            <View style={[styles.topRow, isRoyal && { display: 'none' }]}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={step === 'verify' ? 'Back to your details' : 'Back to About the app'}
+                onPress={back}
+                style={({ pressed }) => [styles.back, pressed && { opacity: 0.7 }]}
+                hitSlop={8}
+              >
+                <Icon name="chevron-back" size={18} color={brand.ink} />
+                <Text style={styles.backText}>{step === 'verify' ? 'Back' : 'About the app'}</Text>
+              </Pressable>
+              {/* Signed out, Help can only call or WhatsApp, so it shows once the helpline number is set */}
+              {SUPPORT_PHONE ? <HelpPill /> : null}
+            </View>
+
+            <View style={[styles.card, isRoyal && styles.cardSheet]}>
+              {isRoyal ? null : (
+                <View style={styles.mark}>
+                  <Image source={require('../../assets/brand/redbean-logo.png')} contentFit="contain" style={styles.markImg} accessibilityLabel="Red Bean Hospitality" />
+                </View>
+              )}
+
+              {step === 'identify' ? (
+                <>
+                  <Text style={styles.h1} accessibilityRole="header">
+                    {isRegister ? 'Create your account' : 'Welcome back'}
+                  </Text>
+                  <Text style={styles.sub}>{isRegister ? 'Join Kitchen Auto Pilot. We will check your WhatsApp number with a code.' : 'Sign in with your WhatsApp number or email.'}</Text>
+
+                  <View style={{ gap: 14, marginTop: 18, alignSelf: 'stretch' }}>
+                    {isRegister ? (
+                      <>
+                        <IconField label="Full name" icon="person-outline" value={name} onChangeText={(v) => { setName(v); setError(null); }} placeholder="Your full name" autoComplete="name" />
+                        <IconField label="Email" icon="mail-outline" value={email} onChangeText={(v) => { setEmail(v); setError(null); }} placeholder="you@example.com" autoCapitalize="none" keyboardType="email-address" autoComplete="email" />
+                      </>
+                    ) : null}
+                    <IconField
+                      label={isRegister ? 'WhatsApp number' : 'WhatsApp number or email'}
+                      icon={isPhone || isRegister ? 'call-outline' : 'mail-outline'}
+                      value={identifier}
+                      onChangeText={(v) => { setIdentifier(v); setError(null); }}
+                      placeholder={isRegister ? '98765 43210' : 'you@example.com or 98765 43210'}
+                      autoCapitalize="none"
+                      keyboardType={isRegister ? 'phone-pad' : 'email-address'}
+                      autoComplete={isRegister ? 'tel' : 'username'}
+                      error={!!error}
+                      badge={parsed ? (isPhone ? 'WhatsApp' : 'Email') : undefined}
+                      onSubmitEditing={send}
+                    />
+                  </View>
+
+                  {error ? <Text style={styles.error}>{error}</Text> : null}
+
+                  <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: remember }} onPress={() => setRemember((r) => !r)} style={styles.remember}>
+                    <View style={[styles.check, remember && styles.checkOn]}>{remember ? <Icon name="checkmark" size={14} color="#fff" /> : null}</View>
+                    <Text style={styles.rememberText}>Remember me</Text>
+                  </Pressable>
+
+                  <PrimaryButton label={isRegister ? 'Send code' : 'Get code'} icon={isPhone || isRegister ? 'logo-whatsapp' : 'mail-outline'} busy={busy} disabled={!valid} onPress={send} />
+
+                  <View style={styles.note}>
+                    <Icon name="lock-closed-outline" size={14} color={brand.muted} />
+                    <Text style={styles.noteText}>No password. We send a 6 digit code.</Text>
+                  </View>
+                </>
+              ) : (
+                <>
+                  <Text style={styles.h1} accessibilityRole="header">
+                    Enter your code
+                  </Text>
+                  <Text style={styles.sub}>
+                    We sent a 6 digit code {isPhone ? 'on WhatsApp' : 'by email'} to {mask(parsed?.value ?? '')}.
+                  </Text>
+
+                  <CodeBoxes code={code} onChange={onCode} error={!!error} />
+                  {__DEV__ ? <Text style={styles.devHint}>Demo mode: the code is 123456 for student accounts.</Text> : null}
+                  {error ? <Text style={styles.error}>{error}</Text> : null}
+
+                  <Pressable accessibilityRole="button" disabled={resendIn > 0 || busy} onPress={send} style={styles.textButton}>
+                    <Text style={[styles.resend, resendIn > 0 && { color: brand.muted, fontFamily: font.medium }]}>
+                      {resendIn > 0 ? `Resend code in 0:${String(resendIn).padStart(2, '0')}` : 'Send the code again'}
+                    </Text>
+                  </Pressable>
+                  <PrimaryButton label="Verify and sign in" busy={busy} disabled={code.length !== 6} onPress={() => verify(code)} />
+                  <Pressable accessibilityRole="button" onPress={back} style={styles.textButton}>
+                    <Text style={styles.link}>Change {isRegister || isPhone ? 'number' : 'email'}</Text>
+                  </Pressable>
+                </>
+              )}
+            </View>
+
+            <Text style={styles.stepLine}>{step === 'identify' ? `Step 1 of 2 · ${isRegister ? 'your details' : 'your number'}` : 'Step 2 of 2 · code step'}</Text>
 
             {step === 'identify' ? (
-              <View style={styles.form}>
-                <Text style={styles.h1} accessibilityRole="header">
-                  {isRegister ? 'Create your account' : 'Welcome back'}
-                </Text>
-                <Text style={styles.sub}>{isRegister ? 'Join Redbean Academy. We will verify your WhatsApp number.' : 'Sign in with your email or WhatsApp number'}</Text>
+              <Text style={styles.switch}>
+                {isRegister ? 'Already have an account? ' : 'New here? '}
+                <Link href={isRegister ? '/login' : '/register'} style={styles.link}>
+                  {isRegister ? 'Sign in' : 'Create an account'}
+                </Link>
+              </Text>
+            ) : null}
 
-                <View style={{ gap: 14, marginTop: 20 }}>
-                  {isRegister ? (
-                    <>
-                      <IconField label="Full name" icon="person-outline" value={name} onChangeText={(v) => { setName(v); setError(null); }} placeholder="Your full name" autoComplete="name" />
-                      <IconField label="Email" icon="mail-outline" value={email} onChangeText={(v) => { setEmail(v); setError(null); }} placeholder="you@example.com" autoCapitalize="none" keyboardType="email-address" autoComplete="email" />
-                    </>
-                  ) : null}
-                  <IconField
-                    label={isRegister ? 'WhatsApp number' : 'Email or WhatsApp number'}
-                    icon={isPhone || isRegister ? 'call-outline' : 'mail-outline'}
-                    value={identifier}
-                    onChangeText={(v) => { setIdentifier(v); setError(null); }}
-                    placeholder={isRegister ? '98765 43210' : 'you@example.com or 98765 43210'}
-                    autoCapitalize="none"
-                    keyboardType={isRegister ? 'phone-pad' : 'email-address'}
-                    autoComplete={isRegister ? 'tel' : 'username'}
-                    error={!!error}
-                    badge={parsed ? (isPhone ? 'WhatsApp' : 'Email') : undefined}
-                    onSubmitEditing={send}
-                  />
-                </View>
-
-                {error ? <Text style={styles.error}>{error}</Text> : null}
-
-                <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: remember }} onPress={() => setRemember((r) => !r)} style={styles.remember}>
-                  <View style={[styles.check, remember && styles.checkOn]}>{remember ? <Icon name="checkmark" size={14} color="#fff" /> : null}</View>
-                  <Text style={styles.rememberText}>Remember me</Text>
-                </Pressable>
-
-                <PrimaryButton label={isRegister ? 'Send code' : 'Continue with OTP'} busy={busy} disabled={!valid} onPress={send} />
-
-                <View style={styles.note}>
-                  <Icon name="lock-closed-outline" size={14} color="#8b8b95" />
-                  <Text style={styles.noteText}>No password needed. We will send a one-time code.</Text>
-                </View>
-
-                <View style={styles.divider} />
-                <Text style={styles.switch}>
-                  {isRegister ? 'Already have an account? ' : 'New to Redbean? '}
-                  <Link href={isRegister ? '/login' : '/register'} style={styles.link}>
-                    {isRegister ? 'Sign in' : 'Create an account'}
-                  </Link>
-                </Text>
-              </View>
-            ) : (
-              <View style={styles.form}>
-                <Text style={styles.h1} accessibilityRole="header">
-                  Enter the code
-                </Text>
-                <Text style={styles.sub}>
-                  We sent a 6 digit code to {isPhone ? 'your WhatsApp' : 'your email'} {mask(parsed?.value ?? '')}
-                </Text>
-
-                <CodeBoxes code={code} onChange={onCode} error={!!error} />
-                {__DEV__ ? <Text style={styles.devHint}>Demo mode: the code is 123456 for student accounts.</Text> : null}
-                {error ? <Text style={styles.error}>{error}</Text> : null}
-
-                <View style={{ height: 8 }} />
-                <PrimaryButton label="Verify and sign in" busy={busy} disabled={code.length !== 6} onPress={() => verify(code)} />
-
-                <Pressable accessibilityRole="button" disabled={resendIn > 0 || busy} onPress={send} style={styles.textButton}>
-                  <Text style={[styles.link, resendIn > 0 && { color: '#9a9aa3' }]}>{resendIn > 0 ? `Send the code again in ${resendIn}s` : 'Send the code again'}</Text>
-                </Pressable>
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => {
-                    setStep('identify');
-                    setCode('');
-                    setError(null);
-                  }}
-                  style={styles.textButton}
-                >
-                  <Text style={styles.plainLink}>Use a different {isRegister || isPhone ? 'number' : 'email'}</Text>
-                </Pressable>
-              </View>
-            )}
-
-            <Text style={styles.terms}>By continuing you agree to the Redbean Academy terms and privacy policy.</Text>
+            <Text style={styles.terms}>By continuing you agree to the Kitchen Auto Pilot terms and privacy policy.</Text>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -205,18 +227,44 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
   );
 }
 
-/** Flagship course banner on a photo with the red wash, as on the web login for phones. */
-function Banner() {
+/**
+ * Royal Purple login top (Look 19 "photo"): the team photo under a dark wash, back link and Help on top,
+ * the Redbean name, proof line and the promise at the bottom. The form sheet slides up over its lower edge.
+ */
+function PhotoTop({ step, onBack }: { step: 'identify' | 'verify'; onBack: () => void }) {
+  const insets = useSafeAreaInsets();
   return (
-    <ImageBackground source={require('../../assets/brand/community-group.webp')} style={styles.banner} imageStyle={{ borderRadius: 24 }} resizeMode="cover">
-      <View style={styles.bannerWash} />
-      <Image source={require('../../assets/brand/redbean-logo-white.png')} contentFit="contain" style={styles.logo} accessibilityLabel="Red Bean Hospitality" />
-      <View style={{ gap: 2 }}>
-        <Text style={styles.bannerKicker}>FLAGSHIP COURSE</Text>
-        <Text style={styles.bannerTitle}>CGR Mastery Program</Text>
-        <Text style={styles.bannerMeta}>4 months · Live classes · Mentorship</Text>
+    <View style={[styles.photo, { paddingTop: insets.top + 10 }]}>
+      <Image source={require('../../assets/brand/community-group.webp')} contentFit="cover" style={StyleSheet.absoluteFill} />
+      <LinearGradient colors={['rgba(8,6,8,0.6)', 'rgba(8,6,8,0.1)', `rgba(${brand.rgb.ink},0.88)`]} locations={[0, 0.38, 1]} style={StyleSheet.absoluteFill} />
+      <View style={styles.photoInner}>
+        <View style={styles.topRow}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={step === 'verify' ? 'Back to your details' : 'Back to About the app'}
+            onPress={onBack}
+            style={({ pressed }) => [styles.back, pressed && { opacity: 0.7 }]}
+            hitSlop={8}
+          >
+            <Icon name="chevron-back" size={18} color="#fff" />
+            <Text style={[styles.backText, { color: '#fff' }]}>{step === 'verify' ? 'Back' : 'About the app'}</Text>
+          </Pressable>
+          {SUPPORT_PHONE ? <HelpPill onDark /> : null}
+        </View>
+        <View style={{ gap: 6 }}>
+          <View style={styles.brandRow}>
+            <View style={styles.brandMark}>
+              <Image source={require('../../assets/brand/redbean-logo-white.png')} contentFit="contain" style={{ width: 56, height: 46 }} accessibilityLabel="Red Bean Hospitality" />
+            </View>
+            <Text style={styles.brandName}>Kitchen Auto Pilot</Text>
+          </View>
+          <Text style={styles.photoKicker}>20+ years · 350+ success stories</Text>
+          <Text style={styles.photoTitle} accessibilityRole="header">
+            Win your first food contract
+          </Text>
+        </View>
       </View>
-    </ImageBackground>
+    </View>
   );
 }
 
@@ -226,9 +274,9 @@ function IconField({ label, icon, badge, error, ...props }: TextInputProps & { l
     <View style={{ gap: 6 }}>
       <Text style={styles.label}>{label}</Text>
       <View style={[styles.field, focus && styles.fieldFocus, error && styles.fieldError]}>
-        <Icon name={icon} size={20} color={focus || error ? brand.red : '#8b8b95'} />
+        <Icon name={icon} size={20} color={focus ? brand.accent : error ? brand.bad : brand.muted} />
         <TextInput
-          placeholderTextColor="#a2a2ab"
+          placeholderTextColor={brand.placeholder}
           {...props}
           onFocus={(e) => {
             setFocus(true);
@@ -283,11 +331,11 @@ function CodeBoxes({ code, onChange, error }: { code: string; onChange: (v: stri
   );
 }
 
-function PrimaryButton({ label, busy, disabled, onPress }: { label: string; busy?: boolean; disabled?: boolean; onPress: () => void }) {
+function PrimaryButton({ label, icon, busy, disabled, onPress }: { label: string; icon?: IconName; busy?: boolean; disabled?: boolean; onPress: () => void }) {
   return (
     <Pressable accessibilityRole="button" disabled={disabled || busy} onPress={onPress} style={({ pressed }) => [styles.primary, (disabled || busy) && { opacity: 0.45 }, pressed && { opacity: 0.85 }]}>
-      {busy ? <ActivityIndicator color="#fff" /> : <Text style={styles.primaryText}>{label}</Text>}
-      {!busy ? <Icon name="arrow-forward" size={18} color="#fff" /> : null}
+      {busy ? <ActivityIndicator color="#fff" /> : icon ? <Icon name={icon} size={19} color="#fff" /> : null}
+      {!busy ? <Text style={styles.primaryText}>{label}</Text> : null}
     </Pressable>
   );
 }
@@ -313,45 +361,66 @@ function friendly(e: unknown, phase: 'send' | 'verify') {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: '#fff' },
-  bean: { position: 'absolute' },
+  safe: { flex: 1, backgroundColor: brand.bg },
   scroll: { flexGrow: 1, alignItems: 'center' },
-  column: { width: '100%', maxWidth: 460, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 24, gap: 6 },
-  banner: { height: 176, borderRadius: 24, overflow: 'hidden', justifyContent: 'space-between', padding: 18 },
-  bannerWash: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(122,12,24,0.8)', borderRadius: 24 },
-  logo: { width: 112, height: 56 },
-  bannerKicker: { color: '#ff7a86', fontSize: 11.5, fontWeight: '800', letterSpacing: 1.6 },
-  bannerTitle: { color: '#fff', fontSize: 23, fontWeight: '800' },
-  bannerMeta: { color: 'rgba(255,255,255,0.78)', fontSize: 13.5 },
-  form: { marginTop: 22 },
-  h1: { fontSize: 34, lineHeight: 40, fontWeight: '800', color: brand.ink, letterSpacing: -0.6 },
-  sub: { fontSize: 16.5, lineHeight: 24, color: '#6b6b76', marginTop: 6 },
-  label: { fontSize: 15, fontWeight: '700', color: brand.ink },
-  field: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 56, borderRadius: 16, borderWidth: 1.5, borderColor: '#e4e1da', backgroundColor: '#fff', paddingHorizontal: 14 },
-  fieldFocus: { borderColor: brand.red },
-  fieldError: { borderColor: brand.red, backgroundColor: '#fff8f8' },
-  fieldInput: { flex: 1, fontSize: 17, color: brand.ink, paddingVertical: 12, ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null) },
-  badge: { backgroundColor: brand.redTint, borderRadius: 99, paddingHorizontal: 9, paddingVertical: 3 },
-  badgeText: { color: brand.redDark, fontSize: 12, fontWeight: '800' },
-  error: { color: brand.redDark, fontSize: 15, marginTop: 10 },
-  remember: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, marginTop: 8, alignSelf: 'flex-start' },
-  check: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: '#cfcbc2', alignItems: 'center', justifyContent: 'center' },
-  checkOn: { backgroundColor: brand.red, borderColor: brand.red },
-  rememberText: { fontSize: 16, color: '#3f3f46' },
-  primary: { flexDirection: 'row', gap: 8, minHeight: 56, borderRadius: 28, backgroundColor: brand.red, alignItems: 'center', justifyContent: 'center', marginTop: 6 },
-  primaryText: { color: '#fff', fontSize: 17.5, fontWeight: '700' },
+  column: { width: '100%', maxWidth: 460, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 24, gap: 14 },
+  topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44 },
+  back: { flexDirection: 'row', alignItems: 'center', gap: 2, minHeight: 44, paddingRight: 8 },
+  backText: { fontFamily: font.bold, fontSize: 15.5, color: brand.ink },
+
+  card: {
+    backgroundColor: brand.surface,
+    borderRadius: 20,
+    paddingHorizontal: 20,
+    paddingVertical: 24,
+    alignItems: 'center',
+    marginTop: 8,
+    shadowColor: brand.ink,
+    shadowOpacity: 0.1,
+    shadowRadius: 20,
+    shadowOffset: { width: 0, height: 10 },
+    elevation: 4,
+  },
+  // Royal: photo top + form sheet
+  photo: { minHeight: 300, justifyContent: 'flex-end', paddingBottom: 46 },
+  photoInner: { flex: 1, width: '100%', maxWidth: 460, alignSelf: 'center', paddingHorizontal: 18, justifyContent: 'space-between', gap: 40 },
+  brandRow: { flexDirection: 'row', alignItems: 'center', gap: 9, marginBottom: 6 },
+  brandMark: { alignItems: 'center', justifyContent: 'center' },
+  brandName: { fontFamily: font.bold, fontSize: 16, color: '#fff' },
+  photoKicker: { fontFamily: font.bold, fontSize: 14, color: 'rgba(255,255,255,0.9)' },
+  photoTitle: { fontFamily: font.heavy, fontSize: 30, lineHeight: 35, color: '#fff', letterSpacing: -0.4 },
+  sheet: { maxWidth: '100%', marginTop: -28, backgroundColor: brand.bg, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingTop: 10 },
+  cardSheet: { backgroundColor: 'transparent', shadowOpacity: 0, elevation: 0, marginTop: 0, paddingTop: 10, alignItems: 'stretch', width: '100%', maxWidth: 440, alignSelf: 'center' },
+  mark: { width: 84, height: 72, alignItems: 'center', justifyContent: 'center', marginBottom: 14 },
+  markImg: { width: 62, height: 52 },
+  h1: { fontFamily: font.heavy, fontSize: 26, lineHeight: 32, color: brand.ink, letterSpacing: -0.4, textAlign: 'center' },
+  sub: { fontFamily: font.regular, fontSize: 15.5, lineHeight: 22, color: brand.muted, marginTop: 6, textAlign: 'center' },
+  label: { fontFamily: font.bold, fontSize: 15, color: brand.ink },
+  field: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 56, borderRadius: 12, borderWidth: 1.5, borderColor: brand.line, backgroundColor: brand.surface, paddingHorizontal: 14 },
+  fieldFocus: { borderColor: brand.accent, borderWidth: 2 },
+  fieldError: { borderColor: brand.bad, backgroundColor: '#fff8f8' },
+  fieldInput: { flex: 1, fontFamily: font.medium, fontSize: 17, color: brand.ink, paddingVertical: 12, ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null) },
+  badge: { backgroundColor: brand.tint, borderRadius: 99, paddingHorizontal: 9, paddingVertical: 3 },
+  badgeText: { fontFamily: font.bold, color: brand.accentDark, fontSize: 12 },
+  error: { fontFamily: font.medium, color: brand.bad, fontSize: 15, marginTop: 10, alignSelf: 'stretch' },
+  remember: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, marginTop: 6, alignSelf: 'flex-start' },
+  check: { width: 22, height: 22, borderRadius: 6, borderWidth: 2, borderColor: brand.lineStrong, alignItems: 'center', justifyContent: 'center' },
+  checkOn: { backgroundColor: brand.accent, borderColor: brand.accent },
+  rememberText: { fontFamily: font.medium, fontSize: 16, color: brand.ink },
+  primary: { flexDirection: 'row', gap: 8, minHeight: 54, borderRadius: 12, backgroundColor: brand.accent, alignItems: 'center', justifyContent: 'center', alignSelf: 'stretch', marginTop: 4 },
+  primaryText: { fontFamily: font.bold, color: '#fff', fontSize: 17 },
   note: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 14 },
-  noteText: { fontSize: 13.5, color: '#8b8b95' },
-  divider: { height: 1, backgroundColor: '#eeece8', marginTop: 22, marginBottom: 16 },
-  switch: { textAlign: 'center', fontSize: 16, color: '#6b6b76' },
-  link: { color: brand.red, fontWeight: '700', fontSize: 16 },
-  plainLink: { color: '#3f3f46', fontWeight: '600', fontSize: 16 },
-  textButton: { minHeight: 48, alignItems: 'center', justifyContent: 'center' },
-  terms: { textAlign: 'center', fontSize: 12.5, lineHeight: 18, color: '#9a9aa3', marginTop: 22, paddingHorizontal: 16 },
-  boxes: { flexDirection: 'row', justifyContent: 'space-between', gap: 8, marginTop: 24 },
-  box: { flex: 1, aspectRatio: 0.85, maxWidth: 62, borderRadius: 14, borderWidth: 1.5, borderColor: '#e4e1da', alignItems: 'center', justifyContent: 'center', backgroundColor: '#fff' },
-  boxActive: { borderColor: brand.red, borderWidth: 2 },
-  boxText: { fontSize: 26, fontWeight: '800', color: brand.ink },
+  noteText: { fontFamily: font.medium, fontSize: 13.5, color: brand.muted },
+  stepLine: { fontFamily: font.medium, textAlign: 'center', fontSize: 14, color: brand.muted },
+  switch: { fontFamily: font.regular, textAlign: 'center', fontSize: 16, color: brand.muted },
+  link: { fontFamily: font.bold, color: brand.accent, fontSize: 16 },
+  resend: { fontFamily: font.bold, color: brand.accent, fontSize: 15 },
+  textButton: { minHeight: 46, alignItems: 'center', justifyContent: 'center' },
+  terms: { fontFamily: font.regular, textAlign: 'center', fontSize: 12.5, lineHeight: 18, color: brand.placeholder, paddingHorizontal: 16 },
+  boxes: { flexDirection: 'row', justifyContent: 'space-between', gap: 7, marginTop: 20, alignSelf: 'stretch' },
+  box: { flex: 1, aspectRatio: 0.85, maxWidth: 56, borderRadius: 12, borderWidth: 1.5, borderColor: brand.line, alignItems: 'center', justifyContent: 'center', backgroundColor: brand.surface },
+  boxActive: { borderColor: brand.accent, borderWidth: 2.5 },
+  boxText: { fontFamily: font.heavy, fontSize: 24, color: brand.ink },
   hiddenInput: { position: 'absolute', opacity: 0.01, width: '100%', height: '100%' },
-  devHint: { fontSize: 14, color: '#6b6b76', marginTop: 12 },
+  devHint: { fontFamily: font.medium, fontSize: 14, color: brand.muted, marginTop: 12, textAlign: 'center' },
 });

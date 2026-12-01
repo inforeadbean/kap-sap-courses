@@ -9,7 +9,7 @@ import type {
   ProgramModule,
   User,
 } from "../types";
-import { curriculum } from "@/content/site";
+import { COURSE_KAP, COURSE_SAP, kapCurriculum as curriculum } from "@/content/site";
 
 /**
  * Deterministic mock data, generated relative to "now" so the portal always has
@@ -25,7 +25,7 @@ export function mockCoaches(): Coach[] {
   return [bobby, coachA];
 }
 
-const PROGRAM = "CGR Mastery Program";
+const PROGRAM = "Kitchen Auto Pilot";
 const BATCH = { id: 7, name: "Batch 07 · Oct 2026" };
 const IST_OFFSET_MIN = 330;
 
@@ -56,12 +56,12 @@ export function mockUser(identifier: string): User {
 }
 
 const lessonTitles: Record<number, string[]> = {
-  0: ["Designing a hospital kitchen that flows", "Equipment: buy, lease or client-supplied", "Building the site budget", "Workflow mapping for 3 meal services"],
-  1: ["NABH for F&B: what auditors check", "HACCP plan, step by step", "Food safety SOPs & logs", "Licences, FSSAI and renewals"],
-  2: ["Rostering for 24×7 sites", "Inventory & vendor management", "Food-cost control dashboard", "KPIs and monthly client reviews"],
-  3: ["Clinical nutrition basics", "Therapeutic diet planning", "Patient tray service", "Quality assurance & feedback loops"],
-  4: ["Reading a tender like a pro", "Proposals that get signed", "Negotiating cost-plus terms", "From one site to five"],
-  5: ["Live project brief", "Case study: 400-bed hospital", "Assessment prep", "Final mentorship"],
+  0: ["Designing a kitchen that runs itself", "Equipment: buy, lease or client-supplied", "Setting up stores and receiving", "Workflow for 3 meal services"],
+  1: ["Daily SOPs that run without you", "HACCP plan, step by step", "Hygiene audits made simple", "FSSAI licences and renewals"],
+  2: ["Recipe cost cards", "Inventory and vendor management", "Wastage and variance", "Your food-cost dashboard"],
+  3: ["Rostering for 24×7 sites", "Hiring and training cooks", "Supervisor checklists", "KPIs and monthly reviews"],
+  4: ["Monthly client reviews", "Handling complaints calmly", "Menu planning with the client", "Getting the contract renewed"],
+  5: ["Live project brief", "Case study: a 400-bed hospital kitchen", "Assessment prep", "Final mentorship"],
 };
 
 /** Silent branded clips made by scripts/make-demo-videos.mjs (public/demo). */
@@ -116,34 +116,17 @@ export function mockModules(now = new Date()): ProgramModule[] {
  */
 const shortCourseSeeds: { slug: string; title: string; tagline: string; cover: string; level: Course["level"]; coach: Coach; modules: { title: string; lessons: string[] }[] }[] = [
   {
-    slug: "kitchen-costing",
-    title: "Kitchen Costing Masterclass",
-    tagline: "Price every plate and protect your margin on cost-plus contracts.",
-    cover: "/photos/sector-industries.webp",
-    level: "Beginner",
-    coach: bobby,
-    modules: [
-      { title: "Costing basics", lessons: ["Welcome to the masterclass", "Recipe cost cards", "Yield and wastage"] },
-      { title: "Daily control", lessons: ["The consumption sheet", "Variance and what to do about it"] },
-    ],
-  },
-  {
-    slug: "haccp-essentials",
-    title: "HACCP & Food Safety Essentials",
-    tagline: "Set up a HACCP plan and the daily logs auditors ask for.",
+    slug: COURSE_SAP.slug,
+    title: COURSE_SAP.title,
+    tagline: "Find, pitch and close food contracts with a sales system that keeps running.",
     cover: "/photos/sector-corporate.webp",
     level: "Intermediate",
-    coach: coachA,
-    modules: [{ title: "HACCP in practice", lessons: ["Course introduction", "The 7 HACCP principles", "Critical control points in a hospital kitchen", "Daily logs and record keeping"] }],
-  },
-  {
-    slug: "first-hospital-contract",
-    title: "Winning Your First Hospital Contract",
-    tagline: "From tender reading to a signed cost-plus agreement.",
-    cover: "/photos/sector-hospitals.webp",
-    level: "Advanced",
     coach: bobby,
-    modules: [{ title: "The contract playbook", lessons: ["Before you bid", "Reading the tender", "Building the proposal", "Negotiation and closing"] }],
+    modules: [
+      { title: "Finding clients", lessons: ["Welcome to Sales Auto Pilot", "Who buys contract food services", "Building your lead list", "The first call and the first meeting"] },
+      { title: "Proposals and closing", lessons: ["Reading a tender", "Proposals that get signed", "Pricing a cost-plus proposal", "Negotiation and closing"] },
+      { title: "Sales on auto pilot", lessons: ["A follow-up system that runs itself", "Using a CRM every day", "Referrals and repeat business"] },
+    ],
   },
 ];
 
@@ -203,7 +186,7 @@ export function mockEnrollment(now = new Date()): Enrollment {
     id: 501,
     status: "active",
     enrolledAt: new Date(start.getTime() - 9 * 86_400_000).toISOString(),
-    program: { id: 1, title: PROGRAM, slug: "cgr-mastery", durationWeeks: 16 },
+    program: { id: 1, title: PROGRAM, slug: COURSE_KAP.slug, durationWeeks: 16 },
     batch: {
       id: BATCH.id,
       programId: 1,
@@ -254,24 +237,24 @@ export function mockSessions(now = new Date()): ClassSession[] {
   const soon = new Date(now.getTime() + 7 * 60_000);
 
   const seeds: Seed[] = [
-    { day: -12, h: 19, mins: 120, title: "Workflow mapping for 3 meal services", type: "live", module: "Healthcare Infrastructure", week: 4 },
-    { day: -10, h: 19, mins: 120, title: "NABH for F&B: what auditors check", type: "live", module: "Compliance & Standards", week: 5 },
+    { day: -12, h: 19, mins: 120, title: "Workflow mapping for 3 meal services", type: "live", module: "Kitchen Setup", week: 4 },
+    { day: -10, h: 19, mins: 120, title: "Daily SOPs that run without you", type: "live", module: "SOPs & Food Safety", week: 5 },
     { day: -8, h: 11, mins: 90, title: "Webinar: Winning hospital tenders in 2027", type: "webinar", coach: bobby, desc: "Open webinar with guest procurement heads." },
-    { day: -7, h: 19, mins: 120, title: "HACCP plan, step by step", type: "live", module: "Compliance & Standards", week: 5 },
-    { day: -5, h: 19, mins: 120, title: "Food safety SOPs & logs", type: "live", module: "Compliance & Standards", week: 6 },
-    { day: -3, h: 19, mins: 120, title: "Licences, FSSAI and renewals", type: "live", module: "Compliance & Standards", week: 6, cancelled: false },
+    { day: -7, h: 19, mins: 120, title: "HACCP plan, step by step", type: "live", module: "SOPs & Food Safety", week: 5 },
+    { day: -5, h: 19, mins: 120, title: "Hygiene audits made simple", type: "live", module: "SOPs & Food Safety", week: 6 },
+    { day: -3, h: 19, mins: 120, title: "FSSAI licences and renewals", type: "live", module: "SOPs & Food Safety", week: 6, cancelled: false },
     { day: -2, h: 17, mins: 30, title: "Mentorship: proposal review", type: "mentorship", coach: bobby, desc: "1:1 with MD Sir on your hospital proposal." },
     { day: 1, h: 19, mins: 120, title: "Discipline class: The owner's morning", type: "live", coach: coachA, week: 7 },
-    { day: 2, h: 19, mins: 120, title: "Audit simulation: NABH walkthrough", type: "live", module: "Compliance & Standards", week: 7 },
+    { day: 2, h: 19, mins: 120, title: "Audit practice: kitchen walkthrough", type: "live", module: "SOPs & Food Safety", week: 7 },
     { day: 4, h: 11, mins: 90, title: "Webinar: Pricing cost-plus contracts", type: "webinar", desc: "Live breakdown of three real contract P&Ls." },
-    { day: 5, h: 19, mins: 120, title: "Rostering for 24×7 sites", type: "live", module: "Operations Management", week: 8 },
+    { day: 5, h: 19, mins: 120, title: "Recipe cost cards", type: "live", module: "Costing & Control", week: 8 },
     { day: 7, h: 16, mins: 30, title: "Mentorship: site expansion plan", type: "mentorship", coach: bobby },
-    { day: 8, h: 19, mins: 120, title: "Inventory & vendor management", type: "live", module: "Operations Management", week: 8 },
+    { day: 8, h: 19, mins: 120, title: "Inventory and vendor management", type: "live", module: "Costing & Control", week: 8 },
     { day: 9, h: 19, mins: 120, title: "Guest session: Hospital procurement", type: "live", coach: coachA, cancelled: true },
-    { day: 12, h: 19, mins: 120, title: "Food-cost control dashboard", type: "live", module: "Operations Management", week: 9 },
-    { day: 15, h: 19, mins: 120, title: "KPIs and monthly client reviews", type: "live", module: "Operations Management", week: 9 },
-    { day: 19, h: 19, mins: 120, title: "Reading a tender like a pro", type: "live", module: "Business Development", week: 10 },
-    { day: 22, h: 19, mins: 120, title: "Clinical nutrition basics", type: "live", module: "Patient Care Integration", week: 10 },
+    { day: 12, h: 19, mins: 120, title: "Your food-cost dashboard", type: "live", module: "Costing & Control", week: 9 },
+    { day: 15, h: 19, mins: 120, title: "Wastage and variance", type: "live", module: "Costing & Control", week: 9 },
+    { day: 19, h: 19, mins: 120, title: "Monthly client reviews", type: "live", module: "Client Handling", week: 10 },
+    { day: 22, h: 19, mins: 120, title: "Rostering for 24×7 sites", type: "live", module: "Team on Auto Pilot", week: 10 },
   ];
 
   const sessions: ClassSession[] = seeds.map((s, i) => {
@@ -309,13 +292,13 @@ export function mockSessions(now = new Date()): ClassSession[] {
       batchName: BATCH.name,
       programTitle: PROGRAM,
       title: "Live Q&A: Your compliance doubts",
-      description: "Bring your NABH and HACCP questions. Open floor with MD Sir.",
+      description: "Bring your SOP and HACCP questions. Open floor with MD Sir.",
       type: "live",
       coach: bobby,
       startsAt: live.toISOString(),
       endsAt: new Date(live.getTime() + 90 * 60_000).toISOString(),
       status: "live",
-      moduleTitle: "Compliance & Standards",
+      moduleTitle: "SOPs & Food Safety",
       week: 7,
       platform: "zoom",
       recordingEnabled: true,
@@ -337,7 +320,7 @@ export function mockSessions(now = new Date()): ClassSession[] {
       startsAt: soon.toISOString(),
       endsAt: new Date(soon.getTime() + 60 * 60_000).toISOString(),
       status: "scheduled",
-      moduleTitle: "Business Development",
+      moduleTitle: "Client Handling",
       week: 7,
       platform: "zoom",
       recordingEnabled: true,
@@ -373,8 +356,8 @@ export function mockPayments(now = new Date()): PaymentSummary {
 export function mockAnnouncements(now = new Date()): Announcement[] {
   const ago = (h: number) => new Date(now.getTime() - h * 3_600_000).toISOString();
   return [
-    { id: 1, title: "NABH audit checklist uploaded", body: "Download the 62-point checklist from Resources before Thursday's simulation.", createdAt: ago(5), pinned: true },
+    { id: 1, title: "Hygiene audit checklist uploaded", body: "Download the 62-point kitchen checklist from Resources before Thursday's audit practice.", createdAt: ago(5), pinned: true },
     { id: 2, title: "Offline meet-up · Delhi", body: "Batch 07 meet-up on the 14th. Register from the Events tab.", createdAt: ago(30), pinned: false },
-    { id: 3, title: "Recording added", body: "\"Licences, FSSAI and renewals\" is now available in Learn.", createdAt: ago(52), pinned: false },
+    { id: 3, title: "Recording added", body: "\"FSSAI licences and renewals\" is now available in Learn.", createdAt: ago(52), pinned: false },
   ];
 }

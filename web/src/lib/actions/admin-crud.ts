@@ -15,6 +15,7 @@ import { DEMO_VIDEOS, mockCoaches } from "../api/mock";
 import { nextId, store } from "../api/mock-store";
 import { isSafeCover } from "../course-covers";
 import type { ActionResult, BatchSummary, ClassSession, Course, CourseDraft, Lead, Lesson, PaymentRow, StudentRow } from "../types";
+import { COURSE_KAP } from "@/content/site";
 
 const STAFF = ["super_admin", "admin"] as const;
 const TEACHING = ["super_admin", "admin", "coach"] as const;
@@ -294,7 +295,7 @@ const fullSchema = detailsSchema
 
 /**
  * Edit a course. Courses made in the admin panel can change everything (dates, modules, lessons).
- * Built-in courses (the CGR program and the starter short courses) change their details only, so
+ * Built-in courses (Kitchen Auto Pilot and Sales Auto Pilot) change their details only, so
  * students keep their progress on the existing lessons.
  */
 export async function updateCourse(slug: string, input: CourseDraft): Promise<ActionResult<{ slug: string }>> {
@@ -371,7 +372,7 @@ export async function updateCourse(slug: string, input: CourseDraft): Promise<Ac
 export async function setCoursePublished(slug: string, publish: boolean): Promise<ActionResult> {
   await requireRole([...STAFF]);
   if (!isMock) return remote(`/admin/courses/${slug}`, "PATCH", { publish });
-  if (slug === "cgr-mastery" && !publish) return { ok: false, error: "The CGR program is what enrolled students study. It can't be unpublished." };
+  if (slug === COURSE_KAP.slug && !publish) return { ok: false, error: "Kitchen Auto Pilot is what enrolled students study. It can't be unpublished." };
   const created = store.createdCourses.find((c) => c.slug === slug);
   if (created) {
     created.status = publish ? "published" : "draft";
@@ -385,7 +386,7 @@ export async function setCoursePublished(slug: string, publish: boolean): Promis
 
 export async function deleteCourse(slug: string): Promise<ActionResult> {
   await requireRole([...STAFF]);
-  if (slug === "cgr-mastery") return { ok: false, error: "The CGR program can't be deleted: enrolled students study it." };
+  if (slug === COURSE_KAP.slug) return { ok: false, error: "Kitchen Auto Pilot can't be deleted: enrolled students study it." };
   if (!isMock) return remote(`/admin/courses/${slug}`, "DELETE", undefined, "Couldn't delete the course.");
   const i = store.createdCourses.findIndex((c) => c.slug === slug);
   if (i >= 0) store.createdCourses.splice(i, 1);

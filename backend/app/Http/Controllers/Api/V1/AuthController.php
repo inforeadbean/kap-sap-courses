@@ -94,6 +94,13 @@ class AuthController extends Controller
         }
         $user->forceFill(['phone_verified_at' => now()])->save();
 
+        // Refer and earn: a valid code links the new member to whoever shared it. An unknown code is ignored.
+        $ref = strtoupper(trim((string) $request->validated('ref')));
+        if ($ref !== '' && ($referrer = User::where('referral_code', $ref)->where('id', '!=', $user->id)->first())) {
+            $user->forceFill(['referred_by' => $referrer->id])->save();
+            \App\Models\Referral::create(['referrer_id' => $referrer->id, 'referred_id' => $user->id]);
+        }
+
         return $this->tokenResponse($user, $request->validated('device_name'), 201);
     }
 

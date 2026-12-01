@@ -108,7 +108,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
             }}
           >
             <h1 className="font-display text-4xl font-bold tracking-tight text-ink-900">{isRegister ? "Create your account" : "Welcome back"}</h1>
-            <p className="mt-2 text-ink-400">{isRegister ? "Join Redbean Academy. We'll verify your WhatsApp number." : "Sign in with your email or WhatsApp number"}</p>
+            <p className="mt-2 text-ink-400">{isRegister ? "Join Kitchen Auto Pilot. We'll verify your WhatsApp number." : "Sign in with your email or WhatsApp number"}</p>
 
             <div className="mt-10 space-y-4">
               {isRegister && (
@@ -162,14 +162,14 @@ export function AuthForm({ mode }: { mode: Mode }) {
 
             <div className="mt-8 border-t border-ink-100" />
             <p className="mt-6 text-center text-sm text-ink-400">
-              {isRegister ? "Already have an account? " : "New to Redbean? "}
+              {isRegister ? "Already have an account? " : "New here? "}
               <Link href={isRegister ? "/login" : "/register"} className="font-medium text-bean-600 underline-offset-4 hover:underline">
                 {isRegister ? "Log in" : "Create an account"}
               </Link>
             </p>
             {!isRegister && (
               <p className="mt-3 text-center text-xs text-ink-300">
-                Redbean team?{" "}
+                Team member?{" "}
                 <Link href="/admin/login" className="text-ink-500 underline-offset-4 hover:text-ink-900 hover:underline">
                   Admin login
                 </Link>

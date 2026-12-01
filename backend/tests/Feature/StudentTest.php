@@ -132,19 +132,19 @@ class StudentTest extends TestCase
     public function test_short_courses_are_open_to_any_student_with_their_progress(): void
     {
         $outsider = User::factory()->create(); // not enrolled in any batch
-        $res = $this->actingAs($outsider)->getJson('/api/v1/my/courses?kind=short')->assertOk()->assertJsonCount(3, 'data');
-        $this->assertSame(['kitchen-costing', 'haccp-essentials', 'first-hospital-contract'], array_column($res->json('data'), 'slug'));
-        $this->assertSame('/photos/sector-industries.webp', $res->json('data.0.cover'));
+        $res = $this->actingAs($outsider)->getJson('/api/v1/my/courses?kind=short')->assertOk()->assertJsonCount(1, 'data');
+        $this->assertSame(['sales-auto-pilot'], array_column($res->json('data'), 'slug'));
+        $this->assertSame('/photos/sector-corporate.webp', $res->json('data.0.cover'));
         $this->assertFalse($res->json('data.0.modules.0.lessons.1.locked')); // self-paced: nothing waits for a week
 
-        $lesson = Lesson::whereHas('module.program', fn ($q) => $q->where('slug', 'kitchen-costing'))->orderBy('id')->firstOrFail();
+        $lesson = Lesson::whereHas('module.program', fn ($q) => $q->where('slug', 'sales-auto-pilot'))->orderBy('id')->firstOrFail();
         $this->postJson("/api/v1/lessons/{$lesson->id}/progress", ['position' => 10])->assertOk()->assertJsonPath('data.watchedSec', 10);
-        $this->getJson('/api/v1/programs/kitchen-costing/modules')->assertOk()->assertJsonPath('data.0.lessons.0.watchedSec', 10);
+        $this->getJson('/api/v1/programs/sales-auto-pilot/modules')->assertOk()->assertJsonPath('data.0.lessons.0.watchedSec', 10);
     }
 
     public function test_cohort_program_modules_still_need_enrollment_even_with_short_courses_around(): void
     {
-        $this->actingAs(User::factory()->create())->getJson('/api/v1/programs/cgr-mastery/modules')->assertForbidden();
+        $this->actingAs(User::factory()->create())->getJson('/api/v1/programs/kitchen-auto-pilot/modules')->assertForbidden();
     }
 
     /* ───────── joining a class ───────── */

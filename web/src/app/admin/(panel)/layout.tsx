@@ -4,7 +4,7 @@ import { AdminSidebar, AdminTopbar } from "@/components/admin/shell";
 import { UserChip, UserChipSkeleton } from "@/components/portal/user-chip";
 import { getAllDoubts, getLeads } from "@/lib/api/data-admin";
 
-export const metadata: Metadata = { title: { default: "Admin console", template: "%s · Redbean Console" }, robots: { index: false } };
+export const metadata: Metadata = { title: { default: "Admin console", template: "%s · Kitchen Auto Pilot admin" }, robots: { index: false } };
 
 const Count = ({ n }: { n: number }) => (n ? <span className="relative ml-auto rounded-full bg-[var(--nav-chip)] px-2 py-0.5 text-[11px] tabular-nums">{n}</span> : null);
 async function NewLeadsBadge() {

@@ -8,7 +8,7 @@ import { CalendarDays, IndianRupee, Target, User } from "lucide-react";
 import type { BatchSummary } from "@/lib/types";
 import { cn, fmtDate, formatINR } from "@/lib/utils";
 import { ProgressRing } from "@/components/portal/session-ui";
-import { curriculum } from "@/content/site";
+import { kapCurriculum as curriculum } from "@/content/site";
 import { Card, Page, PageHeader, fadeUp } from "./ui";
 
 const statusCls = { upcoming: "bg-sky-50 text-sky-700", running: "bg-emerald-50 text-emerald-700", completed: "bg-ink-100 text-ink-500" } as const;
@@ -19,7 +19,7 @@ export function BatchesView({ batches, coaches }: { batches: BatchSummary[]; coa
   const del = useAdminAction();
   return (
     <Page>
-      <PageHeader title="Programs & batches" sub="CGR Food Contract Mastery Program · 16 weeks" actions={<AddButton onClick={() => setEditing("new")}>New batch</AddButton>} />
+      <PageHeader title="Programs & batches" sub="Kitchen Auto Pilot · 16 weeks" actions={<AddButton onClick={() => setEditing("new")}>New batch</AddButton>} />
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
         {batches.map((b) => {
           const pct = Math.round((b.seatsTaken / b.seats) * 100);
@@ -96,7 +96,7 @@ function BatchForm({ batch, coaches, onClose }: { batch: BatchSummary | "new" | 
   const coachList = [...new Set([...(editing ? [editing.coachName] : []), ...coaches])];
   const [f, setF] = useState(() => ({
     name: editing?.name ?? "",
-    programTitle: editing?.programTitle ?? "CGR Mastery Program",
+    programTitle: editing?.programTitle ?? "Kitchen Auto Pilot",
     start: editing ? isoToIstDate(editing.startDate) : "",
     end: editing ? isoToIstDate(editing.endDate) : "",
     seats: editing?.seats ?? 40,

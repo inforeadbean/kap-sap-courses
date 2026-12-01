@@ -3,8 +3,9 @@
 import Image from "next/image";
 import { Award, Check, Copy, Download, GraduationCap, Printer } from "lucide-react";
 import { toast } from "sonner";
-import { useT, useFmt } from "@/components/i18n";
+import { useT } from "@/components/i18n";
 import { Button } from "@/components/ui/button";
+import { dictionaries } from "@/lib/i18n/dict";
 import type { CertificateEntry, CertificateStep } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { EmptyState, PageHeader, Section, StatusPill, card } from "./ui";
@@ -48,7 +49,6 @@ export function CertificatesView({ entries, studentName }: { entries: Certificat
 
 function EarnedCard({ entry, fallbackName }: { entry: CertificateEntry; fallbackName: string }) {
   const { t } = useT();
-  const { fmtDate } = useFmt();
   const T = t.certificates;
   const c = entry.certificate!;
   const id = `cert-${c.code}`;
@@ -79,7 +79,7 @@ function EarnedCard({ entry, fallbackName }: { entry: CertificateEntry; fallback
 
   return (
     <article className={cn(card, "space-y-4 p-4 sm:p-5")}>
-      <CertificateSheet id={id} name={c.studentName || fallbackName} course={c.courseTitle} batch={entry.course.batchName} issued={fmtDate(c.issuedAt)} code={c.code} />
+      <CertificateSheet id={id} name={c.studentName || fallbackName} course={c.courseTitle} batch={entry.course.batchName} issuedAt={c.issuedAt} code={c.code} />
       <div className="flex flex-wrap items-center gap-3">
         <StatusPill tone="good" icon={Check}>{T.earnedPill}</StatusPill>
         <span className="text-sm text-fg-muted">
@@ -104,12 +104,15 @@ function EarnedCard({ entry, fallbackName }: { entry: CertificateEntry; fallback
   );
 }
 
-/** The certificate itself. Keeps A4 landscape proportions; text scales with its width (container units). */
-function CertificateSheet({ id, name, course, batch, issued, code }: { id: string; name: string; course: string; batch: string | null; issued: string; code: string }) {
-  const { t } = useT();
-  const T = t.certificates;
+/**
+ * The certificate itself, always in English like the official one served by Laravel. Keeps A4 landscape
+ * proportions; text scales with its width (container units).
+ */
+function CertificateSheet({ id, name, course, batch, issuedAt, code }: { id: string; name: string; course: string; batch: string | null; issuedAt: string; code: string }) {
+  const T = dictionaries.en.certificates;
+  const issued = new Date(issuedAt).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kolkata" });
   return (
-    <div id={id} className="rb-cert relative aspect-[297/210] w-full overflow-hidden rounded-lg bg-[#fdfbf8] text-ink-950 shadow-[0_18px_40px_-24px_rgb(0_0_0/0.35)] [container-type:inline-size]" aria-label={`${T.kicker}: ${name}, ${course}`}>
+    <div id={id} className="rb-cert rb-brand-red relative aspect-[297/210] w-full overflow-hidden rounded-lg bg-[#fdfbf8] text-ink-950 shadow-[0_18px_40px_-24px_rgb(0_0_0/0.35)] [container-type:inline-size]" aria-label={`${T.kicker}: ${name}, ${course}`}>
       <Image src="/brand/redbean-mark.png" alt="" aria-hidden width={240} height={240} className="pointer-events-none absolute -bottom-[8cqw] -right-[6cqw] w-[34cqw] rotate-[-24deg] opacity-[0.06]" />
       <Image src="/brand/redbean-mark.png" alt="" aria-hidden width={160} height={160} className="pointer-events-none absolute -left-[4cqw] -top-[5cqw] w-[20cqw] rotate-[30deg] opacity-[0.06]" />
       <div className="absolute inset-[2.2cqw] border-[0.35cqw] border-bean-600">
@@ -118,7 +121,7 @@ function CertificateSheet({ id, name, course, batch, issued, code }: { id: strin
       <div className="absolute inset-[5cqw_7cqw] flex flex-col items-center text-center">
         <Image src="/brand/redbean-logo.png" alt="Red Bean Hospitality" width={240} height={240} className="h-auto w-[13cqw]" />
         <div className="mt-[1.4cqw] font-bold uppercase text-[#b8862f]" style={{ fontSize: "1.35cqw", letterSpacing: "0.5cqw" }}>
-          Redbean Academy
+          Kitchen Auto Pilot
         </div>
         <div className="mt-[0.5cqw] font-serif font-bold" style={{ fontSize: "4.2cqw" }}>
           {T.kicker}
@@ -147,7 +150,7 @@ function CertificateSheet({ id, name, course, batch, issued, code }: { id: strin
             </div>
             {code}
           </div>
-          <Signature name="Redbean Academy" role="Academic team" />
+          <Signature name="Kitchen Auto Pilot" role="Academic team" />
         </div>
       </div>
     </div>

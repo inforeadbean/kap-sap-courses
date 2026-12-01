@@ -8,7 +8,7 @@ import { textSizeClass } from "@/lib/i18n/dict";
 import { cn } from "@/lib/utils";
 import { StudentAccentPicker } from "@/components/theme/student-accent-picker";
 
-export const metadata: Metadata = { title: { default: "Student portal", template: "%s · Redbean Academy" }, robots: { index: false } };
+export const metadata: Metadata = { title: { default: "Student portal", template: "%s · Kitchen Auto Pilot" }, robots: { index: false } };
 
 /**
  * Easy-to-use portal for all students (many are older / non-technical):

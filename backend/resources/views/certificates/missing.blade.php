@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Certificate not found · Redbean Academy</title>
+    <title>Certificate not found · Kitchen Auto Pilot</title>
     <meta name="robots" content="noindex">
     <style>
         body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #f1ede6; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #07070a; padding: 16px; }

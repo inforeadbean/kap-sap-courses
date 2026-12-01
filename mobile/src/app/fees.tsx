@@ -1,7 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Async, Bar, Card, Empty, Pill, Screen, SectionTitle } from '@/components/ui';
-import { brand } from '@/lib/brand';
+import { brand, font } from '@/lib/brand';
 import { day, rupees } from '@/lib/format';
 import type { PaymentSummary } from '@/lib/types';
 import { useApi } from '@/lib/use-api';
@@ -48,18 +48,18 @@ export default function Fees() {
             </View>
           </Card>
         ))}
-        {data?.installments.length ? <Text style={styles.meta}>To pay an instalment, please contact the Redbean team. Online payment is coming soon.</Text> : null}
+        {data?.installments.length ? <Text style={styles.meta}>To pay an instalment, please contact our team. Online payment is coming soon.</Text> : null}
       </Async>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  darkLabel: { fontSize: 15.5, color: 'rgba(255,255,255,0.75)' },
-  darkBig: { fontSize: 32, fontWeight: '800', color: '#fff' },
-  darkOf: { fontSize: 17, fontWeight: '500', color: 'rgba(255,255,255,0.7)' },
-  meta: { fontSize: 15, color: brand.muted },
+  darkLabel: { fontFamily: font.regular, fontSize: 15.5, color: 'rgba(255,255,255,0.75)' },
+  darkBig: { fontFamily: font.heavy, fontSize: 32 , color: '#fff' },
+  darkOf: { fontFamily: font.medium, fontSize: 17 , color: 'rgba(255,255,255,0.7)' },
+  meta: { fontFamily: font.regular, fontSize: 15, color: brand.muted },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10 },
-  label: { fontSize: 18, fontWeight: '800', color: brand.ink },
-  amount: { fontSize: 18, fontWeight: '800', color: brand.ink },
+  label: { fontFamily: font.bold, fontSize: 18 , color: brand.ink },
+  amount: { fontFamily: font.bold, fontSize: 18 , color: brand.ink },
 });

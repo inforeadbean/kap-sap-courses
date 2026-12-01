@@ -9,7 +9,8 @@ import { cn, durationLabel, formatINR } from "@/lib/utils";
 import { Greeting, useNow } from "./shell";
 import { useT, useFmt } from "@/components/i18n";
 import { AddToCalendar, Countdown, ProgressRing, SessionAction, TypeChip, dayHeading } from "./session-ui";
-import { curriculum } from "@/content/site";
+import { PageHeader } from "@/components/portal/ui";
+import { kapCurriculum as curriculum } from "@/content/site";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 
@@ -60,19 +61,17 @@ export function DashboardView({
 
   return (
     <motion.div initial="hidden" animate="show" variants={{ show: { transition: { staggerChildren: 0.07 } } }} className="space-y-6">
-      <motion.div variants={item} className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-        <div>
-          <p className="text-sm text-fg-muted">
-            {enrollment.program.title} · {enrollment.batch.name}
-          </p>
-          <h1 className="font-display mt-1 text-3xl font-bold tracking-tight text-fg sm:text-4xl">
-            <Greeting name={userName} />
-          </h1>
-        </div>
-        <div className="inline-flex items-center gap-2 self-start rounded-full border border-line bg-surface px-4 py-2 text-sm sm:self-auto">
-          <span className="size-2 rounded-full bg-emerald-500" />
-          {H.week(enrollment.currentWeek, enrollment.program.durationWeeks)}
-        </div>
+      <motion.div variants={item}>
+        <PageHeader
+          title={<Greeting name={userName} />}
+          sub={`${enrollment.program.title} · ${enrollment.batch.name}`}
+          actions={
+            <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-sm font-medium text-white ocean:border-line ocean:bg-surface ocean:text-fg">
+              <span className="size-2 rounded-full bg-emerald-400" />
+              {H.week(enrollment.currentWeek, enrollment.program.durationWeeks)}
+            </span>
+          }
+        />
       </motion.div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">

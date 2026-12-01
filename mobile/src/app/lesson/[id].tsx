@@ -7,7 +7,7 @@ import { Pressable, StyleSheet, Text, View, type GestureResponderEvent } from 'r
 import { Async, Button, Card, Screen } from '@/components/ui';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
-import { brand } from '@/lib/brand';
+import { brand, font } from '@/lib/brand';
 import { notify } from '@/lib/notify';
 import type { LessonStream } from '@/lib/types';
 import { useApi } from '@/lib/use-api';
@@ -217,16 +217,16 @@ const styles = StyleSheet.create({
   videoWrap: { borderRadius: 18, overflow: 'hidden', backgroundColor: '#000' },
   video: { width: '100%', aspectRatio: 16 / 9 },
   barHit: { height: 36, justifyContent: 'center' },
-  track: { height: 8, borderRadius: 99, backgroundColor: '#eeece8', overflow: 'hidden' },
-  watched: { position: 'absolute', left: 0, top: 0, bottom: 0, backgroundColor: '#f6c2c7' },
-  played: { position: 'absolute', left: 0, top: 0, bottom: 0, backgroundColor: brand.red },
-  knob: { position: 'absolute', top: 8, width: 20, height: 20, marginLeft: -10, borderRadius: 10, backgroundColor: '#fff', borderWidth: 3, borderColor: brand.red },
+  track: { height: 8, borderRadius: 99, backgroundColor: brand.track, overflow: 'hidden' },
+  watched: { position: 'absolute', left: 0, top: 0, bottom: 0, backgroundColor: brand.accentSoft },
+  played: { position: 'absolute', left: 0, top: 0, bottom: 0, backgroundColor: brand.accent },
+  knob: { position: 'absolute', top: 8, width: 20, height: 20, marginLeft: -10, borderRadius: 10, backgroundColor: '#fff', borderWidth: 3, borderColor: brand.accent },
   timeRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: -6 },
-  time: { fontSize: 15, color: brand.muted, fontVariant: ['tabular-nums'] },
+  time: { fontFamily: font.regular, fontSize: 15, color: brand.muted, fontVariant: ['tabular-nums'] },
   controls: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 4 },
   small: { minWidth: 76, minHeight: 56, alignItems: 'center', justifyContent: 'center', gap: 2 },
-  smallText: { fontSize: 13.5, fontWeight: '700', color: brand.ink },
-  play: { width: 72, height: 72, borderRadius: 36, backgroundColor: brand.red, alignItems: 'center', justifyContent: 'center' },
-  note: { fontSize: 14.5, lineHeight: 21, color: brand.muted },
-  done: { fontSize: 19, fontWeight: '800', color: '#166534' },
+  smallText: { fontFamily: font.bold, fontSize: 13.5 , color: brand.ink },
+  play: { width: 72, height: 72, borderRadius: 36, backgroundColor: brand.accent, alignItems: 'center', justifyContent: 'center' },
+  note: { fontFamily: font.regular, fontSize: 14.5, lineHeight: 21, color: brand.muted },
+  done: { fontFamily: font.heavy, fontSize: 19 , color: brand.ok },
 });

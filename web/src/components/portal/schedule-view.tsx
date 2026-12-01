@@ -164,7 +164,7 @@ function Segmented<T extends string>({
   small?: boolean;
 }) {
   return (
-    <div className="inline-flex rounded-xl bg-surface-2 p-1">
+    <div role="group" className="inline-flex rounded-xl bg-surface-2 p-1">
       {options.map((o) => {
         const on = o.value === value;
         return (

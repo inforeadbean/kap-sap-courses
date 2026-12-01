@@ -11,6 +11,7 @@ import { DEFAULT_COVER } from "@/lib/course-covers";
 import { ConfirmDelete, useAdminAction } from "./crud";
 import type { Course } from "@/lib/types";
 import { cn, fmtDate } from "@/lib/utils";
+import { COURSE_KAP } from "@/content/site";
 import { PageHeader, fadeUp } from "./ui";
 
 type Phase = "draft" | "upcoming" | "running" | "ended" | "always";
@@ -31,7 +32,7 @@ const phaseUi: Record<Phase, { label: string; cls: string }> = {
   always: { label: "Published", cls: "bg-emerald-50 text-emerald-700" },
 };
 
-/** Course catalogue header + cards. The CGR module uploader renders below it on the same page. */
+/** Course catalogue header + cards. The Kitchen Auto Pilot module uploader renders below it on the same page. */
 export function CourseList({ courses, serverNow, highlight }: { courses: Course[]; serverNow: number; highlight?: string | null }) {
   const [removing, setRemoving] = useState<Course | null>(null);
   const del = useAdminAction();
@@ -103,13 +104,13 @@ export function CourseList({ courses, serverNow, highlight }: { courses: Course[
                 <Link href={`/admin/courses/${c.slug}/edit`} className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line bg-surface px-3 text-xs font-medium text-fg hover:bg-surface-2">
                   <Pencil className="size-3.5" /> Edit
                 </Link>
-                {c.slug !== "cgr-mastery" && (
+                {c.slug !== COURSE_KAP.slug && (
                   <button onClick={() => togglePublish(c)} disabled={pub.pending} className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line bg-surface px-3 text-xs font-medium text-fg hover:bg-surface-2 disabled:opacity-50">
                     {busy === c.slug && pub.pending ? <Loader2 className="size-3.5 animate-spin" /> : c.status === "draft" ? <Eye className="size-3.5" /> : <EyeOff className="size-3.5" />}
                     {c.status === "draft" ? "Publish" : "Unpublish"}
                   </button>
                 )}
-                {c.slug !== "cgr-mastery" && (
+                {c.slug !== COURSE_KAP.slug && (
                   <button onClick={() => setRemoving(c)} className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line bg-surface px-3 text-xs font-medium text-fg-muted hover:border-bean-200 hover:bg-bean-50 hover:text-bean-700">
                     <Trash2 className="size-3.5" /> Delete
                   </button>

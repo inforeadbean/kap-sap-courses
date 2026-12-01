@@ -17,12 +17,17 @@ export const card = "rounded-[24px] border border-line bg-surface";
 /** Page title + one line of help. Icons are passed for API stability but not drawn: the nav already shows them. */
 export function PageHeader({ title, sub, actions }: { icon?: LucideIcon; title: ReactNode; sub?: ReactNode; actions?: ReactNode }) {
   return (
-    <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-      <div className="min-w-0">
-        <h1 className="font-display text-3xl font-bold leading-tight tracking-tight text-fg sm:text-4xl">{title}</h1>
-        {sub && <p className="mt-1.5 max-w-2xl text-base leading-relaxed text-fg-muted">{sub}</p>}
+    <header className="relative overflow-hidden rounded-[28px] bg-ink-950 bg-[linear-gradient(135deg,var(--color-ink-950)_0%,var(--color-bean-950)_58%,var(--color-bean-800)_100%)] px-6 py-7 text-white shadow-[0_18px_40px_-24px_rgb(70_4_11/0.55)] sm:px-8 sm:py-8 ocean:rounded-none ocean:bg-transparent ocean:bg-none ocean:px-0.5 ocean:py-1 ocean:text-ink-950 ocean:shadow-none ocean:sm:px-0.5 ocean:sm:py-1">
+      {/* Classic look: the Redbean band (ink to deep accent, two faded beans). Ocean look: a plain top on the page, like the app. */}
+      <img src="/brand/redbean-mark.png" alt="" aria-hidden className="pointer-events-none absolute -right-8 -top-8 size-44 rotate-[22deg] object-contain opacity-[0.09] brightness-0 invert ocean:hidden" />
+      <img src="/brand/redbean-mark.png" alt="" aria-hidden className="pointer-events-none absolute bottom-[-22px] right-40 size-16 -rotate-[28deg] object-contain opacity-[0.07] brightness-0 invert ocean:hidden" />
+      <div className="relative flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="min-w-0">
+          <h1 className="font-display text-3xl font-bold leading-tight tracking-tight sm:text-4xl">{title}</h1>
+          {sub && <p className="mt-1.5 max-w-2xl text-base leading-relaxed text-white/75 ocean:text-fg-muted">{sub}</p>}
+        </div>
+        {actions && <div className="flex flex-wrap items-center gap-2 classic:[&>:not([class*=bg-bean]):not([role=tablist]):not([role=radiogroup]):not([role=group])]:border-white classic:[&>:not([class*=bg-bean]):not([role=tablist]):not([role=radiogroup]):not([role=group])]:bg-white classic:[&>:not([class*=bg-bean]):not([role=tablist]):not([role=radiogroup]):not([role=group])]:text-ink-950">{actions}</div>}
       </div>
-      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </header>
   );
 }
@@ -47,7 +52,8 @@ export function Section({
       {(title || action) && (
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           {title && (
-            <h2 className="font-display flex items-center gap-2 text-lg font-semibold text-fg">
+            <h2 className="font-display flex items-center gap-2.5 text-lg font-semibold text-fg">
+              <span aria-hidden className="h-5 w-1 shrink-0 rounded-full bg-bean-600" />
               {Icon && <Icon className="size-[18px] text-fg-muted" strokeWidth={1.75} />}
               {title}
             </h2>

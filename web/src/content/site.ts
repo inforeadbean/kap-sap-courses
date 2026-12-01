@@ -108,6 +108,30 @@ export const curriculum = [
   },
 ];
 
+/**
+ * The app (student portal, admin console, mobile app) is called Kitchen Auto Pilot, a Red Bean Hospitality
+ * product. The marketing site above keeps the Redbean Academy / CGR copy.
+ */
+export const app = {
+  name: "Kitchen Auto Pilot",
+  short: "KAP",
+  by: "by Red Bean Hospitality",
+};
+
+/** The two courses in the app. Slugs match the Laravel ProgramSeeder. */
+export const COURSE_KAP = { slug: "kitchen-auto-pilot", title: "Kitchen Auto Pilot", short: "KAP" } as const;
+export const COURSE_SAP = { slug: "sales-auto-pilot", title: "Sales Auto Pilot", short: "SAP" } as const;
+
+/** Kitchen Auto Pilot curriculum: the cohort program students study in the portal (same modules as the Laravel seeder). */
+export const kapCurriculum = [
+  { tag: "Month 1", weeks: "Weeks 1–4", title: "Kitchen Setup", topics: ["Layout and zoning", "Equipment planning", "Stores and receiving", "Workflow"] },
+  { tag: "Month 2", weeks: "Weeks 5–8", title: "SOPs & Food Safety", topics: ["Daily SOPs", "HACCP", "Hygiene audits", "Licences"] },
+  { tag: "Month 3", weeks: "Weeks 9–12", title: "Costing & Control", topics: ["Recipe costing", "Inventory and vendors", "Wastage", "Food-cost dashboard"] },
+  { tag: "Month 4", weeks: "Weeks 13–16", title: "Team on Auto Pilot", topics: ["Rostering", "Hiring and training", "Supervisor checklists", "KPIs"] },
+  { tag: "Ongoing", weeks: "Throughout", title: "Client Handling", topics: ["Client reviews", "Complaints", "Menu planning", "Renewals"] },
+  { tag: "Final", weeks: "Capstone", title: "Certification & Practice", topics: ["Live project", "Case studies", "Certification assessment", "1:1 mentorship"] },
+];
+
 export const benefits = [
   { icon: "Radio", title: "Weekly live classes", body: "Interactive sessions with Q&A, recorded so you never miss a week." },
   { icon: "Crown", title: "MD Sir assistance", body: "Direct mentorship from Bobby Singh on your real contracts and sites." },

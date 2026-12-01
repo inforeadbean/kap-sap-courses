@@ -7,6 +7,7 @@ import { mockCoaches, mockModules, mockSessions, mockShortCourses } from "./mock
 import * as mstore from "./mock-store";
 import * as analytics from "./mock-analytics";
 import { PROGRAM_COVER } from "../course-covers";
+import { COURSE_KAP } from "@/content/site";
 
 /** Admin console data. Every call re-checks the role server-side. */
 
@@ -52,7 +53,7 @@ export async function getAllDoubts(): Promise<Doubt[]> {
 
 export async function getCourseModules(): Promise<ProgramModule[]> {
   await requireRole();
-  if (!isMock) return apiFetch<ProgramModule[]>("/admin/programs/cgr-mastery/modules");
+  if (!isMock) return apiFetch<ProgramModule[]>(`/admin/programs/${COURSE_KAP.slug}/modules`);
   return mockModules(new Date()).map((m) => ({ ...m, lessons: [...m.lessons, ...(mstore.store.lessonsAdded.get(m.id) ?? [])] }));
 }
 
@@ -84,8 +85,8 @@ export async function getAdminCourses(): Promise<Course[]> {
   if (!isMock) return apiFetch<Course[]>("/admin/courses");
   const program: Course = {
     id: 1,
-    slug: "cgr-mastery",
-    title: "CGR Mastery Program",
+    slug: COURSE_KAP.slug,
+    title: COURSE_KAP.title,
     tagline: "The 16-week cohort program. Weekly recordings unlock with the live classes.",
     kind: "program",
     level: "Advanced",

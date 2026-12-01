@@ -1,25 +1,35 @@
 /**
- * Flagship course + real photos shown on the login / register screens.
- * Photos are Red Bean Hospitality's own (redbeanhospitality.com), stored in /public/photos.
+ * Photos and course cards on the login / register screens.
+ * MD photos come from Bobby Singh's own site (bobbysingh.in), course photos from the same site; all stored in /public/photos.
  * Plain module (no "use client") so both the server layout and the client brand panel can read it.
  */
 export const AUTH_PHOTO = {
-  src: "/photos/community-group.webp",
-  alt: "Redbean entrepreneurs together at a CGP workshop meet-up",
+  src: "/photos/md-training.webp",
+  alt: "Bobby Singh teaching a full hall of food business owners",
 } as const;
 
-/** The four sectors Redbean runs kitchens in, shown as round photos around the logo. */
-export const SECTOR_PHOTOS = [
-  { src: "/photos/sector-hospitals.webp", label: "Hospitals", alt: "Hospital staff at lunch in a Redbean-run canteen" },
-  { src: "/photos/sector-corporate.webp", label: "Corporate", alt: "Office team eating in a corporate cafeteria" },
-  { src: "/photos/sector-industries.webp", label: "Industries", alt: "Factory workers at lunch in an industrial canteen" },
-  { src: "/photos/sector-institutions.webp", label: "Institutions", alt: "School students enjoying a meal in their canteen" },
+/** MD Sir: the only Red Bean person shown on the entrance screens. */
+export const MD = {
+  photo: "/photos/md-bobby-singh.webp",
+  name: "Bobby Singh",
+  title: "MD, Red Bean Hospitality",
+  alt: "Bobby Singh, MD of Red Bean Hospitality",
+} as const;
+
+/** The two courses in the app, as shown around MD Sir and in the cards under the title. */
+export const ENTRANCE_COURSES = [
+  {
+    short: "KAP",
+    title: "Kitchen Auto Pilot",
+    meta: ["4 months", "Live classes"],
+    photo: "/photos/course-kap.webp",
+    alt: "A clean commercial kitchen ready for service",
+  },
+  {
+    short: "SAP",
+    title: "Sales Auto Pilot",
+    meta: ["Self-paced", "11 lessons"],
+    photo: "/photos/course-sap.webp",
+    alt: "A team around a meeting table closing a deal",
+  },
 ] as const;
-
-export const FLAGSHIP_COURSE = {
-  href: "/programs/cgr-mastery",
-  eyebrow: "Flagship course",
-  title: "CGR Mastery Program",
-  meta: ["4 months", "Live classes", "Mentorship"],
-  thumb: { src: "/photos/community-group.webp", alt: "CGP workshop batch together at a Redbean meet-up" },
-} as const;

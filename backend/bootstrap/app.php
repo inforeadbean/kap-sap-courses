@@ -16,6 +16,9 @@ return Application::configure(basePath: dirname(__DIR__))
         // Behind Cloudflare / Traefik the app sees http; trust the forwarded scheme and host so signed
         // URLs and redirects use the public https address. Narrow this to the proxy IPs in production.
         $middleware->trustProxies(at: '*');
+
+        // role:admin,super_admin on admin routes; plain `role` means any team role.
+        $middleware->alias(['role' => \App\Http\Middleware\EnsureRole::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

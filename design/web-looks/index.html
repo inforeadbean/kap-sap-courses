@@ -1,0 +1,554 @@
+<title>Redbean Website Looks</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&family=Fraunces:opsz,wght@9..144,500;9..144,700;9..144,800&family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&family=Archivo:wght@400;600;800;900&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=DM+Serif+Display&family=DM+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Instrument+Serif&family=Poppins:wght@400;500;600;700;800&family=Mukta:wght@400;500;600;700;800&family=Sora:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: a chooser like a print proof sheet. Looks list on top, then big browser frames that scale to the column. */
+:root{
+  --c-bg:#f3f1ed; --c-surface:#ffffff; --c-fg:#17161a; --c-muted:#686670; --c-line:#e2dfd8; --c-accent:#d4102a; --c-accent-fg:#ffffff; --c-chip:#ebe8e2;
+  --f-ui:"Geist",system-ui,-apple-system,"Segoe UI",sans-serif; --f-display:"Bricolage Grotesque","Geist",system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --c-bg:#121114; --c-surface:#1b1a1f; --c-fg:#f2f0f4; --c-muted:#a19fa9; --c-line:#2d2b33; --c-accent:#ff4a5f; --c-accent-fg:#ffffff; --c-chip:#25232a; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --c-bg:#121114; --c-surface:#1b1a1f; --c-fg:#f2f0f4; --c-muted:#a19fa9; --c-line:#2d2b33; --c-accent:#ff4a5f; --c-accent-fg:#ffffff; --c-chip:#25232a; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--c-bg);color:var(--c-fg);font-family:var(--f-ui);font-size:15px;line-height:1.5}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid var(--c-accent);outline-offset:2px}
+.wrap{max-width:1560px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:28px 150px}
+.top{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-end;justify-content:space-between;margin-bottom:22px}
+.top h1{font-family:var(--f-display);font-size:clamp(28px,4vw,44px);line-height:1.05;margin:0;letter-spacing:-.02em;text-wrap:balance}
+.lede{margin:10px 0 0;color:var(--c-muted);max-width:68ch}
+.views{display:flex;gap:4px;background:var(--c-chip);padding:4px;border-radius:99px}
+.views button{border:0;background:transparent;height:40px;padding:0 18px;border-radius:99px;font-weight:600}
+.views button[aria-selected="true"]{background:var(--c-surface);box-shadow:0 1px 3px rgb(0 0 0/.12)}
+.looks{display:grid;grid-template-columns:repeat(auto-fill,minmax(178px,1fr));gap:8px;margin-bottom:18px}
+.lk-btn{display:flex;gap:10px;align-items:center;text-align:left;border:1px solid var(--c-line);background:var(--c-surface);border-radius:14px;padding:8px 10px;min-height:58px}
+.lk-btn[aria-checked="true"]{border-color:var(--c-fg);box-shadow:inset 0 0 0 1px var(--c-fg)}
+.sw{width:38px;height:38px;border-radius:10px;flex:none;box-shadow:inset 0 0 0 1px rgb(0 0 0/.1)}
+.lk-txt{display:flex;flex-direction:column;min-width:0}
+.lk-n{font-size:12px;color:var(--c-muted);font-weight:600}
+.lk-name{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tick{color:var(--c-accent);font-weight:700}
+.look-head{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;justify-content:space-between;margin:6px 0 18px}
+.look-head h2{font-family:var(--f-display);font-size:26px;margin:0;letter-spacing:-.01em}
+.look-head p{margin:4px 0 0;color:var(--c-muted);max-width:70ch}
+.facts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.fact{font-size:13px;background:var(--c-chip);border-radius:99px;padding:4px 10px;color:var(--c-muted)}
+.fact b{color:var(--c-fg);font-weight:600}
+.pick,.use{border:0;border-radius:99px;font-weight:700;background:var(--c-fg);color:var(--c-bg)}
+.pick{height:46px;padding:0 20px}
+.pick[aria-pressed="true"],.use[aria-pressed="true"]{background:var(--c-accent);color:var(--c-accent-fg)}
+.use{height:34px;padding:0 14px;font-size:13px}
+.pages{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.pages button{height:42px;padding:0 18px;border-radius:99px;border:1px solid var(--c-line);background:var(--c-surface);font-weight:600}
+.pages button[aria-selected="true"]{background:var(--c-fg);color:var(--c-bg);border-color:var(--c-fg)}
+.grid{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:26px 20px}
+.g-look{--cols:1}
+@media (min-width:1500px){.g-look{--cols:2}}
+.g-page{--cols:3}
+@media (max-width:1199px){.g-page{--cols:2}}
+@media (max-width:699px){.g-page{--cols:1}}
+.cell{min-width:0}
+.cap{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px;min-height:34px}
+.cap-t{display:flex;gap:8px;align-items:baseline;min-width:0}
+.cap-t span{color:var(--c-muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.slot{position:relative;width:100%;aspect-ratio:1280/840;max-width:100%;border-radius:14px;overflow:hidden;background:#000;box-shadow:0 20px 50px -30px rgb(0 0 0/.5),0 0 0 1px var(--c-line)}
+.chrome{position:absolute;inset:0 0 auto;height:40px;width:1280px;transform-origin:top left;transform:scale(var(--s));background:#e8e6e3;display:flex;align-items:center;gap:8px;padding:0 14px;z-index:2}
+.chrome i{width:12px;height:12px;border-radius:50%;background:#d4d1cc}
+.chrome i:nth-child(1){background:#ff5f57}.chrome i:nth-child(2){background:#febc2e}.chrome i:nth-child(3){background:#28c840}
+.chrome span{margin-left:14px;flex:1;max-width:520px;height:26px;border-radius:8px;background:#fff;color:#6b6872;font:500 13px/26px system-ui,sans-serif;padding:0 12px}
+.fr-box{position:absolute;left:0;top:calc(40px*var(--s));width:1280px;height:800px;transform-origin:top left;transform:scale(var(--s))}
+.choice{position:fixed;left:0;right:0;bottom:0;background:var(--c-surface);border-top:1px solid var(--c-line);z-index:20;padding-bottom:env(safe-area-inset-bottom,0px)}
+.choice-in{max-width:1560px;margin:0 auto;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:14px max(16px,env(safe-area-inset-right,0px)) 14px max(16px,env(safe-area-inset-left,0px))}
+.ch-l{margin:0;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--c-muted)}
+#ch-sum{margin:2px 0 0}
+.ch-act{display:flex;gap:8px}
+.ch-act button{height:44px;padding:0 18px;border-radius:12px;border:1px solid var(--c-line);background:var(--c-surface);font-weight:700}
+#ch-copy{background:var(--c-accent);color:var(--c-accent-fg);border-color:transparent}
+#ch-fallback{width:100%;border-radius:10px;border:1px solid var(--c-line);background:var(--c-bg);color:var(--c-fg);padding:8px;font:13px/1.4 ui-monospace,monospace}
+
+/* ---------- the website frames (each look sets the variables) ---------- */
+.fr{width:1280px;height:800px;overflow:hidden;position:relative;font-family:var(--font);background:var(--bg);color:var(--fg);font-size:16px;line-height:1.45}
+.fr *{box-sizing:border-box}
+.fr p{margin:0}
+.fr h1,.fr h2,.fr h3{margin:0;font-family:var(--head);letter-spacing:var(--hls,-.02em);line-height:1.04}
+.fr img{display:block}
+.fr .mut{color:var(--muted)}
+.fr .acc{color:var(--accent)}
+.fr .btn{display:inline-flex;align-items:center;gap:10px;height:52px;padding:0 24px;border-radius:var(--br);background:var(--accent);color:var(--accentFg);font-weight:700;font-size:16px;white-space:nowrap}
+.fr .btn-o{background:transparent;color:inherit;box-shadow:inset 0 0 0 1.5px currentColor}
+.fr .btn-w{background:#fff;color:#141217}
+.fr .eyb{font-size:13px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--accent)}
+.fr .card{background:var(--surface);border-radius:var(--r);padding:20px}
+.fr .c-line{box-shadow:inset 0 0 0 1px var(--line)}
+.fr .c-shadow{box-shadow:0 1px 2px rgb(0 0 0/.06),0 18px 40px -24px rgb(0 0 0/.35)}
+.fr .c-glass{background:rgb(255 255 255/.08);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:inset 0 0 0 1px rgb(255 255 255/.16)}
+.fr .c-brutal{border:3px solid var(--fg);box-shadow:6px 6px 0 var(--fg)}
+.fr .c-tint{background:var(--tint)}
+.fr .ph{background-size:cover;background-position:center;border-radius:var(--r)}
+.fr .pill{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 12px;border-radius:99px;font-size:13px;font-weight:700;background:var(--tint);color:var(--accent)}
+.fr .pill-live{background:var(--accent);color:var(--accentFg)}
+.fr .pill-ok{background:#dcfce7;color:#166534}
+.fr .pill-warn{background:#fef3c7;color:#92400e}
+.fr .bar{height:8px;border-radius:9px;background:var(--track);overflow:hidden}
+.fr .bar i{display:block;height:100%;background:var(--accent);border-radius:inherit}
+.fr .ic{flex:none;display:block}
+
+/* nav */
+.fr .nav{height:76px;display:flex;align-items:center;gap:34px;padding:0 56px;position:relative;z-index:3}
+.fr .nav .links{display:flex;gap:28px;font-weight:600;font-size:15px;flex:1}
+.fr .nav .links span{opacity:.78}
+.fr .nav .links span:first-child{opacity:1}
+.fr .logo{height:44px;width:auto}
+.fr .nav-light{background:var(--surface);box-shadow:inset 0 -1px 0 var(--line)}
+.fr .nav-dark{background:var(--hero);color:var(--heroFg)}
+.fr .nav-glass{position:absolute;left:0;right:0;top:0;color:#fff}
+.fr .nav-pill{margin:18px 40px 0;height:66px;border-radius:99px;background:var(--surface);box-shadow:0 10px 30px -18px rgb(0 0 0/.4),inset 0 0 0 1px var(--line);padding:0 12px 0 26px}
+.fr .nav-brutal{background:var(--surface);border-bottom:3px solid var(--fg)}
+
+/* hero variants */
+.fr .hero{position:relative}
+.fr .h-split{display:grid;grid-template-columns:1.05fr .95fr;gap:48px;padding:54px 56px 0;align-items:center}
+.fr .h-split h1{font-size:68px}
+.fr .h-split .lead{font-size:19px;margin-top:20px;max-width:30ch;color:var(--muted)}
+.fr .h-split .ctas{display:flex;gap:12px;margin-top:30px}
+.fr .h-split .art{position:relative;height:520px}
+.fr .h-split .art .big{position:absolute;inset:0 0 40px 30px}
+.fr .h-split .art .float{position:absolute;left:0;bottom:0;width:300px}
+.fr .trust{display:flex;gap:26px;margin-top:34px;align-items:center}
+.fr .trust b{display:block;font-family:var(--head);font-size:30px;line-height:1}
+.fr .trust span{font-size:13px;color:var(--muted)}
+.fr .h-center{text-align:center;padding:70px 120px 0;background:var(--heroImg);color:var(--heroFg);height:800px}
+.fr .h-center h1{font-size:84px;max-width:15ch;margin:16px auto 0}
+.fr .h-center .lead{font-size:20px;margin:22px auto 0;max-width:46ch;color:var(--heroMuted)}
+.fr .h-center .ctas{display:flex;gap:12px;justify-content:center;margin-top:30px}
+.fr .strip{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:46px}
+.fr .strip .ph{height:190px;position:relative}
+.fr .strip .ph span{position:absolute;left:12px;bottom:12px;background:rgb(0 0 0/.55);color:#fff;font-size:13px;font-weight:700;padding:4px 10px;border-radius:99px}
+.fr .h-photo{height:800px;background-size:cover;background-position:center 35%;color:#fff;display:flex;flex-direction:column;justify-content:flex-end;padding:0 56px 50px}
+.fr .h-photo h1{font-size:90px;max-width:13ch}
+.fr .h-photo .lead{font-size:20px;margin-top:18px;max-width:44ch;color:rgb(255 255 255/.85)}
+.fr .h-photo .row{display:flex;justify-content:space-between;align-items:flex-end;gap:30px;margin-top:30px}
+.fr .glass-stats{display:flex;gap:10px}
+.fr .glass-stats div{width:150px;padding:16px;border-radius:18px;background:rgb(255 255 255/.12);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:inset 0 0 0 1px rgb(255 255 255/.2)}
+.fr .glass-stats b{display:block;font-family:var(--head);font-size:30px}
+.fr .glass-stats span{font-size:13px;opacity:.8}
+.fr .h-edit{display:grid;grid-template-columns:1.3fr .7fr;gap:40px;padding:40px 56px 0}
+.fr .h-edit h1{font-size:104px;line-height:.95;font-weight:500}
+.fr .h-edit h1 em{font-style:italic;color:var(--accent)}
+.fr .h-edit .cols{display:grid;grid-template-columns:1fr 1fr;gap:30px;margin-top:34px;border-top:1px solid var(--line);padding-top:22px;font-size:15px}
+.fr .h-edit .arch{height:560px;border-radius:300px 300px 20px 20px;background-size:cover;background-position:center}
+.fr .h-bento{padding:34px 56px 0}
+.fr .h-bento h1{font-size:72px;max-width:16ch}
+.fr .bgrid{display:grid;grid-template-columns:1.4fr 1fr 1fr;grid-template-rows:210px 210px;gap:14px;margin-top:26px}
+.fr .bgrid .r2{grid-row:span 2}
+.fr .bgrid .card{display:flex;flex-direction:column;justify-content:space-between}
+.fr .bgrid .num{font-family:var(--head);font-size:58px;line-height:1;font-weight:800}
+.fr .h-brutal{padding:40px 56px 0}
+.fr .h-brutal h1{font-size:110px;text-transform:uppercase;line-height:.9;font-weight:900;letter-spacing:-.04em}
+.fr .h-brutal h1 span{background:var(--accent);color:var(--accentFg);padding:0 14px;border:3px solid var(--fg)}
+.fr .marquee{margin-top:34px;border-block:3px solid var(--fg);background:var(--tint);white-space:nowrap;font-weight:900;font-size:26px;padding:12px 0;text-transform:uppercase;overflow:hidden}
+.fr .h-swiss{display:grid;grid-template-columns:repeat(12,1fr);gap:16px;padding:40px 56px 0}
+.fr .h-swiss .t{grid-column:1/9}
+.fr .h-swiss h1{font-size:96px;font-weight:700;letter-spacing:-.045em;line-height:.92}
+.fr .h-swiss .side{grid-column:9/13;border-left:2px solid var(--fg);padding-left:20px}
+.fr .h-swiss .nums{grid-column:1/13;display:grid;grid-template-columns:repeat(4,1fr);border-top:2px solid var(--fg);margin-top:40px}
+.fr .h-swiss .nums div{padding:18px 16px 0 0}
+.fr .h-swiss .nums b{display:block;font-size:64px;font-weight:700;letter-spacing:-.04em;line-height:1}
+.fr .sectors{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;padding:0 56px;margin-top:34px}
+.fr .sectors .ph{height:150px}
+
+/* login variants */
+.fr .lg{display:grid;grid-template-columns:.95fr 1.05fr;height:800px}
+.fr .lg-l{position:relative;overflow:hidden;color:#fff;display:flex;flex-direction:column;justify-content:space-between;padding:44px}
+.fr .lg-r{display:flex;align-items:center;justify-content:center;background:var(--surface)}
+.fr .form{width:420px}
+.fr .form h1{font-size:44px}
+.fr .field{margin-top:26px}
+.fr .field label{display:block;font-weight:600;font-size:15px;margin-bottom:8px}
+.fr .inp{height:58px;border-radius:calc(var(--br)*.9);box-shadow:inset 0 0 0 1.5px var(--line);display:flex;align-items:center;gap:12px;padding:0 18px;color:var(--muted);background:var(--surface)}
+.fr .inp b{color:var(--fg)}
+.fr .form .btn{width:100%;justify-content:center;margin-top:18px;height:58px}
+.fr .orbit{position:relative;width:340px;height:340px;margin:0 auto}
+.fr .orbit::before{content:"";position:absolute;inset:14px;border-radius:50%;border:1.5px dashed rgb(255 255 255/.3)}
+.fr .orbit .o{position:absolute;width:88px;height:88px;border-radius:50%;background-size:cover;background-position:center;box-shadow:0 0 0 4px #fff}
+.fr .orbit .mk{position:absolute;left:50%;top:50%;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;background:#fff;display:grid;place-items:center}
+.fr .center-login{height:800px;display:grid;place-items:center;background:var(--heroImg)}
+.fr .center-login .card{width:470px;padding:40px}
+
+/* dashboard */
+.fr .db{display:grid;grid-template-columns:260px 1fr;height:800px}
+.fr .side{background:var(--sideBg);color:var(--sideFg);padding:26px 18px;display:flex;flex-direction:column;gap:6px}
+.fr .side .sl{font-size:12px;letter-spacing:.14em;text-transform:uppercase;opacity:.6;margin:22px 10px 8px;font-weight:700}
+.fr .side .it{display:flex;align-items:center;gap:12px;height:46px;padding:0 14px;border-radius:calc(var(--br)*.75);font-weight:600;font-size:15px;opacity:.82}
+.fr .side .it.on{background:var(--pill);color:var(--sideOn);opacity:1}
+.fr .side .me{margin-top:auto;display:flex;gap:10px;align-items:center;padding:12px;border-radius:14px;background:rgb(127 127 127/.12)}
+.fr .av{width:40px;height:40px;border-radius:50%;background:var(--accent);color:var(--accentFg);display:grid;place-items:center;font-weight:800;flex:none}
+.fr .main{padding:22px 34px;overflow:hidden;background:var(--mainBg,var(--bg))}
+.fr .tbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px}
+.fr .tbar .tools{display:flex;gap:8px}
+.fr .tbar .tools span{height:40px;padding:0 14px;border-radius:99px;display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:14px;box-shadow:inset 0 0 0 1px var(--line);background:var(--surface)}
+.fr .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:18px}
+.fr .kpi b{display:block;font-family:var(--head);font-size:34px;line-height:1.1}
+.fr .kpi span{font-size:14px;color:var(--muted)}
+.fr .dk{background:var(--hero);color:var(--heroFg)}
+.fr .dk .mut{color:var(--heroMuted)}
+.fr .two{display:grid;grid-template-columns:1.35fr 1fr;gap:16px;margin-top:16px}
+.fr .lr{display:flex;align-items:center;gap:14px;padding:12px 0;border-top:1px solid var(--line)}
+.fr .lr:first-of-type{border-top:0}
+.fr .dt{width:52px;text-align:center;flex:none}
+.fr .dt b{display:block;font-family:var(--head);font-size:24px;line-height:1}
+.fr .dt span{font-size:12px;color:var(--muted);text-transform:uppercase;font-weight:700}
+.fr .thumb{width:64px;height:64px;border-radius:12px;background-size:cover;background-position:center;flex:none}
+.fr .grow{flex:1;min-width:0}
+.fr .ttl{font-weight:700}
+.fr .sm{font-size:14px}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>Redbean website looks</h1>
+      <p class="lede">12 new website designs for Redbean Academy. Each one is drawn on the landing page, the login page and the student dashboard, using real Redbean photos and copy. Pick one for the whole site, or open “By page” and pick a different look for each page.</p>
+    </div>
+    <div class="views" role="tablist" aria-label="View">
+      <button id="v-look" role="tab" aria-selected="true" type="button">By look</button>
+      <button id="v-page" role="tab" aria-selected="false" type="button">By page</button>
+    </div>
+  </header>
+
+  <section id="by-look" aria-label="By look">
+    <div class="looks" id="looks" role="radiogroup" aria-label="Website looks"></div>
+    <div class="look-head" id="look-head"></div>
+    <div class="grid g-look" id="g-look"></div>
+  </section>
+
+  <section id="by-page" aria-label="By page" hidden>
+    <div class="pages" id="pages" role="tablist" aria-label="Pages"></div>
+    <div class="grid g-page" id="g-page"></div>
+  </section>
+</div>
+
+<div class="choice" role="region" aria-label="Your choice">
+  <div class="choice-in">
+    <div>
+      <p class="ch-l">Your choice</p>
+      <p id="ch-sum">Nothing picked yet.</p>
+    </div>
+    <div class="ch-act">
+      <button id="ch-copy" type="button">Copy choice</button>
+      <button id="ch-clear" type="button">Clear</button>
+    </div>
+    <textarea id="ch-fallback" rows="2" readonly hidden aria-label="Choice text to copy"></textarea>
+  </div>
+</div>
+
+<script>
+const IMG = {
+  group: "img/community-group.webp", hosp: "img/sector-hospitals.webp", corp: "img/sector-corporate.webp", ind: "img/sector-industries.webp",
+  inst: "img/sector-institutions.webp", mark: "img/redbean-mark.png", logo: "img/redbean-logo.png", logoW: "img/redbean-logo-white.png",
+  award: "img/award-1.webp", collage: "img/canteens-collage.webp",
+};
+const MESH = (a, b, c) => `radial-gradient(80% 70% at 85% 10%,${a},transparent 60%),radial-gradient(70% 60% at 10% 90%,${b},transparent 60%),${c}`;
+
+/* Each look: colours, type, and which layout it uses for each page. */
+const LOOKS = [
+  { id: 1, name: "Redbean Classic", tag: "Today’s Redbean brand, sharpened. White page, ink and red, photo collage hero, dark sidebar portal.",
+    font: "'Geist',system-ui,sans-serif", head: "'Bricolage Grotesque','Geist',sans-serif", fontName: "Bricolage + Geist",
+    bg: "#fbfaf8", surface: "#ffffff", fg: "#121116", muted: "#64626c", line: "#e7e3dc", tint: "#fde8eb", track: "#eeebe6",
+    accent: "#e01426", accent2: "#a50a19", accentFg: "#fff", hero: "#0b0b0f", heroFg: "#fff", heroMuted: "rgb(255 255 255/.66)",
+    sideBg: "#0b0b0f", sideFg: "#fff", sideOn: "#fff", pill: "#e01426", r: 22, br: 99,
+    nav: "light", hero_: "split", card: "shadow", login: "orbit", dash: "classic", logo: "dark" },
+  { id: 2, name: "Editorial", tag: "Like a business magazine. Big serif headline, thin rules, arched photo. Calm and premium.",
+    font: "'Inter',system-ui,sans-serif", head: "'Instrument Serif',Georgia,serif", hls: "-.01em", fontName: "Instrument Serif + Inter",
+    bg: "#f7f4ee", surface: "#fffdf9", fg: "#1a1714", muted: "#6e675e", line: "#ddd5c8", tint: "#f2e7da", track: "#e9e2d6",
+    accent: "#b3261e", accent2: "#7d1a14", accentFg: "#fff", hero: "#1a1714", heroFg: "#f7f4ee", heroMuted: "rgb(247 244 238/.62)",
+    sideBg: "#fffdf9", sideFg: "#1a1714", sideOn: "#fff", pill: "#1a1714", r: 6, br: 4,
+    nav: "light", hero_: "edit", card: "line", login: "photo", dash: "classic", logo: "dark" },
+  { id: 3, name: "Glass Night", tag: "Dark page with a red and violet glow and frosted glass panels. Feels like a modern product launch.",
+    font: "'Space Grotesk',system-ui,sans-serif", head: "'Space Grotesk',sans-serif", fontName: "Space Grotesk", dark: true,
+    bg: "#0b0a12", surface: "rgb(255 255 255/.06)", fg: "#f4f2fb", muted: "#a5a1b8", line: "rgb(255 255 255/.14)", tint: "rgb(255 59 84/.16)", track: "rgb(255 255 255/.1)",
+    accent: "#ff3b54", accent2: "#a3122a", accentFg: "#fff", hero: "rgb(255 255 255/.08)", heroFg: "#fff", heroMuted: "rgb(255 255 255/.66)",
+    heroImg: MESH("rgb(255 59 84/.5)", "rgb(124 58 237/.45)", "#0b0a12"),
+    sideBg: "rgb(255 255 255/.05)", sideFg: "#fff", sideOn: "#fff", pill: "#ff3b54", r: 22, br: 14, mainBg: MESH("rgb(255 59 84/.28)", "rgb(124 58 237/.25)", "#0b0a12"),
+    nav: "glass", hero_: "center", card: "glass", login: "center", dash: "classic", logo: "light" },
+  { id: 4, name: "Neo Brutal", tag: "Thick black borders, hard shadows, red and butter yellow. Bold and impossible to ignore.",
+    font: "'Archivo',system-ui,sans-serif", head: "'Archivo',sans-serif", fontName: "Archivo", bw: 3,
+    bg: "#fff6d6", surface: "#ffffff", fg: "#111111", muted: "#3b3b3b", line: "#111111", tint: "#ffe066", track: "#f1e6b8",
+    accent: "#ff2e3b", accent2: "#c4111d", accentFg: "#fff", hero: "#111111", heroFg: "#fff6d6", heroMuted: "rgb(255 246 214/.7)",
+    sideBg: "#ffe066", sideFg: "#111", sideOn: "#fff", pill: "#ff2e3b", r: 10, br: 10,
+    nav: "brutal", hero_: "brutal", card: "brutal", login: "brutal", dash: "classic", logo: "dark" },
+  { id: 5, name: "Bento", tag: "Apple-style bento grid of tiles on the home page. Clean white, numbers and photos side by side.",
+    font: "'Plus Jakarta Sans',system-ui,sans-serif", head: "'Plus Jakarta Sans',sans-serif", fontName: "Plus Jakarta Sans",
+    bg: "#f4f4f6", surface: "#ffffff", fg: "#111318", muted: "#5f6470", line: "#e4e5ea", tint: "#fde8eb", track: "#eceef2",
+    accent: "#e5172d", accent2: "#a10d1c", accentFg: "#fff", hero: "#111318", heroFg: "#fff", heroMuted: "rgb(255 255 255/.64)",
+    sideBg: "#ffffff", sideFg: "#111318", sideOn: "#fff", pill: "#111318", r: 26, br: 99,
+    nav: "pill", hero_: "bento", card: "shadow", login: "center", dash: "bento", logo: "dark", heroImg: "linear-gradient(180deg,#f4f4f6,#ffe9ec)" },
+  { id: 6, name: "Cinema", tag: "Full-screen Redbean photo with glass stats on top. Big first impression.",
+    font: "'Sora',system-ui,sans-serif", head: "'Sora',sans-serif", fontName: "Sora",
+    bg: "#0e0d10", surface: "#ffffff", fg: "#141217", muted: "#66636d", line: "#e6e3e8", tint: "#fde8eb", track: "#ecebef",
+    accent: "#ff2a3d", accent2: "#b10f1e", accentFg: "#fff", hero: "#141217", heroFg: "#fff", heroMuted: "rgb(255 255 255/.66)",
+    sideBg: "#141217", sideFg: "#fff", sideOn: "#141217", pill: "#ffffff", r: 18, br: 12, mainBg: "#f6f5f7",
+    nav: "glass", hero_: "photo", card: "line", login: "photo", dash: "classic", logo: "light" },
+  { id: 7, name: "Royal Gold", tag: "Black and gold with a classic serif. Feels like an exclusive coaching club.",
+    font: "'DM Sans',system-ui,sans-serif", head: "'DM Serif Display',Georgia,serif", hls: "-.01em", fontName: "DM Serif + DM Sans",
+    bg: "#f5f0e6", surface: "#fffdf8", fg: "#1a160f", muted: "#6d6556", line: "#e4dccb", tint: "#f3e8cf", track: "#ebe2cf",
+    accent: "#a8781f", accent2: "#6e4c10", accentFg: "#fff", hero: "#16130e", heroFg: "#f8f1e2", heroMuted: "rgb(248 241 226/.62)",
+    sideBg: "#16130e", sideFg: "#f8f1e2", sideOn: "#16130e", pill: "#d4a845", r: 14, br: 6,
+    nav: "dark", hero_: "split", card: "line", login: "orbit", dash: "classic", logo: "light" },
+  { id: 8, name: "Fresh Health", tag: "Mint and deep green, like a hospital nutrition brand. Fits the healthcare F&B courses.",
+    font: "'Plus Jakarta Sans',system-ui,sans-serif", head: "'Bricolage Grotesque',sans-serif", fontName: "Bricolage + Jakarta",
+    bg: "#f1f8f4", surface: "#ffffff", fg: "#0f241b", muted: "#55695f", line: "#d8e9df", tint: "#dcf3e7", track: "#e3efe8",
+    accent: "#0f8a5f", accent2: "#0a5c40", accentFg: "#fff", hero: "#0f241b", heroFg: "#fff", heroMuted: "rgb(255 255 255/.66)",
+    sideBg: "#0f241b", sideFg: "#fff", sideOn: "#0f241b", pill: "#7be2b5", r: 24, br: 99,
+    nav: "pill", hero_: "split", card: "shadow", login: "center", dash: "bento", logo: "dark", heroImg: "linear-gradient(160deg,#e3f5ec,#f1f8f4 60%)" },
+  { id: 9, name: "Swiss Grid", tag: "Strict grid, black and white, one red. Huge numbers. Serious and confident.",
+    font: "'Inter',system-ui,sans-serif", head: "'Inter',sans-serif", hls: "-.045em", fontName: "Inter (tight)",
+    bg: "#ffffff", surface: "#ffffff", fg: "#0a0a0a", muted: "#555555", line: "#0a0a0a", tint: "#f2f2f2", track: "#e8e8e8",
+    accent: "#e3000f", accent2: "#a3000b", accentFg: "#fff", hero: "#0a0a0a", heroFg: "#fff", heroMuted: "rgb(255 255 255/.6)",
+    sideBg: "#ffffff", sideFg: "#0a0a0a", sideOn: "#fff", pill: "#e3000f", r: 0, br: 0,
+    nav: "light", hero_: "swiss", card: "line", login: "photo", dash: "classic", logo: "dark" },
+  { id: 10, name: "Sunset", tag: "Orange-to-pink gradient, rounded and warm. Young and energetic.",
+    font: "'Poppins',system-ui,sans-serif", head: "'Poppins',sans-serif", fontName: "Poppins",
+    bg: "#fff7f3", surface: "#ffffff", fg: "#24121a", muted: "#7c6670", line: "#f3e1e1", tint: "#ffe4e4", track: "#f6e7e7",
+    accent: "#f0384f", accent2: "#c21f55", accentFg: "#fff", hero: "#24121a", heroFg: "#fff", heroMuted: "rgb(255 255 255/.8)",
+    heroImg: "linear-gradient(135deg,#ff8a3d 0%,#f0384f 50%,#c21f7a 100%)",
+    sideBg: "linear-gradient(180deg,#f0384f,#c21f7a)", sideFg: "#fff", sideOn: "#c21f55", pill: "#ffffff", r: 26, br: 99,
+    nav: "glass", hero_: "center", card: "shadow", login: "center", dash: "bento", logo: "light" },
+  { id: 11, name: "Desi Warm", tag: "Hindi first. Saffron, maroon and cream, with big friendly type for every age.", hi: true,
+    font: "'Mukta',system-ui,sans-serif", head: "'Mukta',sans-serif", fontName: "Mukta",
+    bg: "#fff7ec", surface: "#ffffff", fg: "#2b1208", muted: "#7a5a48", line: "#f0dcc4", tint: "#ffe8d2", track: "#f6e4cf",
+    accent: "#d9480f", accent2: "#9c300a", accentFg: "#fff", hero: "#5c0f16", heroFg: "#fff3e6", heroMuted: "rgb(255 243 230/.7)",
+    sideBg: "#5c0f16", sideFg: "#fff3e6", sideOn: "#fff", pill: "#d9480f", r: 20, br: 16,
+    nav: "dark", hero_: "split", card: "tint", login: "orbit", dash: "classic", logo: "light" },
+  { id: 12, name: "Midnight Pro", tag: "Deep navy SaaS style with red highlights. Dark dashboard, crisp landing page.",
+    font: "'Inter',system-ui,sans-serif", head: "'Space Grotesk',sans-serif", fontName: "Space Grotesk + Inter",
+    bg: "#f5f7fb", surface: "#ffffff", fg: "#0c1324", muted: "#5b6478", line: "#e1e6f0", tint: "#ffe6ea", track: "#e9edf4",
+    accent: "#f5243c", accent2: "#b3122a", accentFg: "#fff", hero: "#0c1324", heroFg: "#fff", heroMuted: "rgb(255 255 255/.62)",
+    heroImg: MESH("rgb(245 36 60/.35)", "rgb(59 91 219/.35)", "#0c1324"),
+    sideBg: "#0c1324", sideFg: "#fff", sideOn: "#fff", pill: "#f5243c", r: 16, br: 10, mainBg: "#f5f7fb",
+    nav: "glass", hero_: "center", card: "line", login: "photo", dash: "classic", logo: "light" },
+];
+
+const PAGES = [{ id: "landing", name: "Landing page" }, { id: "login", name: "Login" }, { id: "dash", name: "Student dashboard" }];
+const FACT = {
+  hero_: { split: "Split hero with photo collage", center: "Centred hero on colour", photo: "Full-screen photo hero", edit: "Magazine hero", bento: "Bento tile hero", brutal: "Bold block hero", swiss: "Swiss grid hero" },
+  login: { orbit: "Logo with orbiting photos", photo: "Photo panel login", center: "Centred card login", brutal: "Bold box login" },
+  dash: { classic: "Sidebar + cards dashboard", bento: "Sidebar + bento dashboard" },
+};
+
+/* ---------- icons ---------- */
+const ICON = {
+  home: "M3.5 10.5 12 3.5l8.5 7V20a1 1 0 0 1-1 1h-5v-6h-5v6h-5a1 1 0 0 1-1-1z", play: "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM10 8.5v7l6-3.5z",
+  cal: "M4.5 6h15v14.5h-15zM4.5 10h15M8.5 3.5v4M15.5 3.5v4", doc: "M6 3h8l4 4v13a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM14 3v4h4M8.5 12h7M8.5 16h7",
+  qa: "M4 5h16v11H9l-5 4zM9 9.5h6", check: "M5 12.5l4.5 4.5L19 7.5", rupee: "M7 4.5h10M7 8.5h10M10 4.5c4.5 0 4.5 8 0 8H7.5l7 7",
+  award: "M12 3a6 6 0 1 0 0 12a6 6 0 1 0 0-12zM8.5 14l-1.5 7 5-2.5 5 2.5-1.5-7", arrow: "M5 12h14M13 6l6 6-6 6", video: "M3 7.5A1.5 1.5 0 0 1 4.5 6h9A1.5 1.5 0 0 1 15 7.5v9a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 3 16.5zM15 10.5l6-3.5v10l-6-3.5",
+  phone: "M6.5 3.5h3l1.8 4.6-2.3 1.5a11 11 0 0 0 5.4 5.4l1.5-2.3 4.6 1.8v3a2 2 0 0 1-2 2A16.5 16.5 0 0 1 4.5 5.5a2 2 0 0 1 2-2z",
+  mail: "M3.5 6h17v12h-17zM3.5 7l8.5 6.5L20.5 7", lock: "M6 11h12v10H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3", clock: "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM12 7.5V12l3 2",
+  globe: "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM3 12h18M12 3c3.2 3.2 3.2 14.8 0 18M12 3c-3.2 3.2-3.2 14.8 0 18", star: "M12 3.5l2.6 5.6 6 .7-4.5 4.1 1.2 6-5.3-3-5.3 3 1.2-6-4.5-4.1 6-.7z",
+};
+const ic = (n, s = 20) => `<svg class="ic" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICON[n]}"/></svg>`;
+
+let C = LOOKS[0];
+const t = (en, hi) => (C.hi ? hi : en);
+const card = (inner, cls = "", style = "") => `<div class="card c-${C.card} ${cls}" style="${style}">${inner}</div>`;
+const logo = (light) => `<img class="logo" src="${light ? IMG.logoW : IMG.logo}" alt="Red Bean Hospitality">`;
+
+/* ---------- LANDING ---------- */
+function nav() {
+  const light = C.nav === "glass" || C.nav === "dark" ? true : C.logo === "light" && C.nav !== "light" && C.nav !== "pill" && C.nav !== "brutal";
+  const links = [t("Program", "प्रोग्राम"), t("Curriculum", "पाठ्यक्रम"), t("Coach", "कोच"), t("Success stories", "सफलता की कहानियाँ"), t("FAQ", "सवाल")];
+  return `<div class="nav nav-${C.nav}">${logo(light)}<div class="links">${links.map((l) => `<span>${l}</span>`).join("")}</div>
+    <span style="font-weight:600;opacity:.85">${t("Student login", "लॉगिन")}</span><span class="btn" style="height:46px">${t("Apply now", "अभी अप्लाई करें")}</span></div>`;
+}
+const H1 = () => t("Win and run hospital food contracts.", "अस्पताल के फ़ूड कॉन्ट्रैक्ट जीतें और चलाएँ।");
+const LEAD = () => t("A 4-month live program with Bobby Singh. Weekly classes, recordings, homework and 1:1 mentorship for contract food entrepreneurs.", "बॉबी सिंह जी के साथ 4 महीने का लाइव प्रोग्राम। हर हफ़्ते क्लास, रिकॉर्डिंग, होमवर्क और 1:1 मेंटरशिप।");
+const STATS = () => [["20+", t("years in contract food", "साल का अनुभव")], ["350+", t("success stories", "सफल कहानियाँ")], ["4", t("sectors covered", "सेक्टर")], ["16", t("weeks of live classes", "हफ़्ते लाइव क्लास")]];
+const sectors = () => [[IMG.hosp, t("Hospitals", "अस्पताल")], [IMG.corp, t("Corporate", "कॉर्पोरेट")], [IMG.inst, t("Institutions", "संस्थान")], [IMG.ind, t("Industries", "उद्योग")]];
+
+const HERO = {
+  split: () => `${nav()}<div class="hero h-split"><div><p class="eyb">${t("CGR Mastery Program · Batch 8 opens 1 Dec", "CGR मास्टरी प्रोग्राम · बैच 8 · 1 दिसंबर")}</p>
+    <h1 style="margin-top:16px">${H1()}</h1><p class="lead">${LEAD()}</p>
+    <div class="ctas"><span class="btn">${t("Apply for the workshop", "वर्कशॉप के लिए अप्लाई करें")} ${ic("arrow", 18)}</span><span class="btn btn-o">${t("Get investment details", "फ़ीस की जानकारी")}</span></div>
+    <div class="trust">${STATS().slice(0, 3).map(([b, s]) => `<div><b>${b}</b><span>${s}</span></div>`).join("")}</div></div>
+    <div class="art"><div class="ph big" style="background-image:url(${IMG.group})"></div>
+    ${card(`<div style="display:flex;gap:12px;align-items:center"><span class="av">BS</span><div><p class="ttl">Bobby Singh</p><p class="mut sm">${t("MD, Red Bean Hospitality · Shark Tank India", "MD, रेड बीन · शार्क टैंक इंडिया")}</p></div></div><div style="display:flex;gap:8px;margin-top:12px"><span class="pill">${ic("star", 14)} 4.9</span><span class="pill">${t("Next class Sat 7 PM", "अगली क्लास शनि 7 बजे")}</span></div>`, "float c-shadow")}</div></div>
+    <div class="sectors" style="margin-top:28px">${sectors().map(([p, l]) => `<div class="ph" style="background-image:linear-gradient(180deg,transparent 45%,rgb(0 0 0/.6)),url(${p});height:120px;display:flex;align-items:flex-end;padding:10px 14px;color:#fff;font-weight:700">${l}</div>`).join("")}</div>`,
+  center: () => `<div class="hero h-center">${nav()}<p class="eyb" style="color:var(--heroFg);opacity:.85;margin-top:36px">${t("Redbean Academy · CGR Mastery Program", "रेडबीन अकादमी")}</p>
+    <h1>${H1()}</h1><p class="lead">${LEAD()}</p>
+    <div class="ctas"><span class="btn btn-w">${t("Apply for the workshop", "अप्लाई करें")} ${ic("arrow", 18)}</span><span class="btn btn-o" style="color:var(--heroFg)">${t("Watch a free class", "फ़्री क्लास देखें")}</span></div>
+    <div class="strip">${sectors().map(([p, l]) => `<div class="ph" style="background-image:url(${p})"><span>${l}</span></div>`).join("")}</div></div>`,
+  photo: () => `<div class="hero h-photo" style="background-image:linear-gradient(180deg,rgb(8 6 10/.55),rgb(8 6 10/.05) 35%,rgb(8 6 10/.85)),url(${IMG.group})">${nav()}
+    <p class="eyb" style="color:#fff;opacity:.85">${t("20 years · 350+ success stories · Shark Tank India", "20 साल · 350+ कहानियाँ")}</p>
+    <h1 style="margin-top:14px">${H1()}</h1>
+    <div class="row"><div><p class="lead">${LEAD()}</p><div style="display:flex;gap:12px;margin-top:26px"><span class="btn">${t("Apply now", "अप्लाई करें")} ${ic("arrow", 18)}</span><span class="btn btn-o">${t("See the curriculum", "पाठ्यक्रम देखें")}</span></div></div>
+    <div class="glass-stats">${STATS().slice(1).map(([b, s]) => `<div><b>${b}</b><span>${s}</span></div>`).join("")}</div></div></div>`,
+  edit: () => `${nav()}<div class="hero h-edit"><div><p class="eyb">${t("Issue 08 · The contract food business", "अंक 08")}</p>
+    <h1 style="margin-top:18px">${t("Win the <em>hospital</em> kitchen contract.", "अस्पताल का <em>कॉन्ट्रैक्ट</em> जीतें।")}</h1>
+    <div class="cols"><p>${LEAD()}</p><div><p class="mut sm">${t("Next batch", "अगला बैच")}</p><p class="ttl" style="font-size:22px;font-family:var(--head)">${t("1 December 2026", "1 दिसंबर 2026")}</p><span class="btn" style="margin-top:14px">${t("Apply", "अप्लाई")} ${ic("arrow", 18)}</span></div></div></div>
+    <div><div class="arch" style="background-image:url(${IMG.group})"></div><p class="mut sm" style="margin-top:10px">${t("CGR workshop, Batch 7, Delhi", "CGR वर्कशॉप, बैच 7, दिल्ली")}</p></div></div>`,
+  bento: () => `${nav()}<div class="hero h-bento" style="background:var(--heroImg);height:724px"><h1>${H1()}</h1>
+    <div class="bgrid">
+      <div class="ph r2" style="background-image:linear-gradient(180deg,transparent 50%,rgb(0 0 0/.65)),url(${IMG.group});display:flex;flex-direction:column;justify-content:flex-end;padding:22px;color:#fff"><p class="ttl" style="font-size:22px">${t("Live classes every week", "हर हफ़्ते लाइव क्लास")}</p><p style="opacity:.8">${t("With Bobby Singh and team", "बॉबी सिंह जी और टीम के साथ")}</p></div>
+      ${card(`<p class="num">350+</p><p class="mut">${t("entrepreneurs already running contracts", "उद्यमी कॉन्ट्रैक्ट चला रहे हैं")}</p>`)}
+      ${card(`<span class="pill">${t("4 months", "4 महीने")}</span><p class="ttl" style="font-size:20px">${t("Infrastructure → Compliance → Operations → Patient care", "इंफ़्रा → नियम → ऑपरेशन → मरीज़")}</p>`)}
+      ${card(`<p class="ttl" style="font-size:20px">${t("“My first hospital contract came in month 3.”", "“तीसरे महीने में पहला कॉन्ट्रैक्ट मिला।”")}</p><p class="mut sm">Rakesh, ${t("Lucknow", "लखनऊ")}</p>`)}
+      <div class="card dk" style="display:flex;flex-direction:column;justify-content:space-between"><p class="ttl" style="font-size:22px">${t("Batch 8 starts 1 Dec", "बैच 8 · 1 दिसंबर")}</p><span class="btn" style="align-self:flex-start">${t("Apply now", "अप्लाई करें")} ${ic("arrow", 18)}</span></div>
+    </div></div>`,
+  brutal: () => `${nav()}<div class="hero h-brutal"><h1>${t("Win food<br><span>contracts.</span>", "फ़ूड<br><span>कॉन्ट्रैक्ट</span> जीतें")}</h1>
+    <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:30px;margin-top:30px"><p style="font-size:20px;max-width:46ch;font-weight:600">${LEAD()}</p>
+    <div style="display:flex;gap:12px"><span class="btn" style="border:3px solid var(--fg);box-shadow:5px 5px 0 var(--fg)">${t("Apply now", "अप्लाई करें")} ${ic("arrow", 18)}</span><span class="btn btn-w" style="border:3px solid var(--fg);box-shadow:5px 5px 0 var(--fg)">${t("Free class", "फ़्री क्लास")}</span></div></div></div>
+    <div class="marquee">★ ${t("Hospitals", "अस्पताल")} ★ ${t("Corporate", "कॉर्पोरेट")} ★ ${t("Institutions", "संस्थान")} ★ ${t("Industries", "उद्योग")} ★ 20+ ${t("years", "साल")} ★ 350+ ${t("stories", "कहानियाँ")} ★ Shark Tank India ★ ${t("Hospitals", "अस्पताल")} ★</div>
+    <div class="sectors">${sectors().map(([p, l]) => `<div class="card c-brutal" style="padding:0;overflow:hidden"><div class="ph" style="background-image:url(${p});height:120px;border-radius:0"></div><p class="ttl" style="padding:10px 14px;text-transform:uppercase">${l}</p></div>`).join("")}</div>`,
+  swiss: () => `${nav()}<div class="hero h-swiss"><div class="t"><p class="eyb">Redbean Academy / CGR / 2026</p><h1 style="margin-top:20px">${t("Food contracts,<br>done right.", "फ़ूड कॉन्ट्रैक्ट,<br>सही तरीके से।")}</h1></div>
+    <div class="side"><p style="font-size:18px">${LEAD()}</p><span class="btn" style="margin-top:22px">${t("Apply", "अप्लाई")} ${ic("arrow", 18)}</span></div>
+    <div class="nums">${STATS().map(([b, s]) => `<div><b>${b}</b><span class="mut">${s}</span></div>`).join("")}</div></div>
+    <div class="sectors" style="grid-template-columns:repeat(4,1fr)">${sectors().map(([p, l]) => `<div><div class="ph" style="background-image:url(${p});height:130px;border-radius:0;filter:grayscale(1)"></div><p class="ttl" style="margin-top:8px">${l}</p></div>`).join("")}</div>`,
+};
+
+/* ---------- LOGIN ---------- */
+function loginForm() {
+  return `<div class="form"><h1>${t("Welcome back", "स्वागत है")}</h1><p class="mut" style="margin-top:8px;font-size:17px">${t("Sign in with your email or WhatsApp number", "अपने ईमेल या WhatsApp नंबर से लॉगिन करें")}</p>
+    <div class="field"><label>${t("Email or WhatsApp number", "ईमेल या WhatsApp नंबर")}</label><div class="inp">${ic("phone", 20)}<b>+91</b> 98765 43210</div></div>
+    <p style="display:flex;gap:10px;align-items:center;margin-top:16px;font-size:15px"><span class="av" style="width:22px;height:22px;font-size:12px">✓</span>${t("Remember me", "मुझे याद रखें")}</p>
+    <span class="btn">${t("Continue with OTP", "OTP से आगे बढ़ें")} ${ic("arrow", 18)}</span>
+    <p class="mut sm" style="text-align:center;margin-top:14px;display:flex;gap:6px;justify-content:center;align-items:center">${ic("lock", 15)} ${t("No password needed. We send a one-time code.", "पासवर्ड नहीं चाहिए। एक बार का कोड भेजेंगे।")}</p>
+    <p style="text-align:center;margin-top:26px;border-top:1px solid var(--line);padding-top:20px">${t("New to Redbean?", "रेडबीन में नए हैं?")} <b class="acc">${t("Create an account", "खाता बनाएँ")}</b></p></div>`;
+}
+const LOGIN = {
+  orbit: () => `<div class="lg"><div class="lg-l" style="background:linear-gradient(155deg,var(--hero),var(--accent2))"><div></div>
+    <div><div class="orbit">${[[IMG.hosp, "left:2px;top:30px"], [IMG.corp, "right:2px;top:30px"], [IMG.inst, "left:2px;bottom:30px"], [IMG.ind, "right:2px;bottom:30px"]].map(([p, pos]) => `<span class="o" style="background-image:url(${p});${pos}"></span>`).join("")}<span class="mk"><img src="${IMG.logo}" alt="" style="width:96px"></span></div>
+    <h2 style="text-align:center;font-size:40px;margin-top:24px">Redbean <span style="color:#ff8a97">Academy</span></h2><p style="text-align:center;opacity:.75;margin-top:8px">${t("Live classes, recordings and mentorship with Bobby Singh", "बॉबी सिंह जी के साथ लाइव क्लास और मेंटरशिप")}</p></div>
+    <div style="display:flex;justify-content:space-around;text-align:center">${STATS().slice(0, 3).map(([b, s]) => `<div><b style="font-size:24px;font-family:var(--head)">${b}</b><p style="opacity:.6;font-size:13px">${s}</p></div>`).join("")}</div></div>
+    <div class="lg-r">${loginForm()}</div></div>`,
+  photo: () => `<div class="lg"><div class="lg-l" style="background:linear-gradient(180deg,rgb(8 6 10/.5),rgb(8 6 10/.1) 40%,rgb(8 6 10/.85)),url(${IMG.group}) center/cover">${logo(true)}
+    <div><p class="eyb" style="color:#fff;opacity:.8">${t("Flagship course", "मुख्य कोर्स")}</p><h2 style="font-size:52px;margin-top:10px">${t("CGR Mastery Program", "CGR मास्टरी प्रोग्राम")}</h2><p style="opacity:.8;margin-top:10px;font-size:18px">${t("4 months · Live classes · Mentorship", "4 महीने · लाइव क्लास · मेंटरशिप")}</p></div></div>
+    <div class="lg-r">${loginForm()}</div></div>`,
+  center: () => `<div class="center-login" style="${C.heroImg ? "" : "background:var(--bg)"}"><div class="card c-${C.card === "glass" ? "glass" : "shadow"}" style="${C.card === "glass" ? "color:#fff" : ""}"><div style="display:flex;justify-content:center;margin-bottom:16px">${logo(C.dark || C.logo === "light" && C.card === "glass")}</div>${loginForm()}</div></div>`,
+  brutal: () => `<div class="lg" style="grid-template-columns:1fr 1fr"><div class="lg-l" style="background:var(--tint);color:var(--fg);border-right:3px solid var(--fg)"><p class="eyb">Redbean Academy</p>
+    <h2 style="font-size:96px;text-transform:uppercase;font-weight:900;line-height:.9">${t("Log in.<br>Learn.<br>Win.", "लॉगिन।<br>सीखें।<br>जीतें।")}</h2>
+    <div class="card c-brutal" style="display:flex;gap:14px;align-items:center"><div class="thumb" style="background-image:url(${IMG.group});border:3px solid var(--fg)"></div><div><p class="ttl">${t("CGR Mastery Program", "CGR मास्टरी")}</p><p class="sm">${t("Batch 8 opens 1 Dec", "बैच 8 · 1 दिसंबर")}</p></div></div></div>
+    <div class="lg-r" style="background:var(--bg)"><div class="card c-brutal" style="padding:34px">${loginForm()}</div></div></div>`,
+};
+
+/* ---------- DASHBOARD ---------- */
+function side() {
+  const items = [["home", t("Home", "होम")], ["play", t("My course", "मेरा कोर्स")], ["cal", t("My classes", "मेरी क्लास")], ["doc", t("Homework", "होमवर्क")], ["qa", t("Ask a question", "सवाल पूछें")], ["check", t("Attendance", "हाज़िरी")], ["rupee", t("Fees", "फ़ीस")], ["award", t("Certificate", "सर्टिफ़िकेट")]];
+  const lightLogo = !["#ffffff", "#fffdf9"].includes(C.sideBg) && C.sideBg !== "#ffe066";
+  return `<div class="side" style="background:var(--sideBg)${C.sideBg.startsWith("rgb(255 255 255/") ? ";backdrop-filter:blur(18px);box-shadow:inset -1px 0 0 rgb(255 255 255/.12)" : ""}${["#ffffff", "#fffdf9"].includes(C.sideBg) ? ";box-shadow:inset -1px 0 0 var(--line)" : ""}${C.sideBg === "#ffe066" ? ";border-right:3px solid #111" : ""}">
+    <div style="padding:0 8px">${logo(lightLogo)}</div><p class="sl">${t("My learning", "मेरी पढ़ाई")}</p>
+    ${items.map(([i, l], k) => `<div class="it ${k === 0 ? "on" : ""}">${ic(i, 20)}${l}</div>`).join("")}
+    <div class="me"><span class="av">RS</span><div><p class="ttl sm">Rajesh Sharma</p><p class="sm" style="opacity:.6">${t("Batch 07", "बैच 07")}</p></div></div></div>`;
+}
+const topbar = () => `<div class="tbar"><div><p class="mut sm">${t("Sat, 21 Nov · Week 7 of 16", "शनि, 21 नवं · हफ़्ता 7 / 16")}</p><h2 style="font-size:34px;margin-top:4px">${t("Good evening, Rajesh", "शुभ संध्या, राजेश जी")}</h2></div>
+  <div class="tools"><span>${ic("globe", 16)} EN · हिंदी</span><span>${ic("phone", 16)} ${t("Help", "मदद")}</span></div></div>`;
+const nextClass = () => `<div class="card dk" style="${C.card === "glass" ? "background:linear-gradient(135deg,rgb(255 255 255/.16),rgb(255 255 255/.04));backdrop-filter:blur(16px);box-shadow:inset 0 0 0 1px rgb(255 255 255/.2)" : C.card === "brutal" ? "border:3px solid #111;box-shadow:6px 6px 0 #111" : ""}">
+  <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill pill-live">${t("Live class · Today 7:00 PM", "लाइव क्लास · आज शाम 7")}</span><span class="mut sm" style="display:flex;gap:6px;align-items:center">${ic("clock", 16)} ${t("in 2h 15m", "2 घं 15 मि में")}</span></div>
+  <h3 style="font-size:28px;margin-top:16px">${t("Kitchen layout for hospitals", "अस्पताल की किचन का लेआउट")}</h3><p class="mut" style="margin-top:6px">${t("Bobby Singh · 90 min · Zoom", "बॉबी सिंह जी · 90 मिनट · Zoom")}</p>
+  <div style="display:flex;gap:10px;margin-top:18px"><span class="btn">${ic("video", 18)} ${t("Join class", "क्लास से जुड़ें")}</span><span class="btn btn-o">${t("Add to calendar", "कैलेंडर में जोड़ें")}</span></div></div>`;
+const kpis = () => [["28%", t("Lessons done", "पूरे पाठ")], ["92%", t("Attendance", "हाज़िरी")], ["8.2", t("Average marks", "औसत नंबर")], ["3/4", t("Certificate steps", "सर्टिफ़िकेट चरण")]];
+const upcoming = () => card(`<p class="ttl" style="font-size:18px;margin-bottom:6px">${t("Coming up", "आने वाली क्लास")}</p>
+  ${[["23", t("Mon", "सोम"), t("1:1 mentorship with MD Sir", "MD सर के साथ 1:1"), "11:00 AM"], ["25", t("Wed", "बुध"), t("Webinar: first hospital contract", "वेबिनार: पहला कॉन्ट्रैक्ट"), "6:00 PM"], ["27", t("Fri", "शुक्र"), t("Rostering for 24x7 sites", "24x7 साइट का रोस्टर"), "7:00 PM"]].map(([d, w, ti, tm]) => `<div class="lr"><div class="dt"><b>${d}</b><span>${w}</span></div><div class="grow"><p class="ttl">${ti}</p><p class="mut sm">${tm} IST</p></div></div>`).join("")}`);
+const cont = () => card(`<p class="ttl" style="font-size:18px">${t("Carry on learning", "आगे पढ़ें")}</p>
+  <div class="lr"><div class="thumb" style="background-image:url(${IMG.corp})"></div><div class="grow"><p class="ttl">${t("HACCP basics · Lesson 3", "HACCP · पाठ 3")}</p><p class="mut sm">${t("You stopped at 12:40", "आप 12:40 पर रुके थे")}</p><div class="bar" style="margin-top:8px"><i style="width:60%"></i></div></div></div>
+  <div class="lr"><div class="thumb" style="background-image:url(${IMG.ind})"></div><div class="grow"><p class="ttl">${t("Kitchen Costing Masterclass", "किचन कॉस्टिंग")}</p><p class="mut sm">${t("3 of 5 lessons", "5 में से 3 पाठ")}</p><div class="bar" style="margin-top:8px"><i style="width:60%"></i></div></div></div>`);
+const DASH = {
+  classic: () => `<div class="db">${side()}<div class="main">${topbar()}${nextClass()}
+    <div class="kpis">${kpis().map(([b, s]) => card(`<b>${b}</b><span>${s}</span>`, "kpi")).join("")}</div>
+    <div class="two">${cont()}${upcoming()}</div></div></div>`,
+  bento: () => `<div class="db">${side()}<div class="main">${topbar()}
+    <div style="display:grid;grid-template-columns:1.5fr 1fr 1fr;grid-template-rows:auto auto;gap:14px">
+      <div style="grid-row:span 2">${nextClass()}<div style="margin-top:14px">${cont()}</div></div>
+      ${card(`<div style="display:flex;align-items:center;gap:16px"><div style="width:86px;height:86px;border-radius:50%;background:conic-gradient(var(--accent) 28%,var(--track) 0);display:grid;place-items:center"><b style="width:66px;height:66px;border-radius:50%;background:var(--surface);display:grid;place-items:center;font-size:18px">28%</b></div><div><p class="ttl">${t("Lessons done", "पूरे पाठ")}</p><p class="mut sm">${t("18 of 64", "64 में से 18")}</p></div></div>`)}
+      ${card(`<b style="font-family:var(--head);font-size:44px;line-height:1">92%</b><p class="mut">${t("Attendance · 11 of 12", "हाज़िरी · 12 में 11")}</p>`)}
+      ${card(`<span class="pill pill-warn">${t("Due Monday", "सोमवार तक")}</span><p class="ttl" style="margin-top:10px">${t("Draw a 50-bed hospital kitchen", "50 बेड की किचन बनाएँ")}</p><p class="mut sm">${t("Homework · 1 to do", "होमवर्क · 1 बाकी")}</p>`)}
+      ${card(`<span class="pill">${ic("award", 14)} ${t("3 of 4 steps", "4 में से 3")}</span><p class="ttl" style="margin-top:10px">${t("Certificate", "सर्टिफ़िकेट")}</p><div class="bar" style="margin-top:10px"><i style="width:75%"></i></div>`)}
+    </div></div></div>`,
+};
+
+/* ---------- frame ---------- */
+function vars(d) {
+  const v = { bg: d.bg, surface: d.surface, fg: d.fg, muted: d.muted, line: d.line, tint: d.tint, track: d.track, accent: d.accent, accent2: d.accent2, accentFg: d.accentFg,
+    hero: d.hero, heroFg: d.heroFg, heroMuted: d.heroMuted, heroImg: d.heroImg || d.hero, sideBg: d.sideBg, sideFg: d.sideFg, sideOn: d.sideOn, pill: d.pill };
+  return Object.entries(v).map(([k, x]) => `--${k}:${x}`).join(";") + `;--font:${d.font};--head:${d.head || d.font};--hls:${d.hls || "-.02em"};--r:${d.r}px;--br:${d.br}px${d.mainBg ? ";--mainBg:" + d.mainBg : ""}`;
+}
+const URLS = { landing: "redbean.academy", login: "redbean.academy/login", dash: "redbean.academy/student" };
+function frame(d, page) {
+  C = d;
+  const html = page === "landing" ? HERO[d.hero_]() : page === "login" ? LOGIN[d.login]() : DASH[d.dash]();
+  return `<div class="slot" role="img" aria-label="${d.name}, ${PAGES.find((p) => p.id === page).name}"><div class="chrome"><i></i><i></i><i></i><span>${URLS[page]}</span></div><div class="fr-box"><div class="fr" style="${vars(d)}">${html}</div></div></div>`;
+}
+
+/* ---------- page state ---------- */
+const STORE = "rb_web_looks_v1";
+const state = { view: "look", look: 1, page: "landing", all: null, per: {} };
+try { const s = JSON.parse(localStorage.getItem(STORE) || "null"); if (s) Object.assign(state, s); } catch (e) {}
+const save = () => { try { localStorage.setItem(STORE, JSON.stringify(state)); } catch (e) {} };
+const $ = (id) => document.getElementById(id);
+const byId = (id) => LOOKS.find((l) => l.id === id) || LOOKS[0];
+const swatch = (l) => `background:linear-gradient(135deg,${l.hero.startsWith("rgb(255") ? "#0b0a12" : l.hero} 0 48%,${l.accent} 48% 100%)`;
+
+function renderLook() {
+  $("looks").innerHTML = LOOKS.map((l) => `<button type="button" class="lk-btn" role="radio" aria-checked="${l.id === state.look}" data-look="${l.id}"><span class="sw" style="${swatch(l)}"></span><span class="lk-txt"><span class="lk-n">Look ${l.id}${state.all === l.id ? ` <span class="tick">✓ picked</span>` : ""}</span><span class="lk-name">${l.name}</span></span></button>`).join("");
+  const l = byId(state.look);
+  const picked = state.all === l.id;
+  $("look-head").innerHTML = `<div style="min-width:0;flex:1 1 380px"><h2>Look ${l.id} · ${l.name}</h2><p>${l.tag}</p>
+    <div class="facts"><span class="fact">Font <b>${l.fontName}</b></span><span class="fact">Home <b>${FACT.hero_[l.hero_]}</b></span><span class="fact">Login <b>${FACT.login[l.login]}</b></span><span class="fact">Portal <b>${FACT.dash[l.dash]}</b></span>${l.hi ? `<span class="fact"><b>Hindi first</b></span>` : ""}${l.dark ? `<span class="fact"><b>Dark</b></span>` : ""}</div></div>
+    <button type="button" class="pick" data-pick-all="${l.id}" aria-pressed="${picked}">${picked ? "✓ Picked for the whole site" : "Use this look for the whole site"}</button>`;
+  $("g-look").innerHTML = PAGES.map((p) => `<div class="cell"><div class="cap"><span class="cap-t"><b>${p.name}</b></span></div>${frame(l, p.id)}</div>`).join("");
+}
+function renderPage() {
+  $("pages").innerHTML = PAGES.map((p) => `<button type="button" role="tab" aria-selected="${p.id === state.page}" data-page="${p.id}">${p.name}</button>`).join("");
+  const pg = PAGES.find((p) => p.id === state.page) || PAGES[0];
+  $("g-page").innerHTML = LOOKS.map((l) => {
+    const on = state.per[pg.id] === l.id;
+    return `<div class="cell"><div class="cap"><span class="cap-t"><b>Look ${l.id}</b><span>${l.name}</span></span><button type="button" class="use" data-pick-page="${l.id}" aria-pressed="${on}" aria-label="Use Look ${l.id} for ${pg.name}">${on ? "✓ Chosen" : "Choose"}</button></div>${frame(l, pg.id)}</div>`;
+  }).join("");
+}
+function summary() {
+  const parts = [];
+  if (state.all) parts.push(`Website, whole site: Look ${state.all} (${byId(state.all).name})`);
+  PAGES.forEach((p) => { const id = state.per[p.id]; if (id && id !== state.all) parts.push(`${p.name}: Look ${id} (${byId(id).name})`); });
+  return parts;
+}
+function renderChoice() {
+  const p = summary();
+  $("ch-sum").textContent = p.length ? p.join(" · ") : "Nothing picked yet. Choose a look, or pick per page.";
+  $("ch-copy").disabled = !p.length;
+  $("ch-copy").style.opacity = p.length ? "1" : ".5";
+}
+function render() {
+  const isLook = state.view === "look";
+  $("by-look").hidden = !isLook; $("by-page").hidden = isLook;
+  $("v-look").setAttribute("aria-selected", isLook); $("v-page").setAttribute("aria-selected", !isLook);
+  if (isLook) renderLook(); else renderPage();
+  renderChoice();
+  fit();
+}
+function fit() {
+  document.querySelectorAll(".slot").forEach((s) => s.style.setProperty("--s", (s.clientWidth / 1280).toFixed(4)));
+}
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  if (b.id === "v-look" || b.id === "v-page") { state.view = b.id === "v-look" ? "look" : "page"; }
+  else if (b.dataset.look) { state.look = +b.dataset.look; }
+  else if (b.dataset.page) { state.page = b.dataset.page; }
+  else if (b.dataset.pickAll) { const id = +b.dataset.pickAll; state.all = state.all === id ? null : id; }
+  else if (b.dataset.pickPage) { const id = +b.dataset.pickPage; state.per[state.page] = state.per[state.page] === id ? undefined : id; }
+  else if (b.id === "ch-clear") { state.all = null; state.per = {}; }
+  else if (b.id === "ch-copy") {
+    const txt = summary().join("\n");
+    try { await navigator.clipboard.writeText(txt); b.textContent = "Copied"; setTimeout(() => (b.textContent = "Copy choice"), 1600); }
+    catch (err) { const f = $("ch-fallback"); f.hidden = false; f.value = txt; f.select(); }
+    return;
+  } else return;
+  save(); render();
+});
+if (window.ResizeObserver) new ResizeObserver(fit).observe(document.querySelector(".wrap"));
+window.addEventListener("resize", fit);
+render();
+</script>

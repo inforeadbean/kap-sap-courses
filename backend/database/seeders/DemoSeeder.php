@@ -11,10 +11,13 @@ use App\Models\Doubt;
 use App\Models\Batch;
 use App\Models\ClassSession;
 use App\Models\Enrollment;
+use App\Models\Lead;
 use App\Models\Lesson;
 use App\Models\LessonProgress;
+use App\Models\Payment;
 use App\Models\Program;
 use App\Models\User;
+use App\Services\PaymentLedger;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
 
@@ -26,7 +29,7 @@ class DemoSeeder extends Seeder
 {
     public function run(): void
     {
-        $program = Program::where('slug', 'cgr-mastery')->firstOrFail();
+        $program = Program::where('slug', ProgramSeeder::KAP)->firstOrFail();
 
         $bobby = User::updateOrCreate(
             ['email' => 'bobby@redbean.test'],
@@ -37,8 +40,7 @@ class DemoSeeder extends Seeder
             ['name' => 'Coach Anjali', 'title' => 'Operations coach', 'role' => Role::Coach, 'is_active' => true],
         );
         // Short courses get their coach once the coaches exist.
-        Program::where('kind', 'short')->whereIn('slug', ['kitchen-costing', 'first-hospital-contract'])->update(['coach_id' => $bobby->id]);
-        Program::where('slug', 'haccp-essentials')->update(['coach_id' => $anjali->id]);
+        Program::where('slug', ProgramSeeder::SAP)->update(['coach_id' => $bobby->id]);
 
         $student = User::updateOrCreate(
             ['phone' => '+919999900001'],
@@ -56,13 +58,104 @@ class DemoSeeder extends Seeder
             Enrollment::updateOrCreate(['user_id' => $s->id, 'batch_id' => $batch->id], ['status' => 'active', 'enrolled_at' => $start->subDays(9)]);
         }
 
-        if ($batch->sessions()->exists()) {
-            return;
+        if (! $batch->sessions()->exists()) {
+            $this->seedSessions($batch, $bobby, $anjali, $students);
+            $this->seedProgress($program, $batch, $students);
+            $this->seedExtras($batch, $bobby, $students);
         }
 
-        $this->seedSessions($batch, $bobby, $anjali, $students);
-        $this->seedProgress($program, $batch, $students);
-        $this->seedExtras($batch, $bobby, $students);
+        // Admin console data: runs once, also on a database seeded before the console existed.
+        if (! Payment::exists()) {
+            $this->seedAdmin($program, $batch, $bobby, $anjali);
+        }
+    }
+
+    /**
+     * Leads, a few more students with different attendance and fee situations, an upcoming batch, and a
+     * payment for every paid instalment, so the admin lists and analytics show real numbers.
+     */
+    private function seedAdmin(Program $program, Batch $batch, User $bobby, User $anjali): void
+    {
+        $ledger = app(PaymentLedger::class);
+        $start = CarbonImmutable::parse($batch->start_date);
+
+        Batch::updateOrCreate(
+            ['program_id' => $program->id, 'name' => 'Batch 08 · Jan 2027'],
+            ['start_date' => now()->addDays(52)->toDateString(), 'end_date' => now()->addDays(52)->addWeeks(16)->toDateString(), 'seats' => 40, 'coach_id' => $anjali->id, 'price' => 150000, 'status' => 'upcoming'],
+        );
+
+        // name, phone, email, attended share of held classes, lessons done share, instalments paid, last one late
+        $extra = [
+            ['Ritu Sharma', '+919999900002', 'ritu@redbean.test', 1.0, 1.0, 4, false],
+            ['Imran Qureshi', '+919999900003', 'imran@redbean.test', 0.6, 0.5, 3, true],
+            ['Kavita Nair', '+919999900004', 'kavita@redbean.test', 0.85, 0.8, 4, false],
+            ['Harpreet Gill', '+919999900005', 'harpreet@redbean.test', 0.4, 0.25, 2, true],
+        ];
+        $held = ClassSession::where('batch_id', $batch->id)->where('is_cancelled', false)->where('ends_at', '<', now())->orderBy('starts_at')->get();
+        $lessons = $program->lessons()->where('week', '<', $batch->currentWeek())->orderBy('lessons.id')->get();
+
+        foreach ($extra as [$name, $phone, $email, $att, $prog, $paidCount, $late]) {
+            $u = User::updateOrCreate(['phone' => $phone], ['name' => $name, 'email' => $email, 'role' => Role::Student, 'is_active' => true, 'phone_verified_at' => now()]);
+            $e = Enrollment::updateOrCreate(['user_id' => $u->id, 'batch_id' => $batch->id], ['status' => 'active', 'enrolled_at' => $start->subDays(5)]);
+            foreach ($held->take((int) round($held->count() * $att)) as $s) {
+                Attendance::firstOrCreate(['class_session_id' => $s->id, 'user_id' => $u->id], ['joined_at' => $s->starts_at, 'left_at' => $s->ends_at, 'duration_sec' => (int) $s->starts_at->diffInSeconds($s->ends_at)]);
+            }
+            foreach ($lessons->take((int) round($lessons->count() * $prog)) as $l) {
+                LessonProgress::updateOrCreate(['user_id' => $u->id, 'lesson_id' => $l->id], ['watched_sec' => $l->duration_sec, 'completed_at' => now()->subDays(4)]);
+            }
+            if (! $e->installments()->exists()) {
+                foreach (['Booking amount', 'Instalment 1', 'Instalment 2', 'Instalment 3', 'Instalment 4', 'Instalment 5'] as $i => $label) {
+                    // The unpaid one right after the paid ones is overdue for late payers.
+                    $due = $i < $paidCount ? $start->addDays(-9 + $i * 14) : ($i === $paidCount && $late ? now()->subDays(6) : now()->addDays(4 + ($i - $paidCount) * 30));
+                    $e->installments()->create(['label' => $label, 'due_date' => $due->toDateString(), 'amount' => 25000]);
+                }
+            }
+        }
+
+        // A payment for every paid-or-to-be-paid instalment, oldest first, through the ledger like the console does.
+        $methods = ['UPI', 'UPI', 'Card', 'Netbanking', 'UPI', 'EMI'];
+        $n = 0;
+        foreach (Enrollment::with('installments', 'user')->where('batch_id', $batch->id)->get() as $e) {
+            $paidCount = collect($extra)->firstWhere(1, $e->user->phone)[5] ?? null;
+            foreach ($e->installments->sortBy('due_date')->values() as $i => $inst) {
+                $already = (bool) $inst->paid_at;
+                if (! $already && ($paidCount === null || $i >= $paidCount)) {
+                    continue;
+                }
+                $paidAt = $already ? $inst->paid_at : CarbonImmutable::parse($inst->due_date)->subDay();
+                $p = new Payment([
+                    'user_id' => $e->user_id, 'enrollment_id' => $e->id, 'installment_id' => $already ? $inst->id : null,
+                    'amount' => $inst->amount, 'gst' => $ledger->gst($inst->amount), 'method' => $methods[$n++ % count($methods)],
+                    'status' => 'captured', 'invoice_no' => $inst->invoice_no, 'paid_at' => $paidAt, 'recorded_by' => $bobby->id,
+                ]);
+                $ledger->sync($p);
+            }
+        }
+        // One refund, so the refund share is not always zero.
+        $refund = Payment::where('status', 'captured')->latest('paid_at')->first();
+        if ($refund) {
+            $copy = $refund->replicate(['invoice_no', 'installment_id', 'razorpay_payment_id']);
+            $copy->fill(['status' => 'refunded', 'paid_at' => now()->subDays(20)])->save();
+        }
+
+        // Leads from the website and social, at every stage. Two match students, so the funnel shows conversions.
+        $leads = [
+            ['Ritu Sharma', 'ritu@redbean.test', '+919999900002', 'Delhi', 'Run the canteen at two hospitals', 'Website', 'approved', 40],
+            ['Imran Qureshi', 'imran@redbean.test', '+919999900003', 'Lucknow', 'Move from catering to contracts', 'Referral', 'approved', 38],
+            ['Sanjay Patil', 'sanjay.p@example.com', '+919811000011', 'Pune', 'Industrial canteen for 600 workers', 'Instagram', 'new', 1],
+            ['Meena Iyer', 'meena.iyer@example.com', '+919811000012', 'Chennai', 'Hospital kitchen setup', 'YouTube', 'new', 2],
+            ['Aditya Rao', 'aditya.rao@example.com', '+919811000013', 'Hyderabad', 'Corporate cafeterias', 'Website', 'contacted', 5],
+            ['Farah Khan', 'farah.k@example.com', '+919811000014', 'Mumbai', 'College mess contract', 'WhatsApp', 'contacted', 8],
+            ['Gurpreet Singh', 'gurpreet.s@example.com', '+919811000015', 'Ludhiana', 'Factory canteen', 'Webinar', 'rejected', 15],
+            ['Neha Gupta', 'neha.g@example.com', '+919811000016', 'Jaipur', 'Start a food contract business', 'Instagram', 'new', 0],
+        ];
+        foreach ($leads as [$name, $email, $phone, $city, $goals, $source, $status, $daysAgo]) {
+            $lead = Lead::firstOrCreate(['phone' => $phone], [
+                'name' => $name, 'email' => $email, 'city' => $city, 'business_goals' => $goals, 'source' => $source, 'status' => $status,
+                'assigned_to' => $status === 'new' ? null : $bobby->id,
+            ]);
+            $lead->forceFill(['created_at' => now()->subDays($daysAgo)])->save();
+        }
     }
 
     /** Fee plan, announcements, assignments and a doubt, so every student page has something to show. */
@@ -93,19 +186,19 @@ class DemoSeeder extends Seeder
         }
 
         foreach ([
-            ['NABH audit checklist uploaded', 'Download the 62-point checklist from Resources before Thursday\'s simulation.', true],
+            ['Hygiene audit checklist uploaded', 'Download the 62-point kitchen checklist from Resources before Thursday\'s audit practice.', true],
             ['Offline meet-up · Delhi', 'Batch 07 meet-up on the 14th. Register from the Events tab.', false],
         ] as [$title, $body, $pinned]) {
             Announcement::create(['batch_id' => null, 'title' => $title, 'body' => $body, 'pinned' => $pinned]);
         }
 
         Assignment::create([
-            'batch_id' => $batch->id, 'title' => 'Draft a HACCP plan for a 200-bed hospital kitchen', 'module_title' => 'Compliance & Standards',
+            'batch_id' => $batch->id, 'title' => 'Draft a HACCP plan for a 200-bed hospital kitchen', 'module_title' => 'SOPs & Food Safety',
             'description' => 'List the hazards, critical control points and monitoring steps for one meal service.',
             'due_at' => now()->addDays(5), 'max_score' => 20,
         ]);
         $done = Assignment::create([
-            'batch_id' => $batch->id, 'title' => 'Site budget worksheet', 'module_title' => 'Healthcare Infrastructure',
+            'batch_id' => $batch->id, 'title' => 'Site budget worksheet', 'module_title' => 'Kitchen Setup',
             'description' => 'Build a one-page budget for a new 150-bed site.', 'due_at' => now()->subDays(12), 'max_score' => 10,
         ]);
         foreach ($students as $s) {
@@ -117,7 +210,7 @@ class DemoSeeder extends Seeder
 
         Doubt::create([
             'user_id' => $students->first()->id, 'category' => 'Live class', 'subject' => 'Which FSSAI licence for a hospital canteen?',
-            'body' => 'Do we need a central or a state licence for a 120-bed hospital canteen?', 'session_title' => 'Licences, FSSAI and renewals',
+            'body' => 'Do we need a central or a state licence for a 120-bed hospital canteen?', 'session_title' => 'FSSAI licences and renewals',
             'answer_body' => 'State licence if turnover is under 20 crore. We will cover the exceptions in Thursday\'s class.', 'answered_by' => $bobby->id, 'answered_at' => now()->subDay(),
         ]);
     }
@@ -130,21 +223,21 @@ class DemoSeeder extends Seeder
 
         // day offset, hour, minutes, title, type, coach, module, week, cancelled
         $seeds = [
-            [-12, 19, 120, 'Workflow mapping for 3 meal services', 'live', $bobby, 'Healthcare Infrastructure', 4, false],
-            [-10, 19, 120, 'NABH for F&B: what auditors check', 'live', $bobby, 'Compliance & Standards', 5, false],
+            [-12, 19, 120, 'Workflow mapping for 3 meal services', 'live', $bobby, 'Kitchen Setup', 4, false],
+            [-10, 19, 120, 'Daily SOPs that run without you', 'live', $bobby, 'SOPs & Food Safety', 5, false],
             [-8, 11, 90, 'Webinar: Winning hospital tenders in 2027', 'webinar', $bobby, null, null, false],
-            [-7, 19, 120, 'HACCP plan, step by step', 'live', $bobby, 'Compliance & Standards', 5, false],
-            [-5, 19, 120, 'Food safety SOPs & logs', 'live', $bobby, 'Compliance & Standards', 6, false],
-            [-3, 19, 120, 'Licences, FSSAI and renewals', 'live', $bobby, 'Compliance & Standards', 6, false],
+            [-7, 19, 120, 'HACCP plan, step by step', 'live', $bobby, 'SOPs & Food Safety', 5, false],
+            [-5, 19, 120, 'Hygiene audits made simple', 'live', $bobby, 'SOPs & Food Safety', 6, false],
+            [-3, 19, 120, 'FSSAI licences and renewals', 'live', $bobby, 'SOPs & Food Safety', 6, false],
             [-2, 17, 30, 'Mentorship: proposal review', 'mentorship', $bobby, null, null, false],
             [1, 19, 120, 'Discipline class: The owner\'s morning', 'live', $anjali, null, 7, false],
-            [2, 19, 120, 'Audit simulation: NABH walkthrough', 'live', $bobby, 'Compliance & Standards', 7, false],
+            [2, 19, 120, 'Audit practice: kitchen walkthrough', 'live', $bobby, 'SOPs & Food Safety', 7, false],
             [4, 11, 90, 'Webinar: Pricing cost-plus contracts', 'webinar', $bobby, null, null, false],
-            [5, 19, 120, 'Rostering for 24x7 sites', 'live', $bobby, 'Operations Management', 8, false],
+            [5, 19, 120, 'Recipe cost cards', 'live', $bobby, 'Costing & Control', 8, false],
             [7, 16, 30, 'Mentorship: site expansion plan', 'mentorship', $bobby, null, null, false],
-            [8, 19, 120, 'Inventory & vendor management', 'live', $bobby, 'Operations Management', 8, false],
+            [8, 19, 120, 'Inventory and vendor management', 'live', $bobby, 'Costing & Control', 8, false],
             [9, 19, 120, 'Guest session: Hospital procurement', 'live', $anjali, null, null, true],
-            [12, 19, 120, 'Food-cost control dashboard', 'live', $bobby, 'Operations Management', 9, false],
+            [12, 19, 120, 'Your food-cost dashboard', 'live', $bobby, 'Costing & Control', 9, false],
         ];
 
         foreach ($seeds as $i => [$day, $hour, $mins, $title, $type, $coach, $module, $week, $cancelled]) {
@@ -186,15 +279,15 @@ class DemoSeeder extends Seeder
         $live = now()->subMinutes(22);
         ClassSession::create([
             'batch_id' => $batch->id, 'title' => 'Live Q&A: Your compliance doubts', 'type' => 'live', 'coach_id' => $bobby->id,
-            'description' => 'Bring your NABH and HACCP questions. Open floor with MD Sir.',
-            'starts_at' => $live, 'ends_at' => $live->copy()->addMinutes(90), 'module_title' => 'Compliance & Standards', 'week' => 7,
+            'description' => 'Bring your SOP and HACCP questions. Open floor with MD Sir.',
+            'starts_at' => $live, 'ends_at' => $live->copy()->addMinutes(90), 'module_title' => 'SOPs & Food Safety', 'week' => 7,
             'platform' => 'zoom', 'recording_enabled' => true, 'recording_status' => 'recording',
         ]);
         $soon = now()->addMinutes(7);
         ClassSession::create([
             'batch_id' => $batch->id, 'title' => 'Hot seat: Cost-plus pricing clinic', 'type' => 'webinar', 'coach_id' => $bobby->id,
             'description' => 'Three students present a live contract. Everyone learns.',
-            'starts_at' => $soon, 'ends_at' => $soon->copy()->addMinutes(60), 'module_title' => 'Business Development', 'week' => 7,
+            'starts_at' => $soon, 'ends_at' => $soon->copy()->addMinutes(60), 'module_title' => 'Client Handling', 'week' => 7,
             'platform' => 'zoom', 'recording_enabled' => true, 'recording_status' => 'scheduled',
         ]);
     }
@@ -203,9 +296,10 @@ class DemoSeeder extends Seeder
     {
         $week = $batch->currentWeek();
 
-        // The first short course is finished, so the student already has one certificate to look at.
-        $firstShort = Program::where('slug', 'kitchen-costing')->first();
-        foreach ($firstShort?->lessons()->orderBy('lessons.id')->get() ?? [] as $lesson) {
+        // Sales Auto Pilot is part way through (first module done), so Learn has something to carry on with.
+        $sales = Program::where('slug', ProgramSeeder::SAP)->first();
+        $firstModule = $sales?->modules()->orderBy('sort')->first();
+        foreach ($firstModule?->lessons()->orderBy('id')->get() ?? [] as $lesson) {
             foreach ($students as $s) {
                 LessonProgress::updateOrCreate(['user_id' => $s->id, 'lesson_id' => $lesson->id], ['watched_sec' => $lesson->duration_sec, 'completed_at' => now()->subDays(3)]);
             }

@@ -32,8 +32,8 @@
   --color-gold-400: #f5c26b;
   --color-gold-500: #e9a93a;
 
-  --font-sans: var(--font-geist), var(--font-deva), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-bricolage), var(--font-deva), var(--font-geist), ui-sans-serif, sans-serif;
+  --font-sans: var(--font-inter), var(--font-deva), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-poppins), var(--font-deva), var(--font-inter), ui-sans-serif, sans-serif;
   --font-serif: var(--font-instrument), ui-serif, Georgia, serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 
@@ -63,6 +63,82 @@
     50% { transform: translateY(-14px) rotate(2deg); }
   }
 }
+
+/* Site look switch. app/layout.tsx puts html[data-look] from SITE_LOOK in web/.env.local:
+   ocean = Look 9 Ocean Blue (blue accent, navy, Manrope, plain page tops), classic = the old Redbean red.
+   Components use the ocean: and classic: variants for the few places that differ in shape. */
+@custom-variant ocean (&:where(html[data-look="ocean"] *));
+@custom-variant classic (&:where(html:not([data-look="ocean"]) *));
+
+html[data-look="ocean"] {
+  --color-bean-50: #eef3fe;
+  --color-bean-100: #e6edfc;
+  --color-bean-200: #c9d8fa;
+  --color-bean-300: #9db8f5;
+  --color-bean-400: #6690ee;
+  --color-bean-500: #3a6ce3;
+  --color-bean-600: #2156d9;
+  --color-bean-700: #163c9c;
+  --color-bean-800: #143585;
+  --color-bean-900: #122d6b;
+  --color-bean-950: #0b1b42;
+
+  --color-ink-950: #0f1a2e;
+  --color-ink-900: #13203a;
+  --color-ink-800: #1a2945;
+  --color-ink-700: #243553;
+  --color-ink-600: #33456a;
+  --color-ink-500: #4a5a78;
+  --color-ink-400: #5a6478;
+  --color-ink-300: #98a1b3;
+  --color-ink-200: #cfd6e2;
+  --color-ink-100: #e8edf5;
+
+  --color-cream-50: #f2f5fa;
+  --color-cream-100: #e9eef6;
+  --color-cream-200: #dfe5ef;
+
+  --font-sans: var(--font-manrope), var(--font-deva), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-manrope), var(--font-deva), ui-sans-serif, sans-serif;
+  --accent-rgb: 33 86 217;
+  --border: rgb(15 26 46 / 0.09);
+  --border-strong: rgb(15 26 46 / 0.15);
+}
+/* The certificate is a real Redbean document, so it keeps the red and gold in every look. */
+html[data-look="ocean"] .rb-brand-red {
+  --color-bean-50: #fff1f2; --color-bean-100: #ffe0e2; --color-bean-200: #ffc5ca; --color-bean-300: #ff9aa2;
+  --color-bean-400: #ff5f6c; --color-bean-500: #f8303f; --color-bean-600: #e01426; --color-bean-700: #bc0c1d;
+  --color-bean-800: #9b0e1d; --color-bean-900: #80121f; --color-bean-950: #46040b;
+  --color-ink-950: #07070a; --color-ink-900: #0d0d12; --color-ink-400: #6f6f7e;
+}
+
+/* KAP look (default): the mobile app colours on the classic shapes (see mobile/src/lib/brand.ts KAP).
+   The red scale is the same as classic. Ink is the app near-black, the page is the app warm grey, the band
+   middle is the app deep wine, and Urbanist is the app font for text and headings (Hindi falls back to
+   Noto Sans Devanagari). The soft two-hue wash is off, like the plain app pages. */
+html[data-look="kap"] {
+  --color-bean-950: #220b11;
+
+  --color-ink-950: #0b0b0f;
+  --color-ink-900: #111116;
+  --color-ink-800: #18181e;
+  --color-ink-500: #4f4a48;
+  --color-ink-400: #66615f;
+  --color-ink-300: #a39d9a;
+  --color-ink-200: #d9d2cd;
+  --color-ink-100: #ebe6e3;
+
+  --color-cream-50: #f5f3f1;
+  --color-cream-100: #efebe8;
+  --color-cream-200: #ebe6e3;
+
+  --font-sans: var(--font-urbanist), var(--font-deva), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-urbanist), var(--font-deva), ui-sans-serif, sans-serif;
+  --border: rgb(11 11 15 / 0.08);
+  --border-strong: rgb(11 11 15 / 0.14);
+}
+/* Urbanist reads thin at 400, so plain text is medium like in the app; font-normal etc. still win. */
+html[data-look="kap"] body { font-weight: 500; }
 
 /* Semantic tokens (portal surfaces) — light by default, dark under .dark or OS pref */
 :root {
@@ -211,6 +287,7 @@ html.lenis, html.lenis body { height: auto; }
    --accent-rgb feeds the coloured glow shadows. Keep apostrophes out of these comments. */
 :root { --accent-rgb: 224 20 38; }
 .rb-themed { --accent-rgb: 224 20 38; }
+html[data-look="ocean"] .rb-themed { --accent-rgb: 33 86 217; }
 
 html[data-accent="orange"] .rb-themed {
   --accent-rgb: 234 88 12;
@@ -272,6 +349,12 @@ html[data-accent="pink"] .rb-themed {
   --nav-active-fg: #ffffff;
   --nav-active-shadow: 0 8px 24px -8px rgb(var(--accent-rgb) / 0.7);
 }
+/* Ocean look: navy menu with a solid blue pill (Look 9). A nav style the student picks still wins. */
+html[data-look="ocean"] .rb-themed {
+  --nav-bg: #0f1a2e;
+  --nav-active-bg: var(--color-bean-600);
+  --nav-active-shadow: 0 8px 20px -10px rgb(var(--accent-rgb) / 0.8);
+}
 html[data-nav="light"] .rb-themed {
   --nav-bg: #ffffff;
   --nav-fg: #19191d;
@@ -327,6 +410,9 @@ html[data-nav="colour"] .rb-themed {
     linear-gradient(180deg, rgb(var(--accent-rgb) / 0.035), transparent 34%);
   background-attachment: fixed;
 }
+/* Ocean look: a plain light blue-grey page, like the app. Bright still works if the student picks it. */
+html[data-look="ocean"] .rb-themed .rb-canvas { background-image: none; }
+html[data-look="kap"] .rb-themed .rb-canvas { background-image: none; }
 html[data-bg="plain"] .rb-themed .rb-canvas { background-image: none; }
 html[data-bg="vivid"] .rb-themed .rb-canvas {
   background-image:
@@ -351,6 +437,7 @@ html[data-bg="vivid"] .rb-themed .rb-canvas {
   body.rb-printing * { visibility: hidden; }
   body.rb-printing .rb-print-me,
   body.rb-printing .rb-print-me * { visibility: visible; }
-  body.rb-printing .rb-print-me { position: fixed; inset: 0; width: 100%; height: 100%; aspect-ratio: auto; border-radius: 0; box-shadow: none; }
+  body.rb-printing .rb-print-me { position: fixed; inset: 0; width: 100%; height: 100%; aspect-ratio: auto; border-radius: 0; box-shadow: none; page: rb-cert; }
 }
-@page { size: A4 landscape; margin: 0; }
+@page rb-cert { size: A4 landscape; margin: 0; }
+
