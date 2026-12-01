@@ -8,7 +8,7 @@ import { CalendarCheck, CalendarDays, ClipboardList, GraduationCap, Headset, Hom
 import { LangToggle, useT } from "@/components/i18n";
 import type { Dict } from "@/lib/i18n/dict";
 import { brand } from "@/content/site";
-import { Logo } from "@/components/ui/logo";
+import { AppName, Logo } from "@/components/ui/logo";
 import { logout } from "@/lib/actions/auth";
 import { cn } from "@/lib/utils";
 
@@ -59,7 +59,7 @@ export function Sidebar({ user, extra }: { user: ReactNode; extra?: ReactNode })
         <Link href="/student" className="flex items-center gap-2 px-3">
           <span className="rb-nav-dark-only"><Logo dark sub={false} /></span>
           <span className="rb-nav-light-only"><Logo sub={false} /></span>
-          <span className="rounded-md bg-[var(--nav-chip)] px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--nav-muted)]">{t.nav.academy}</span>
+          <AppName name={t.nav.appName} by={t.nav.appBy} />
         </Link>
         <nav className="mt-9 flex-1 overflow-y-auto" aria-label="Menu" data-lenis-prevent>
           <div className="px-3 text-xs font-medium uppercase tracking-[0.2em] text-[var(--nav-faint)]">{t.nav.menu}</div>

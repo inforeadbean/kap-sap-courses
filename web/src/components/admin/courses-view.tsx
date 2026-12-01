@@ -46,12 +46,12 @@ export function CoursesView({ initial, embedded = false }: { initial: ProgramMod
     }, 220);
   };
 
-  const sub = `CGR Mastery Program · ${modules.length} modules · ${totalLessons} lessons · ${secondsLabel(totalSec)} of video`;
+  const sub = `Kitchen Auto Pilot · ${modules.length} modules · ${totalLessons} lessons · ${secondsLabel(totalSec)} of video`;
   return (
     <Page>
       {embedded ? (
         <motion.div variants={fadeUp} className="border-t border-line pt-8">
-          <h2 className="font-display text-2xl font-semibold tracking-tight text-fg">CGR program videos</h2>
+          <h2 className="font-display text-2xl font-semibold tracking-tight text-fg">Kitchen Auto Pilot videos</h2>
           <p className="mt-1 text-sm text-fg-muted">{sub}</p>
         </motion.div>
       ) : (

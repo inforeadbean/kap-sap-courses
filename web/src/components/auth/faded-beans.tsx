@@ -20,7 +20,8 @@ const BEANS = [
 export function FadedBeans({ className }: { className?: string }) {
   const reduce = useReducedMotionSafe();
   return (
-    <div aria-hidden className={cn("pointer-events-none absolute inset-0 overflow-hidden", className)}>
+    // Ocean look: the red beans are turned blue with a hue shift (red 354deg + 226deg = the Ocean blue).
+    <div aria-hidden className={cn("pointer-events-none absolute inset-0 overflow-hidden ocean:hue-rotate-[226deg]", className)}>
       {BEANS.map((b, i) => (
         <motion.div
           key={i}

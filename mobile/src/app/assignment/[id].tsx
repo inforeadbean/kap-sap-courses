@@ -4,7 +4,7 @@ import { StyleSheet, Text } from 'react-native';
 
 import { Async, Button, Card, Field, Pill, Screen, SectionTitle } from '@/components/ui';
 import { ApiError } from '@/lib/api';
-import { brand } from '@/lib/brand';
+import { brand, font } from '@/lib/brand';
 import { dateTime } from '@/lib/format';
 import { notify } from '@/lib/notify';
 import type { Assignment } from '@/lib/types';
@@ -90,6 +90,6 @@ export default function AssignmentScreen() {
 }
 
 const styles = StyleSheet.create({
-  body: { fontSize: 17, lineHeight: 25, color: brand.ink },
-  meta: { fontSize: 15, color: brand.muted },
+  body: { fontFamily: font.regular, fontSize: 17, lineHeight: 25, color: brand.ink },
+  meta: { fontFamily: font.regular, fontSize: 15, color: brand.muted },
 });

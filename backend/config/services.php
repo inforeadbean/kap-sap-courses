@@ -35,4 +35,12 @@ return [
         ],
     ],
 
+    // AI business coach (App\Services\AiCoach). Off until ANTHROPIC_API_KEY is set.
+    'anthropic' => [
+        'key' => env('ANTHROPIC_API_KEY'),
+        'coach_model' => env('COACH_MODEL', 'claude-opus-5-5'),
+        // Messages a member can send the coach per day.
+        'coach_daily_limit' => (int) env('COACH_DAILY_LIMIT', 30),
+    ],
+
 ];

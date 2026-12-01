@@ -3,7 +3,7 @@ import type { BusinessAnalytics, LearningAnalytics, StudentProfile, StudentRow }
 import { mockAdminPayments, mockStudents } from "./mock-admin";
 import { mockModules, mockSessions } from "./mock";
 import { adminAssignments, allDoubts } from "./mock-store";
-import { curriculum } from "@/content/site";
+import { kapCurriculum as curriculum } from "@/content/site";
 
 /**
  * Admin analytics computed from the same mock data the portals use, so numbers agree across screens.

@@ -14,8 +14,8 @@ export const COVER_LIBRARY = [
   { src: "/photos/award-5.webp", label: "Award stage" },
 ] as const;
 
-/** The flagship program cover. */
-export const PROGRAM_COVER = "/photos/community-group.webp";
+/** The Kitchen Auto Pilot program cover (same as the Laravel seeder). */
+export const PROGRAM_COVER = "/photos/sector-hospitals.webp";
 
 /** Fallback for courses without a cover. */
 export const DEFAULT_COVER = "/photos/sector-corporate.webp";

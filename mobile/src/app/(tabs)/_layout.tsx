@@ -1,59 +1,213 @@
 import { Icon, type IconName } from '@/components/icon';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Tabs } from 'expo-router';
-import { Text, useWindowDimensions, View } from 'react-native';
+import type { BottomTabBarProps } from 'expo-router/build/react-navigation/bottom-tabs/types';
+import { useEffect, useRef, useState } from 'react';
+import { AccessibilityInfo, Animated, Easing, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { brand } from '@/lib/brand';
+import { brand, font } from '@/lib/brand';
 
-
-const ICONS: Record<string, [IconName, IconName]> = {
-  index: ['home-outline', 'home'],
-  classes: ['videocam-outline', 'videocam'],
-  learn: ['play-circle-outline', 'play-circle'],
-  homework: ['document-text-outline', 'document-text'],
-  more: ['menu-outline', 'menu'],
+/**
+ * The five tabs in the bottom menu. The raised button in the middle is Live classes (the classes screen).
+ * The learn screen in this folder is a hidden tab: still reachable by link.
+ */
+const TABS: Record<string, { label: string; icon: [IconName, IconName]; center?: boolean }> = {
+  index: { label: 'Home', icon: ['home-outline', 'home'] },
+  courses: { label: 'Courses', icon: ['book-outline', 'book'] },
+  classes: { label: 'Live classes', icon: ['videocam', 'videocam'], center: true },
+  homework: { label: 'Homework', icon: ['document-text-outline', 'document-text'] },
+  profile: { label: 'My Profile', icon: ['person-circle-outline', 'person-circle'] },
 };
+const HIDDEN = ['learn'];
 
-/** Icon plus a plain-word label on every tab. The bar grows by the phone's bottom inset so gesture bars never cover it. */
-export default function TabsLayout() {
+const INACTIVE = 'rgba(255,255,255,0.6)';
+const SPRING = { damping: 16, stiffness: 240, mass: 0.7, useNativeDriver: true } as const;
+
+/** True when the phone asks for less motion; follows changes while the app is open. */
+function useReduceMotion() {
+  const [reduce, setReduce] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    AccessibilityInfo.isReduceMotionEnabled()
+      .then((v) => alive && setReduce(v))
+      .catch(() => {});
+    const sub = AccessibilityInfo.addEventListener('reduceMotionChanged', setReduce);
+    return () => {
+      alive = false;
+      sub.remove();
+    };
+  }, []);
+  return reduce;
+}
+
+type BarProps = Pick<BottomTabBarProps, 'state' | 'emitter' | 'navigateToTab'>;
+
+/**
+ * Bottom menu: a dark bar with icon + word, and a raised red-gradient Live classes button in the middle.
+ * Drawn by hand (labels never clip); it sits over the page, and tab pages leave KAP_TAB_SPACE
+ * (components/kap.tsx) under their content. The active tab's red pill grows in with a spring while the old one
+ * fades out, a press gently shrinks the item, and the middle button lifts when it is the open tab.
+ * All of it is instant with reduced motion.
+ */
+function BottomBar({ state, emitter, navigateToTab }: BarProps) {
   const insets = useSafeAreaInsets();
-  // Small phones (360 wide and below): tighter pill and label so "Homework" fits without cutting.
   const width = useWindowDimensions().width;
-  const narrow = width < 380;
-  const tiny = width < 345;
+  const reduce = useReduceMotion();
+  const labelSize = width < 345 ? 10 : width < 380 ? 10.5 : 11.5;
+  const current = state.routes[state.index]?.name;
+
+  return (
+    <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, 6) }]} accessibilityRole="tablist">
+      <View style={styles.row}>
+        {state.routes.map((route) => {
+          const tab = TABS[route.name];
+          if (!tab) return null;
+          const on = current === route.name;
+          const press = () => {
+            const e = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
+            if (!on && !e.defaultPrevented) navigateToTab(route.key);
+          };
+          const Item = tab.center ? CenterItem : TabItem;
+          return <Item key={route.key} label={tab.label} icon={tab.icon} on={on} onPress={press} labelSize={labelSize} reduce={reduce} />;
+        })}
+      </View>
+    </View>
+  );
+}
+
+type ItemProps = { label: string; icon: [IconName, IconName]; on: boolean; onPress: () => void; labelSize: number; reduce: boolean };
+
+/** Springs `value` to `to`, or sets it at once with reduced motion. */
+function useSpringTo(to: number, reduce: boolean) {
+  const v = useRef(new Animated.Value(to)).current;
+  useEffect(() => {
+    if (reduce) v.setValue(to);
+    else Animated.spring(v, { toValue: to, ...SPRING }).start();
+  }, [to, reduce, v]);
+  return v;
+}
+
+function usePressScale(reduce: boolean, down = 0.9) {
+  const scale = useRef(new Animated.Value(1)).current;
+  const go = (to: number) => {
+    if (reduce) return;
+    Animated.spring(scale, { toValue: to, ...SPRING, stiffness: 400 }).start();
+  };
+  return { scale, onPressIn: () => go(down), onPressOut: () => go(1) };
+}
+
+function TabItem({ label, icon, on, onPress, labelSize, reduce }: ItemProps) {
+  const active = useSpringTo(on ? 1 : 0, reduce);
+  const { scale, onPressIn, onPressOut } = usePressScale(reduce);
+  const color = on ? '#fff' : INACTIVE;
+  return (
+    <Pressable accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={label} onPress={onPress} onPressIn={onPressIn} onPressOut={onPressOut} style={styles.item}>
+      <Animated.View style={{ alignItems: 'center', gap: 3, transform: [{ scale }] }}>
+        <View style={styles.iconWrap}>
+          {/* Red pill behind the icon: grows in from the middle on the new tab, shrinks away on the old one. */}
+          <Animated.View
+            pointerEvents="none"
+            style={[
+              StyleSheet.absoluteFill,
+              styles.pill,
+              {
+                opacity: active,
+                transform: [{ scaleX: active.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] }) }, { scaleY: active.interpolate({ inputRange: [0, 1], outputRange: [0.7, 1] }) }],
+              },
+            ]}
+          />
+          <Animated.View style={{ transform: [{ translateY: active.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) }] }}>
+            <Icon name={icon[on ? 1 : 0]} size={21} color={color} />
+          </Animated.View>
+        </View>
+        <Text numberOfLines={1} style={[styles.label, { fontSize: labelSize, color, fontFamily: on ? font.heavy : font.bold }]}>
+          {label}
+        </Text>
+      </Animated.View>
+    </Pressable>
+  );
+}
+
+function CenterItem({ label, icon, on, onPress, labelSize, reduce }: ItemProps) {
+  const active = useSpringTo(on ? 1 : 0, reduce);
+  const { scale, onPressIn, onPressOut } = usePressScale(reduce, 0.92);
+  // A soft ring that breathes while Live classes is the open tab (not with reduced motion).
+  const glow = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (!on || reduce) {
+      glow.setValue(0);
+      return;
+    }
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(glow, { toValue: 1, duration: 1400, easing: Easing.out(Easing.quad), useNativeDriver: true }),
+        Animated.timing(glow, { toValue: 0, duration: 0, useNativeDriver: true }),
+      ]),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [on, reduce, glow]);
+
+  return (
+    <Pressable accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={label} onPress={onPress} onPressIn={onPressIn} onPressOut={onPressOut} style={styles.centerItem}>
+      <Animated.View
+        style={[
+          styles.centerRing,
+          { transform: [{ scale }, { translateY: active.interpolate({ inputRange: [0, 1], outputRange: [0, -3] }) }] },
+        ]}
+      >
+        <Animated.View
+          pointerEvents="none"
+          style={[
+            styles.glow,
+            {
+              opacity: glow.interpolate({ inputRange: [0, 1], outputRange: [0.55, 0] }),
+              transform: [{ scale: glow.interpolate({ inputRange: [0, 1], outputRange: [1, 1.35] }) }],
+            },
+          ]}
+        />
+        <LinearGradient colors={[brand.accent, brand.accentDark]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.centerButton}>
+          <Icon name={icon[1]} size={25} color="#fff" />
+          <View style={styles.liveDot} />
+        </LinearGradient>
+      </Animated.View>
+      <Text numberOfLines={1} style={[styles.label, { fontSize: labelSize, color: on ? '#fff' : INACTIVE, fontFamily: on ? font.heavy : font.bold }]}>
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
+export default function TabsLayout() {
+  const reduce = useReduceMotion();
   return (
     <Tabs
-      screenOptions={({ route }) => ({
-        headerShown: false,
-        tabBarActiveTintColor: '#ffffff',
-        tabBarInactiveTintColor: 'rgba(255,255,255,0.62)',
-        // Own label so the full word always shows: no ellipsis, a touch smaller on small phones.
-        tabBarLabel: ({ color, children }) => (
-          <Text numberOfLines={1} style={{ color, fontSize: tiny ? 11 : narrow ? 11.5 : 12.5, lineHeight: 16, fontWeight: '700', letterSpacing: tiny ? -0.45 : 0, marginTop: 2 }}>
-            {children}
-          </Text>
-        ),
-        tabBarItemStyle: { paddingBottom: 2, paddingHorizontal: 0 },
-        // Red pill behind the active tab's icon, like the web Classic look.
-        tabBarIcon: ({ focused, color }) => (
-          <View style={{ paddingHorizontal: tiny ? 10 : narrow ? 12 : 18, paddingVertical: 4, borderRadius: 99, backgroundColor: focused ? brand.red : 'transparent' }}>
-            <Icon name={ICONS[route.name]?.[focused ? 1 : 0] ?? 'ellipse'} size={22} color={color as string} />
-          </View>
-        ),
-        tabBarStyle: {
-          height: 76 + insets.bottom,
-          paddingTop: 6,
-          paddingBottom: Math.max(insets.bottom, 8),
-          backgroundColor: brand.ink,
-          borderTopWidth: 0,
-        },
-      })}
+      screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: brand.bg }, animation: reduce ? 'none' : 'fade' }}
+      tabBar={(props) => <BottomBar {...props} />}
     >
       <Tabs.Screen name="index" options={{ title: 'Home' }} />
-      <Tabs.Screen name="classes" options={{ title: 'Classes' }} />
-      <Tabs.Screen name="learn" options={{ title: 'Learn' }} />
+      <Tabs.Screen name="courses" options={{ title: 'Courses' }} />
+      <Tabs.Screen name="classes" options={{ title: 'Live classes' }} />
       <Tabs.Screen name="homework" options={{ title: 'Homework' }} />
-      <Tabs.Screen name="more" options={{ title: 'More' }} />
+      <Tabs.Screen name="profile" options={{ title: 'My Profile' }} />
+      {HIDDEN.map((name) => (
+        <Tabs.Screen key={name} name={name} options={{ href: null }} />
+      ))}
     </Tabs>
   );
 }
+
+const styles = StyleSheet.create({
+  bar: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: brand.ink, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.08)', paddingTop: 6 },
+  row: { flexDirection: 'row', alignItems: 'flex-end', width: '100%', maxWidth: 640, alignSelf: 'center', paddingHorizontal: 4 },
+  item: { flex: 1, alignItems: 'center', justifyContent: 'flex-end', minHeight: 54 },
+  iconWrap: { width: 54, height: 28, alignItems: 'center', justifyContent: 'center' },
+  pill: { borderRadius: 999, backgroundColor: brand.accent },
+  label: { lineHeight: 14 },
+  centerItem: { flex: 1, alignItems: 'center', justifyContent: 'flex-end', gap: 3, minHeight: 54 },
+  centerRing: { marginTop: -26, padding: 4, borderRadius: 34, backgroundColor: brand.ink },
+  glow: { position: 'absolute', top: 4, left: 4, width: 56, height: 56, borderRadius: 28, backgroundColor: brand.accent },
+  centerButton: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center' },
+  liveDot: { position: 'absolute', top: 12, right: 12, width: 9, height: 9, borderRadius: 5, backgroundColor: '#fff', borderWidth: 2, borderColor: brand.accent },
+});

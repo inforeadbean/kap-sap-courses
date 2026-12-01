@@ -30,7 +30,8 @@ export async function api<T>(path: string, init: RequestInit & { token?: string 
       ...rest,
       headers: {
         Accept: 'application/json',
-        ...(rest.body ? { 'Content-Type': 'application/json' } : {}),
+        // JSON bodies only; FormData (photo uploads) gets its multipart header from fetch.
+        ...(typeof rest.body === 'string' ? { 'Content-Type': 'application/json' } : {}),
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
         ...headers,
       },

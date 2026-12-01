@@ -4,7 +4,7 @@ import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
 import { useState, type ReactNode } from "react";
 import { BarChart3, Bell, BookOpen, CalendarRange, ClipboardList, CreditCard, GraduationCap, Inbox, Layers, LayoutDashboard, LogOut, Menu, MessageCircleQuestion, Search, X } from "lucide-react";
-import { Logo } from "@/components/ui/logo";
+import { AppName, Logo } from "@/components/ui/logo";
 import { WithPath } from "@/components/portal/shell";
 import { logout } from "@/lib/actions/auth";
 import { AccentPicker } from "@/components/theme/accent-picker";
@@ -59,7 +59,7 @@ function SidebarBody({ user, onNavigate, badges }: { user: ReactNode; onNavigate
       <Link href="/admin" onClick={onNavigate} className="flex items-center gap-2 px-3">
         <span className="rb-nav-dark-only"><Logo dark sub={false} /></span>
         <span className="rb-nav-light-only"><Logo sub={false} /></span>
-        <span className="rounded-md bg-[var(--nav-chip)] px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[var(--nav-muted)]">Console</span>
+        <AppName name="Kitchen Auto Pilot" by="Admin console" />
       </Link>
       <nav className="mt-8 flex-1 overflow-y-auto" data-lenis-prevent>
         <div className="px-3 text-[11px] font-medium uppercase tracking-[0.2em] text-[var(--nav-faint)]">Manage</div>

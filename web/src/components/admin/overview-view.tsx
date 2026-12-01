@@ -38,7 +38,7 @@ export function OverviewView({
     <Page>
       <PageHeader
         title={<Greeting name={adminName} />}
-        sub="Here's how Redbean Academy is doing today."
+        sub="Here's how Kitchen Auto Pilot is doing today."
         actions={
           <>
             <ButtonLink href="/admin/leads" variant="outline" size="sm">

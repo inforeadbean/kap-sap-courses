@@ -2,6 +2,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
+import { font } from '@/lib/brand';
 import { notify } from '@/lib/notify';
 import { SOCIALS, type SocialLink } from '@/lib/social';
 
@@ -28,7 +29,7 @@ function SocialButton({ link }: { link: SocialLink }) {
     </>
   );
   return (
-    <Pressable accessibilityRole="link" accessibilityLabel={`Open Redbean on ${link.label}`} onPress={() => open(link.url)} style={({ pressed }) => [styles.cell, pressed && { opacity: 0.85 }]}>
+    <Pressable accessibilityRole="link" accessibilityLabel={`Open our ${link.label} page`} onPress={() => open(link.url)} style={({ pressed }) => [styles.cell, pressed && { opacity: 0.85 }]}>
       {link.gradient ? (
         <LinearGradient colors={link.gradient} start={{ x: 0, y: 1 }} end={{ x: 1, y: 0 }} style={styles.button}>
           {content}
@@ -44,5 +45,5 @@ const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   cell: { flexGrow: 1, flexBasis: '45%' },
   button: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, minHeight: 54, borderRadius: 14, paddingHorizontal: 14 },
-  label: { color: '#fff', fontSize: 16.5, fontWeight: '700' },
+  label: { fontFamily: font.bold, color: '#fff', fontSize: 16.5 },
 });

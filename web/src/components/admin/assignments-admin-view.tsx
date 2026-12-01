@@ -10,7 +10,7 @@ import { deleteAssignment, updateAssignment } from "@/lib/actions/admin-crud";
 import { ConfirmDelete, DateInput, FormError, FormFooter, Modal, NumberInput, RowActions, Select, TextArea, TextInput, istDateToIso, isoToIstDate, useAdminAction } from "./crud";
 import type { AssignmentAdmin } from "@/lib/types";
 import { cn, fmtDate, fmtDayLong, fmtTime } from "@/lib/utils";
-import { curriculum } from "@/content/site";
+import { kapCurriculum as curriculum } from "@/content/site";
 import { Avatar, Page, PageHeader, fadeUp } from "./ui";
 
 type Sub = AssignmentAdmin["submissions"][number];

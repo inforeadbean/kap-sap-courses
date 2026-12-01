@@ -8,6 +8,7 @@ import { nextId, reviewKey, store, doubtRows } from "../api/mock-store";
 import type { ActionResult, Assignment, ClassSession, Course, CourseDraft, Doubt, LeadStatus, Lesson, Submission } from "../types";
 import { DEMO_VIDEOS, mockCoaches } from "../api/mock";
 import { isSafeCover } from "../course-covers";
+import { COURSE_KAP, COURSE_SAP } from "@/content/site";
 
 const LEAD_STATUSES: LeadStatus[] = ["new", "contacted", "approved", "rejected"];
 const STAFF = ["super_admin", "admin"] as const;
@@ -198,7 +199,7 @@ export async function createCourse(input: CourseDraft): Promise<ActionResult<{ i
   if (!coach) return { ok: false, error: "Choose a coach." };
   const cover = input.cover ?? null;
   if (cover !== null && !isSafeCover(cover)) return { ok: false, error: "Pick a cover photo from the library." };
-  const taken = new Set(["cgr-mastery", ...store.createdCourses.map((c) => c.slug)]);
+  const taken = new Set([COURSE_KAP.slug, COURSE_SAP.slug, ...store.createdCourses.map((c) => c.slug)]);
   let slug = slugify(d.title);
   for (let n = 2; taken.has(slug); n++) slug = `${slugify(d.title)}-${n}`;
 

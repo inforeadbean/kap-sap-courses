@@ -26,7 +26,7 @@ class AcademyTest extends TestCase
     {
         parent::setUp();
         $this->seed(ProgramSeeder::class);
-        $this->program = Program::where('slug', 'cgr-mastery')->firstOrFail();
+        $this->program = Program::where('slug', 'kitchen-auto-pilot')->firstOrFail();
         $coach = User::factory()->team(Role::Admin)->create(['name' => 'Bobby Singh', 'title' => 'MD, Red Bean Hospitality']);
         // Three weeks in: week 4 of 16.
         $this->batch = Batch::create([
@@ -56,8 +56,8 @@ class AcademyTest extends TestCase
     {
         Program::create(['title' => 'Draft', 'slug' => 'draft', 'duration_weeks' => 4, 'is_published' => false]);
 
-        $this->getJson('/api/v1/programs')->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.slug', 'cgr-mastery');
-        $this->getJson('/api/v1/programs/cgr-mastery')->assertOk()->assertJsonCount(6, 'data.modules')->assertJsonPath('data.modules.0.lessonCount', 4);
+        $this->getJson('/api/v1/programs')->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.slug', 'kitchen-auto-pilot');
+        $this->getJson('/api/v1/programs/kitchen-auto-pilot')->assertOk()->assertJsonCount(6, 'data.modules')->assertJsonPath('data.modules.0.lessonCount', 4);
         $this->getJson('/api/v1/programs/draft')->assertNotFound();
     }
 
@@ -68,7 +68,7 @@ class AcademyTest extends TestCase
         $this->actingAs($user)->getJson('/api/v1/my/enrollments')
             ->assertOk()
             ->assertJsonPath('data.0.status', 'active')
-            ->assertJsonPath('data.0.program.slug', 'cgr-mastery')
+            ->assertJsonPath('data.0.program.slug', 'kitchen-auto-pilot')
             ->assertJsonPath('data.0.program.durationWeeks', 16)
             ->assertJsonPath('data.0.batch.coach.name', 'Bobby Singh')
             ->assertJsonPath('data.0.batch.coach.title', 'MD, Red Bean Hospitality')
@@ -119,7 +119,7 @@ class AcademyTest extends TestCase
         $this->assertSame('live', $byId[$live->id]['status']);
         $this->assertNull($byId[$live->id]['attended']);
         $this->assertSame('scheduled', $byId[$future->id]['status']);
-        $this->assertSame('CGR Mastery Program', $byId[$future->id]['programTitle']);
+        $this->assertSame('Kitchen Auto Pilot', $byId[$future->id]['programTitle']);
         $this->assertSame('Bobby Singh', $byId[$future->id]['coach']['name']);
     }
 
@@ -160,7 +160,7 @@ class AcademyTest extends TestCase
         $first->update(['video_path' => 'private/secret.mp4']);
         LessonProgress::create(['user_id' => $user->id, 'lesson_id' => $first->id, 'watched_sec' => 50]);
 
-        $res = $this->actingAs($user)->getJson('/api/v1/programs/cgr-mastery/modules')->assertOk();
+        $res = $this->actingAs($user)->getJson('/api/v1/programs/kitchen-auto-pilot/modules')->assertOk();
         $this->assertStringNotContainsString('secret.mp4', $res->getContent());
 
         $m0 = $res->json('data.0.lessons');
@@ -179,16 +179,16 @@ class AcademyTest extends TestCase
         $lesson = $this->program->lessons()->orderBy('lessons.id')->first();
         $lesson->update(['is_preview' => false, 'release_at' => now()->addDay()]);
 
-        $res = $this->actingAs($user)->getJson('/api/v1/programs/cgr-mastery/modules')->json('data.0.lessons.0');
+        $res = $this->actingAs($user)->getJson('/api/v1/programs/kitchen-auto-pilot/modules')->json('data.0.lessons.0');
         $this->assertTrue($res['locked']);
     }
 
     public function test_modules_require_enrollment_but_team_can_preview(): void
     {
-        $this->getJson('/api/v1/programs/cgr-mastery/modules')->assertUnauthorized();
-        $this->actingAs(User::factory()->create())->getJson('/api/v1/programs/cgr-mastery/modules')->assertForbidden();
+        $this->getJson('/api/v1/programs/kitchen-auto-pilot/modules')->assertUnauthorized();
+        $this->actingAs(User::factory()->create())->getJson('/api/v1/programs/kitchen-auto-pilot/modules')->assertForbidden();
 
-        $res = $this->actingAs(User::factory()->team(Role::Admin)->create())->getJson('/api/v1/programs/cgr-mastery/modules')->assertOk();
+        $res = $this->actingAs(User::factory()->team(Role::Admin)->create())->getJson('/api/v1/programs/kitchen-auto-pilot/modules')->assertOk();
         $this->assertFalse($res->json('data.3.lessons.0.locked'));
     }
 

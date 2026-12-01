@@ -3,7 +3,7 @@ import { StyleSheet, Text } from 'react-native';
 
 import { Async, Button, Card, Field, Screen, SectionTitle, ToggleRow } from '@/components/ui';
 import { ApiError } from '@/lib/api';
-import { brand } from '@/lib/brand';
+import { brand, font } from '@/lib/brand';
 import { notify } from '@/lib/notify';
 import type { BillingProfile, ReminderPrefs } from '@/lib/types';
 import { useApi, useWrite } from '@/lib/use-api';
@@ -91,5 +91,5 @@ export default function Settings() {
 }
 
 const styles = StyleSheet.create({
-  hint: { fontSize: 15.5, lineHeight: 22, color: brand.muted, marginTop: -6 },
+  hint: { fontFamily: font.regular, fontSize: 15.5, lineHeight: 22, color: brand.muted, marginTop: -6 },
 });

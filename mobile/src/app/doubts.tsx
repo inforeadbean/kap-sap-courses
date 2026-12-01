@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Async, Button, Card, Empty, Field, Pill, Screen, SectionTitle } from '@/components/ui';
 import { ApiError } from '@/lib/api';
-import { brand } from '@/lib/brand';
+import { brand, font } from '@/lib/brand';
 import { dateTime } from '@/lib/format';
 import { notify } from '@/lib/notify';
 import type { Doubt, DoubtCategory } from '@/lib/types';
@@ -91,15 +91,15 @@ export default function Doubts() {
 }
 
 const styles = StyleSheet.create({
-  label: { fontSize: 15.5, fontWeight: '700', color: brand.ink },
+  label: { fontFamily: font.bold, fontSize: 15.5 , color: brand.ink },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: { minHeight: 44, paddingHorizontal: 16, borderRadius: 999, borderWidth: 1, borderColor: brand.line, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
-  chipOn: { backgroundColor: brand.red, borderColor: brand.red },
-  chipText: { fontSize: 15.5, fontWeight: '700', color: brand.ink },
-  formError: { color: brand.redDark, fontSize: 15 },
-  title: { fontSize: 18, lineHeight: 24, fontWeight: '800', color: brand.ink },
-  meta: { fontSize: 14.5, color: brand.muted },
-  body: { fontSize: 16.5, lineHeight: 24, color: brand.ink },
-  answer: { marginTop: 6, padding: 12, borderRadius: 12, backgroundColor: '#f0fdf4', gap: 4 },
-  answerBy: { fontSize: 14.5, fontWeight: '800', color: '#166534' },
+  chipOn: { backgroundColor: brand.accent, borderColor: brand.accent },
+  chipText: { fontFamily: font.bold, fontSize: 15.5 , color: brand.ink },
+  formError: { fontFamily: font.regular, color: brand.accentDark, fontSize: 15 },
+  title: { fontFamily: font.bold, fontSize: 18, lineHeight: 24 , color: brand.ink },
+  meta: { fontFamily: font.regular, fontSize: 14.5, color: brand.muted },
+  body: { fontFamily: font.regular, fontSize: 16.5, lineHeight: 24, color: brand.ink },
+  answer: { marginTop: 6, padding: 12, borderRadius: 12, backgroundColor: brand.okBg, gap: 4 },
+  answerBy: { fontFamily: font.bold, fontSize: 14.5 , color: brand.ok },
 });

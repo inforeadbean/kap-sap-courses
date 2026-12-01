@@ -1,14 +1,20 @@
 import type { Metadata, Viewport } from "next";
-import { Bricolage_Grotesque, Geist, Geist_Mono, Instrument_Serif, Noto_Sans_Devanagari } from "next/font/google";
+import { Geist_Mono, Instrument_Serif, Inter, Manrope, Noto_Sans_Devanagari, Poppins, Urbanist } from "next/font/google";
 import { Toaster } from "sonner";
 import { MotionProvider } from "@/components/motion/motion-provider";
 import { ContentGuard } from "@/components/security/content-guard";
 import { ACCENT_BOOT_SCRIPT } from "@/components/theme/accents";
+import { SITE_LOOK } from "@/lib/site-look";
 import "./globals.css";
 
-const geist = Geist({ variable: "--font-geist", subsets: ["latin"] });
+// KAP look (default, same as the mobile app): Urbanist for text and headings. Classic: Inter for text, Poppins for
+// headings (it also has Hindi letters). Ocean: Manrope for both.
+// Noto Sans Devanagari covers Hindi text in both.
+const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
+const manrope = Manrope({ variable: "--font-manrope", subsets: ["latin"], weight: ["400", "500", "600", "700", "800"] });
+const urbanist = Urbanist({ variable: "--font-urbanist", subsets: ["latin"], weight: ["400", "500", "600", "700", "800"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
-const bricolage = Bricolage_Grotesque({ variable: "--font-bricolage", subsets: ["latin"], weight: ["400", "500", "600", "700", "800"] });
+const poppins = Poppins({ variable: "--font-poppins", subsets: ["latin", "devanagari"], weight: ["500", "600", "700", "800"] });
 const deva = Noto_Sans_Devanagari({ variable: "--font-deva", subsets: ["devanagari"], weight: ["400", "500", "600", "700"] });
 const instrument = Instrument_Serif({ variable: "--font-instrument", subsets: ["latin"], weight: "400", style: ["normal", "italic"] });
 
@@ -25,15 +31,15 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#fdfbf8" },
-    { media: "(prefers-color-scheme: dark)", color: "#07070a" },
+    { media: "(prefers-color-scheme: light)", color: SITE_LOOK === "ocean" ? "#f2f5fa" : SITE_LOOK === "kap" ? "#f5f3f1" : "#fdfbf8" },
+    { media: "(prefers-color-scheme: dark)", color: SITE_LOOK === "ocean" ? "#0f1a2e" : SITE_LOOK === "kap" ? "#0b0b0f" : "#07070a" },
   ],
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     // suppressHydrationWarning: the boot script may add data-accent to <html> before React hydrates.
-    <html lang="en-IN" suppressHydrationWarning className={`${geist.variable} ${geistMono.variable} ${bricolage.variable} ${instrument.variable} ${deva.variable} antialiased`}>
+    <html lang="en-IN" data-look={SITE_LOOK} suppressHydrationWarning className={`${inter.variable} ${manrope.variable} ${urbanist.variable} ${geistMono.variable} ${poppins.variable} ${instrument.variable} ${deva.variable} antialiased`}>
       <head>
         <script dangerouslySetInnerHTML={{ __html: ACCENT_BOOT_SCRIPT }} />
       </head>

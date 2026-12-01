@@ -32,7 +32,7 @@ class CertificateTest extends TestCase
     {
         parent::setUp();
         $this->seed(ProgramSeeder::class);
-        $this->program = Program::where('slug', 'cgr-mastery')->firstOrFail();
+        $this->program = Program::where('slug', 'kitchen-auto-pilot')->firstOrFail();
         $this->batch = Batch::create(['program_id' => $this->program->id, 'name' => 'Batch 01', 'start_date' => now()->subWeeks(17)->toDateString(), 'end_date' => now()->subWeek()->toDateString(), 'status' => 'completed']);
         $this->student = User::factory()->create(['name' => 'Meera Joshi']);
         $this->enrollment = Enrollment::create(['user_id' => $this->student->id, 'batch_id' => $this->batch->id, 'status' => 'active', 'enrolled_at' => now()->subWeeks(18)]);
@@ -60,7 +60,7 @@ class CertificateTest extends TestCase
     {
         $all = $this->actingAs($this->student)->getJson('/api/v1/my/certificates')->assertOk()->json('data');
 
-        return collect($all)->firstWhere('course.slug', 'cgr-mastery');
+        return collect($all)->firstWhere('course.slug', 'kitchen-auto-pilot');
     }
 
     public function test_program_certificate_needs_all_four_steps(): void
@@ -101,11 +101,11 @@ class CertificateTest extends TestCase
 
     public function test_short_course_certificate_after_every_lesson(): void
     {
-        $course = Program::where('slug', 'kitchen-costing')->firstOrFail();
+        $course = Program::where('slug', 'sales-auto-pilot')->firstOrFail();
         $first = $course->lessons()->orderBy('lessons.id')->first();
         LessonProgress::create(['user_id' => $this->student->id, 'lesson_id' => $first->id, 'watched_sec' => 45, 'completed_at' => now()]);
 
-        $short = fn () => collect($this->actingAs($this->student)->getJson('/api/v1/my/certificates')->json('data'))->firstWhere('course.slug', 'kitchen-costing');
+        $short = fn () => collect($this->actingAs($this->student)->getJson('/api/v1/my/certificates')->json('data'))->firstWhere('course.slug', 'sales-auto-pilot');
         $this->assertSame('in_progress', $short()['status']);
         $this->assertSame(1, $short()['steps'][0]['current']);
 
@@ -116,12 +116,12 @@ class CertificateTest extends TestCase
     public function test_untouched_short_courses_are_not_listed(): void
     {
         $slugs = collect($this->actingAs($this->student)->getJson('/api/v1/my/certificates')->json('data'))->pluck('course.slug');
-        $this->assertSame(['cgr-mastery'], $slugs->all());
+        $this->assertSame(['kitchen-auto-pilot'], $slugs->all());
     }
 
     public function test_public_verify_and_page(): void
     {
-        $c = Certificate::create(['user_id' => $this->student->id, 'program_id' => $this->program->id, 'batch_id' => $this->batch->id, 'student_name' => 'Meera Joshi', 'course_title' => 'CGR Mastery Program']);
+        $c = Certificate::create(['user_id' => $this->student->id, 'program_id' => $this->program->id, 'batch_id' => $this->batch->id, 'student_name' => 'Meera Joshi', 'course_title' => 'Kitchen Auto Pilot']);
 
         $this->getJson('/api/v1/certificates/'.strtolower($c->code))->assertOk()
             ->assertJsonPath('data.valid', true)->assertJsonPath('data.studentName', 'Meera Joshi')->assertJsonPath('data.batchName', 'Batch 01')

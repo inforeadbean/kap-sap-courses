@@ -19,6 +19,11 @@ class AssignmentSubmission extends Model
         return $this->belongsTo(User::class, 'reviewed_by');
     }
 
+    public function assignment(): BelongsTo
+    {
+        return $this->belongsTo(Assignment::class);
+    }
+
     /** Shape of web Submission. */
     public function toStudentArray(): array
     {

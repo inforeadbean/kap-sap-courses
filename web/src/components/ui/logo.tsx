@@ -27,6 +27,16 @@ export function BeanMark({ className }: { className?: string }) {
   );
 }
 
+/** App name next to the logo in the portal and admin sidebars: "Kitchen Auto Pilot" with a small line under it. Uses the nav colours. */
+export function AppName({ name, by }: { name: string; by: string }) {
+  return (
+    <span className="flex min-w-0 flex-col leading-tight">
+      <span className="font-display text-[15px] font-semibold tracking-tight text-[var(--nav-fg)]">{name}</span>
+      <span className="truncate text-[11px] text-[var(--nav-muted)]">{by}</span>
+    </span>
+  );
+}
+
 /**
  * Full Red Bean Hospitality badge. `dark` switches to the white version for dark backgrounds.
  * `sub` adds an "Academy" label next to the badge. Set the badge height with `imgClassName` (default h-11).

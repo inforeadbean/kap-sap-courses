@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Certificate {{ $c->code }} · Redbean Academy</title>
+    <title>Certificate {{ $c->code }} · Kitchen Auto Pilot</title>
     <meta name="robots" content="noindex">
     <style>
         :root { --red: #e01426; --red-dark: #bc0c1d; --ink: #07070a; --cream: #fdfbf8; --gold: #b8862f; --muted: #6b6b76; }
@@ -69,7 +69,7 @@
         <div class="frame"></div>
         <div class="content">
             <img class="logo" src="{{ asset('brand/redbean-logo.png') }}" alt="Red Bean Hospitality">
-            <div class="kicker">Redbean Academy</div>
+            <div class="kicker">Kitchen Auto Pilot</div>
             <h1 class="title">Certificate of Completion</h1>
             <div class="given">This is to certify that</div>
             <div class="name">{{ $c->student_name }}</div>
@@ -86,7 +86,7 @@
                 @if ($coach && $coach !== 'Bobby Singh')
                     <div class="sign"><div class="line">{{ $coach }}</div>Course coach</div>
                 @else
-                    <div class="sign"><div class="line">Redbean Academy</div>Academic team</div>
+                    <div class="sign"><div class="line">Kitchen Auto Pilot</div>Academic team</div>
                 @endif
             </div>
         </div>
