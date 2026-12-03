@@ -38,7 +38,7 @@ async function StudentShell({ children }: { children: React.ReactNode }) {
             user={chip(true)}
             userWide={
               <Suspense fallback={<UserChipSkeleton />}>
-                <UserChip href="/student/profile" showEmail={false} firstName />
+                <UserChip href="/student/profile" compact />
               </Suspense>
             }
             extra={<Suspense><AdminSwitch compact /></Suspense>}
