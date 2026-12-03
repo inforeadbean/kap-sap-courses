@@ -19,7 +19,7 @@ export const nav = [
   { href: "/#program", label: "Program" },
   { href: "/#curriculum", label: "Curriculum" },
   { href: "/#coach", label: "Coach" },
-  { href: "/#portal", label: "Academy app" },
+  { href: "/#how", label: "How to join" },
   { href: "/#faq", label: "FAQ" },
 ];
 
@@ -49,6 +49,7 @@ export const pillars = [
   {
     letter: "C",
     title: "Cash",
+    problem: "Busy kitchens, thin margins and payments that come in late.",
     blurb:
       "Price contracts on a cost-plus model, control food cost line by line and keep your working capital healthy from the first month.",
     points: ["Cost-plus pricing", "Daily food-cost control", "Cash-flow discipline"],
@@ -56,6 +57,7 @@ export const pillars = [
   {
     letter: "G",
     title: "Growth",
+    problem: "One or two clients, and every new site depends on luck.",
     blurb:
       "Win more sites across corporate, hospital, institutional and industrial clients with proposals and pitches that get signed.",
     points: ["Client acquisition", "Winning proposals", "Multi-site scaling"],
@@ -63,6 +65,7 @@ export const pillars = [
   {
     letter: "R",
     title: "Royalty",
+    problem: "The owner runs every shift, so nothing moves without you.",
     blurb:
       "Build systems, brand and people so the business earns while you step back, and becomes an asset you own, not a job you run.",
     points: ["SOP-driven operations", "Team leadership", "Brand that compounds"],
@@ -130,6 +133,21 @@ export const kapCurriculum = [
   { tag: "Month 4", weeks: "Weeks 13–16", title: "Team on Auto Pilot", topics: ["Rostering", "Hiring and training", "Supervisor checklists", "KPIs"] },
   { tag: "Ongoing", weeks: "Throughout", title: "Client Handling", topics: ["Client reviews", "Complaints", "Menu planning", "Renewals"] },
   { tag: "Final", weeks: "Capstone", title: "Certification & Practice", topics: ["Live project", "Case studies", "Certification assessment", "1:1 mentorship"] },
+];
+
+/** Home page: how admission works, step by step. */
+export const joinSteps = [
+  { title: "Apply in 2 minutes", body: "Tell us about your business and goals with the short form." },
+  { title: "Talk to our team", body: "We call you within 24 hours to understand where you are and share fees." },
+  { title: "Join your batch", body: "Get your login, the class calendar and your welcome kit on WhatsApp." },
+  { title: "Learn, apply, grow", body: "Weekly live classes, MD Sir mentorship and a certificate at the end." },
+];
+
+/** Home page: who the program suits, and who it does not. */
+export const programNotFor = [
+  "People looking for a get-rich-quick shortcut",
+  "Anyone who cannot give 4–6 hours a week for 16 weeks",
+  "Those only interested in event or wedding catering",
 ];
 
 export const benefits = [

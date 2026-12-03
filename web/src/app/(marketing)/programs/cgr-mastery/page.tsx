@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import { CalendarDays, GraduationCap, Users, Video } from "lucide-react";
 import { Reveal, SplitWords, Stagger } from "@/components/motion/primitives";
-import { ButtonLink } from "@/components/ui/button";
+import { MkButton } from "@/components/marketing/mk-button";
 import { Curriculum, Pillars, SectionLabel } from "@/components/marketing/sections-program";
 import { Benefits } from "@/components/marketing/sections-academy";
-import { ApplySection, Faq } from "@/components/marketing/sections-close";
+import { ApplySection, Faq, StickyApplyBar } from "@/components/marketing/sections-close";
 import { AwardsStrip, SectorsGallery } from "@/components/marketing/photo-sections";
 import { CourseIncludes } from "@/components/marketing/course-includes";
 
@@ -24,17 +24,15 @@ const facts = [
 export default function ProgramPage() {
   return (
     <>
-      <section className="relative overflow-hidden bg-ink-950 pb-24 pt-40 text-white grain">
-        <div aria-hidden className="absolute inset-0 line-grid [mask-image:radial-gradient(ellipse_at_top,black,transparent_70%)]" />
-        <div aria-hidden className="absolute -right-40 top-0 size-[44rem] rounded-full bg-bean-600/30 blur-[150px]" />
-        <div className="relative mx-auto max-w-6xl px-6">
+      <section className="relative overflow-hidden bg-ink-950 pb-24 pt-40 text-white">
+        <div className="relative mx-auto max-w-7xl px-5 sm:px-8">
           <Reveal>
             <SectionLabel dark>Flagship program · CMS Mastery</SectionLabel>
           </Reveal>
           <h1 className="font-display mt-6 max-w-4xl text-5xl font-bold leading-[0.95] tracking-tight sm:text-7xl">
             <SplitWords text="CGR Food Contract" />
             <br />
-            <SplitWords text="Mastery Program" delay={0.25} className="font-serif font-normal italic" wordClassName="text-gradient-bean" />
+            <SplitWords text="Mastery Program" delay={0.25} wordClassName="text-bean-400" />
           </h1>
           <Reveal delay={0.5}>
             <p className="mt-6 max-w-2xl text-lg leading-relaxed text-white/60">
@@ -42,11 +40,11 @@ export default function ProgramPage() {
               that generate cash, growth and royalty.
             </p>
             <div className="mt-10 flex flex-wrap gap-3">
-              <ButtonLink href="#apply" size="lg">Apply for CGR Workshop</ButtonLink>
-              <ButtonLink href="#investment" variant="ghostDark" size="lg">Investment details</ButtonLink>
+              <MkButton href="#apply">Apply for CGR Workshop</MkButton>
+              <MkButton href="#investment" variant="outlineLight">Investment details</MkButton>
             </div>
           </Reveal>
-          <Stagger className="mt-16 grid grid-cols-2 gap-px overflow-hidden rounded-3xl border border-white/10 bg-white/10 lg:grid-cols-4" delay={0.6}>
+          <Stagger className="mt-16 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-white/10 bg-white/10 lg:grid-cols-4" delay={0.6}>
             {facts.map(({ icon: Icon, k, v }) => (
               <div key={k} className="h-full bg-ink-950/80 p-6 backdrop-blur">
                 <Icon className="size-5 text-bean-400" />
@@ -68,8 +66,7 @@ export default function ProgramPage() {
 
       <section id="investment" className="bg-white py-28">
         <div className="mx-auto max-w-4xl px-6">
-          <Reveal className="relative overflow-hidden rounded-[32px] border border-line bg-cream-50 p-8 sm:p-12">
-            <div aria-hidden className="absolute -right-20 -top-20 size-72 rounded-full bg-bean-500/10 blur-3xl" />
+          <Reveal className="relative overflow-hidden rounded-2xl border border-line bg-cream-50 p-8 sm:p-12">
             <SectionLabel>Investment</SectionLabel>
             <h2 className="font-display mt-5 text-3xl font-bold tracking-tight text-ink-900 sm:text-5xl">Next batch starts soon.</h2>
             <p className="mt-4 max-w-xl text-ink-400">
@@ -86,8 +83,8 @@ export default function ProgramPage() {
               </div>
             </div>
             <div className="mt-10 flex flex-wrap gap-3">
-              <ButtonLink href="#apply" size="lg">Get investment details</ButtonLink>
-              <ButtonLink href="/login" variant="outline" size="lg">Already enrolled? Log in</ButtonLink>
+              <MkButton href="#apply">Get investment details</MkButton>
+              <MkButton href="/login" variant="outline">Already enrolled? Log in</MkButton>
             </div>
           </Reveal>
         </div>
@@ -96,6 +93,7 @@ export default function ProgramPage() {
       <AwardsStrip />
       <Faq />
       <ApplySection />
+      <StickyApplyBar />
     </>
   );
 }

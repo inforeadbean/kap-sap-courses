@@ -6,9 +6,9 @@ import { brand, nav } from "@/content/site";
 
 export function Footer() {
   return (
-    <footer className="relative overflow-hidden bg-ink-950 pt-24 text-white grain">
-      <div className="mx-auto grid grid-cols-1 max-w-6xl gap-12 px-6 md:grid-cols-[1.5fr_1fr_1fr]">
-        <div>
+    <footer className="bg-ink-950 pt-14 text-white sm:pt-16">
+      <div className="mx-auto grid max-w-7xl grid-cols-2 gap-x-6 gap-y-12 px-5 sm:px-8 md:grid-cols-[1.5fr_1fr_1fr]">
+        <div className="col-span-2 md:col-span-1">
           <Logo dark imgClassName="h-20" />
           <p className="mt-5 max-w-sm text-sm leading-relaxed text-white/55">
             {brand.tagline}. A {brand.company} initiative led by {brand.coach}.
@@ -39,16 +39,8 @@ export function Footer() {
         </div>
       </div>
 
-      {/* Giant outlined wordmark that fills on hover */}
-      <div className="group relative mt-20 select-none overflow-hidden" aria-hidden>
-        <div className="font-display translate-y-[18%] text-center text-[25vw] font-extrabold leading-none tracking-tighter text-transparent [-webkit-text-stroke:1px_rgb(255_255_255/0.12)] transition-all duration-1000 group-hover:[-webkit-text-stroke:1px_rgb(248_48_63/0.6)]">
-          redbean
-        </div>
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-bean-600/25 to-transparent opacity-0 blur-2xl transition-opacity duration-1000 group-hover:opacity-100" />
-      </div>
-
-      <div className="relative z-10 border-t border-white/8">
-        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 px-6 py-6 text-xs text-white/40 sm:flex-row">
+      <div className="mt-14 border-t border-white/10 sm:mt-16">
+        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-2 px-5 sm:px-8 py-6 text-xs text-white/40 sm:flex-row">
           <span>© <Year /> {brand.company}. All rights reserved.</span>
           <span>Made in India · Built for food entrepreneurs</span>
         </div>

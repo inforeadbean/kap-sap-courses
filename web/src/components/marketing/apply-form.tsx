@@ -43,7 +43,7 @@ export function ApplyForm({ tone = "light", source = "website" }: { tone?: Tone;
   return (
     <div
       className={cn(
-        "relative overflow-hidden rounded-[28px] p-7 sm:p-9",
+        "relative overflow-hidden rounded-2xl p-7 sm:p-9",
         glass ? "border border-white/20 bg-white/10 shadow-[0_40px_80px_-30px_rgb(0_0_0/0.5)] backdrop-blur-2xl" : "border border-line bg-white shadow-[0_40px_80px_-40px_rgb(0_0_0/0.25)]",
       )}
     >

@@ -441,3 +441,158 @@ html[data-bg="vivid"] .rb-themed .rb-canvas {
 }
 @page rb-cert { size: A4 landscape; margin: 0; }
 
+
+/* ───────── Marketing site palette (Dec 3 art direction) ─────────
+   Warm paper instead of near-black, espresso ink instead of cold black, the brand red a touch deeper so
+   it matches the logo and the portrait photos, turmeric only for tiny details. Scoped to the public
+   website (.mk on the marketing layout); the portal and admin keep their own tokens. Ocean keeps its blue. */
+html:not([data-look="ocean"]) .mk {
+  --color-bean-50: #fdf0ef;
+  --color-bean-100: #fbdcda;
+  --color-bean-200: #f6b7b3;
+  --color-bean-300: #ef8a84;
+  --color-bean-400: #e5534c;
+  --color-bean-500: #da2a26;
+  --color-bean-600: #c8161d;
+  --color-bean-700: #a51218;
+  --color-bean-800: #820f15;
+  --color-bean-900: #5f0c10;
+  --color-bean-950: #3a0709;
+
+  --color-ink-950: #14110f;
+  --color-ink-900: #1c1815;
+  --color-ink-800: #26211d;
+  --color-ink-700: #36302b;
+  --color-ink-600: #4a423c;
+  --color-ink-500: #5f5650;
+  --color-ink-400: #776d66;
+  --color-ink-300: #a89e96;
+  --color-ink-200: #d3cbc2;
+  --color-ink-100: #e9e3db;
+
+  --color-cream-50: #f5f1ea;
+  --color-cream-100: #ede7dd;
+  --color-cream-200: #e3dbce;
+
+  --color-gold-400: #e3ae45;
+  --color-gold-500: #d99a2b;
+
+  --border: rgb(20 17 15 / 0.12);
+  --border-strong: rgb(20 17 15 / 0.2);
+}
+.mk {
+  --font-display: var(--font-schibsted), var(--font-deva), ui-sans-serif, sans-serif;
+  --font-sans: var(--font-schibsted), var(--font-deva), ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--font-sans);
+  font-weight: 400;
+  background: var(--color-cream-50);
+}
+
+/* ───────── Portal + admin palette (Dec 3 redesign) ─────────
+   Same warm neutrals as the public site: paper page, white cards, espresso ink. The default red is the
+   deeper brand red (a colour the student picks in the Colour menu still replaces it). The dark menu is
+   espresso with a flat solid pill: no gradient, no glow, so the current page reads at a glance. */
+html:not([data-look="ocean"]) .rb-themed {
+  --color-ink-950: #14110f;
+  --color-ink-900: #1c1815;
+  --color-ink-800: #26211d;
+  --color-ink-700: #36302b;
+  --color-ink-600: #4a423c;
+  --color-ink-500: #5f5650;
+  --color-ink-400: #6f655e;
+  --color-ink-300: #a89e96;
+  --color-ink-200: #d6cfc7;
+  --color-ink-100: #ebe6df;
+  --color-cream-50: #f6f3ee;
+  --color-cream-100: #efeae3;
+  --color-cream-200: #e6e0d6;
+  --bg: #f6f3ee;
+  --surface: #ffffff;
+  --surface-2: #f1ede7;
+  --border: rgb(20 17 15 / 0.1);
+  --border-strong: rgb(20 17 15 / 0.18);
+  --fg: #14110f;
+  --fg-muted: #5f5650;
+}
+html:not([data-look="ocean"]):not([data-nav]) .rb-themed { --nav-bg: #14110f; }
+html:not([data-look="ocean"]):is(:not([data-nav]), [data-nav="light"], [data-nav="soft"]) .rb-themed {
+  --nav-active-bg: var(--color-bean-600);
+  --nav-active-shadow: none;
+}
+html:not([data-look="ocean"]):not([data-accent]) .rb-themed {
+  --color-bean-50: #fdf0ef;
+  --color-bean-100: #fbdcda;
+  --color-bean-200: #f6b7b3;
+  --color-bean-300: #ef8a84;
+  --color-bean-400: #e5534c;
+  --color-bean-500: #da2a26;
+  --color-bean-600: #c8161d;
+  --color-bean-700: #a51218;
+  --color-bean-800: #820f15;
+  --color-bean-900: #5f0c10;
+  --color-bean-950: #3a0709;
+  --accent-rgb: 200 22 29;
+}
+
+/* ───────── Student portal: Look D "Soft Friendly" (Dec 3, picked from design/portal-looks) ─────────
+   Soft grey page, white cards with soft shadows and no hard borders, 24px corners, Manrope, a light pink
+   menu with a white active pill, red pill buttons. Scoped to .portal-easy (student portal only; admin keeps
+   its own look). A colour or menu style the student picks in the Colour menu still wins. */
+html:not([data-look="ocean"]) .portal-easy {
+  --font-sans: var(--font-manrope), var(--font-deva), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-manrope), var(--font-deva), ui-sans-serif, sans-serif;
+  font-family: var(--font-sans);
+  --color-ink-950: #15171c;
+  --color-ink-900: #1c1f26;
+  --color-ink-800: #262a33;
+  --color-ink-700: #353a45;
+  --color-ink-600: #4a505d;
+  --color-ink-500: #5c6270;
+  --color-ink-400: #616674;
+  --color-ink-300: #9aa0ad;
+  --color-ink-200: #d8dbe3;
+  --color-ink-100: #e9ebf0;
+  --color-cream-50: #f5f6f8;
+  --color-cream-100: #eef0f4;
+  --color-cream-200: #e4e7ed;
+  --bg: #f5f6f8;
+  --surface: #ffffff;
+  --surface-2: #f3f4f7;
+  --border: #e9ebf0;
+  --border-strong: #d8dbe3;
+  --fg: #15171c;
+  --fg-muted: #616674;
+}
+html:not([data-look="ocean"]):not([data-accent]) .portal-easy {
+  --color-bean-50: #fff1f2;
+  --color-bean-100: #ffe4e6;
+  --color-bean-200: #fecdd3;
+  --color-bean-300: #fda4af;
+  --color-bean-400: #fb7185;
+  --color-bean-500: #f43f5e;
+  --color-bean-600: #e11d2a;
+  --color-bean-700: #c4121e;
+  --color-bean-800: #9f1239;
+  --color-bean-900: #881337;
+  --color-bean-950: #4c0519;
+  --accent-rgb: 225 29 42;
+}
+html:not([data-look="ocean"]):not([data-nav]) .portal-easy {
+  --nav-bg: #fff4f4;
+  --nav-bg-image: none;
+  --nav-fg: #15171c;
+  --nav-muted: #5f5458;
+  --nav-faint: #8d8186;
+  --nav-hover: #ffe9e9;
+  --nav-chip: #ffe4e6;
+  --nav-card: #ffffff;
+  --nav-border: #ffe2e2;
+  --nav-active-bg: #ffffff;
+  --nav-active-fg: var(--color-bean-700);
+  --nav-active-shadow: 0 6px 18px -8px rgb(var(--accent-rgb) / 0.35);
+}
+html:not([data-nav]) .portal-easy .rb-nav-light-only { display: inline-flex; }
+html:not([data-nav]) .portal-easy .rb-nav-dark-only,
+html:not([data-nav]) .portal-easy .rb-nav-deco { display: none; }
+/* Red pill buttons glow softly; one token so every primary button matches. */
+.portal-easy { --btn-glow: 0 10px 24px -10px rgb(var(--accent-rgb) / 0.6); }

@@ -17,10 +17,8 @@ const steps = [
 
 export default function ApplyPage() {
   return (
-    <section className="relative min-h-dvh overflow-hidden bg-ink-950 pb-24 pt-36 text-white grain">
-      <div aria-hidden className="absolute inset-0 line-grid [mask-image:radial-gradient(ellipse_at_top,black,transparent_70%)]" />
-      <div aria-hidden className="absolute -top-40 left-1/4 size-[40rem] rounded-full bg-bean-600/25 blur-[140px]" />
-      <div className="relative mx-auto grid grid-cols-1 max-w-6xl gap-14 px-6 lg:grid-cols-[1fr_1.05fr]">
+    <section className="relative min-h-dvh overflow-hidden bg-ink-950 pb-24 pt-36 text-white">
+      <div className="relative mx-auto grid grid-cols-1 max-w-7xl gap-14 px-5 sm:px-8 lg:grid-cols-[1fr_1.05fr]">
         <div>
           <SplitWords as="h1" text="Apply for the CGR Workshop." className="font-display text-5xl font-bold leading-[0.98] tracking-tight sm:text-7xl" />
           <Reveal delay={0.4}>
