@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
-import { Suspense, useCallback, useEffect, useState, useSyncExternalStore, ViewTransition, type ReactNode } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState, useSyncExternalStore, ViewTransition, type ReactNode } from "react";
 import { BookOpen, CalendarCheck, ChevronDown, ChevronRight, CalendarDays, ClipboardList, GraduationCap, Headset, Home, LogOut, MessageCircle, MessageCircleQuestion, MoreHorizontal, Phone, PlayCircle, Wallet, UserRound } from "lucide-react";
 import { LangToggle, useT } from "@/components/i18n";
 import type { Dict } from "@/lib/i18n/dict";
@@ -148,29 +148,32 @@ function SidebarHelp() {
 export function HelpButton({ inline = false }: { inline?: boolean }) {
   const { t } = useT();
   const [open, setOpen] = useState(false);
+  const boxRef = useRef<HTMLDivElement>(null);
   const phone = digits(brand.whatsapp);
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    // A click or tap anywhere outside the Help button and its box closes it. (A full-screen backdrop can't do
+    // this in the top bar: its backdrop blur traps fixed children inside the bar.)
+    const onDown = (e: PointerEvent) => {
+      if (boxRef.current && !boxRef.current.contains(e.target as Node)) setOpen(false);
+    };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onDown);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onDown);
+    };
   }, [open]);
 
   return (
     <>
       <AnimatePresence>
-        {open && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={() => setOpen(false)}
-            // Desktop: an invisible click-catcher (no dimming); phones: a light dim behind the sheet.
-            className={cn("fixed inset-0 z-[55]", inline ? "bg-transparent" : "bg-ink-950/25")}
-          />
+        {open && !inline && (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} aria-hidden className="pointer-events-none fixed inset-0 z-[55] bg-ink-950/25" />
         )}
       </AnimatePresence>
-      <div className={inline ? "relative hidden lg:block" : "fixed bottom-[5.5rem] right-4 z-[56] flex flex-col items-end gap-3 lg:hidden"}>
+      <div ref={boxRef} className={inline ? "relative hidden lg:block" : "fixed bottom-[5.5rem] right-4 z-[56] flex flex-col items-end gap-3 lg:hidden"}>
         <AnimatePresence>
           {open && (
             <motion.div
