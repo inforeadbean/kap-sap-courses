@@ -293,6 +293,11 @@ const en = {
     certFinal: "Pass the final test",
     certFinalWhen: "Opens in the last week",
     certCount: (a: number, b: number) => `${a} of ${b} done`,
+    active: "Active student",
+    account: "Account",
+    signedInAs: "Signed in as",
+    seeCert: "See my certificate",
+    certSteps: "Certificate steps",
   },
   schedule: {
     title: "My classes",
@@ -780,6 +785,11 @@ const hi: Dict = {
     certFinal: "फ़ाइनल टेस्ट पास करें",
     certFinalWhen: "आख़िरी हफ़्ते में खुलेगा",
     certCount: (a, b) => `${b} में से ${a} पूरे`,
+    active: "सक्रिय छात्र",
+    account: "खाता",
+    signedInAs: "इस खाते से लॉग इन हैं",
+    seeCert: "मेरा सर्टिफ़िकेट देखें",
+    certSteps: "सर्टिफ़िकेट के कदम",
   },
   schedule: {
     title: "मेरी क्लास",
