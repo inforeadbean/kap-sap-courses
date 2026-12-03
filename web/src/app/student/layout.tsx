@@ -36,7 +36,11 @@ async function StudentShell({ children }: { children: React.ReactNode }) {
         <div className="rb-canvas min-w-0">
           <Topbar
             user={chip(true)}
-            userWide={chip()}
+            userWide={
+              <Suspense fallback={<UserChipSkeleton />}>
+                <UserChip href="/student/profile" showEmail={false} firstName />
+              </Suspense>
+            }
             extra={<Suspense><AdminSwitch compact /></Suspense>}
           />
           <main className="mx-auto w-full max-w-[1440px] px-4 pb-40 pt-6 sm:px-8 lg:px-10 lg:pb-16 lg:pt-10">{children}</main>

@@ -191,7 +191,7 @@ export function HelpButton({ inline = false }: { inline?: boolean }) {
           onClick={() => setOpen((o) => !o)}
           aria-expanded={open}
           aria-haspopup="dialog"
-          className={cn("flex items-center gap-2 rounded-full border font-semibold transition-colors", inline ? "min-h-10 px-3.5 text-sm" : "min-h-12 px-4 text-base shadow-[0_4px_14px_-4px_rgb(17_17_20/0.18)]", open ? "border-ink-900 bg-ink-900 text-white" : "border-line bg-surface text-fg hover:bg-surface-2")}
+          className={cn("flex items-center gap-2 rounded-full border font-semibold transition-colors", inline ? "min-h-11 px-4 text-sm" : "min-h-12 px-4 text-base shadow-[0_4px_14px_-4px_rgb(17_17_20/0.18)]", open ? "border-ink-900 bg-ink-900 text-white" : inline ? "border-transparent bg-bean-50 text-bean-700 hover:bg-bean-100" : "border-line bg-surface text-fg hover:bg-surface-2")}
         >
           <Headset className={cn("size-5", !open && "text-bean-600")} strokeWidth={1.75} />
           {open ? t.common.close : t.shell.helpBtn}
@@ -277,28 +277,37 @@ export function MobileTabBar() {
 export function Topbar({ user, userWide, extra, tools }: { user: ReactNode; userWide?: ReactNode; extra?: ReactNode; tools?: ReactNode }) {
   const { t } = useT();
   return (
-    <header className="sticky top-0 z-30 border-b border-line bg-bg/90 backdrop-blur-xl">
-      <div className="mx-auto flex h-[68px] w-full max-w-[1440px] items-center gap-3 px-4 sm:px-8 lg:px-10">
+    <header className="sticky top-0 z-30 border-b border-line bg-surface/90 shadow-[0_1px_0_rgb(21_23_28/0.02)] backdrop-blur-xl">
+      <div className="mx-auto flex h-[72px] w-full max-w-[1440px] items-center gap-3 px-4 sm:px-8 lg:px-10">
         <Link href="/student" className="lg:hidden">
           <Logo sub={false} imgClassName="h-9" />
         </Link>
         <WithPath>
-          {(path) => (
-            <span className="hidden min-w-0 truncate text-[15px] lg:block">
-              <span className="text-fg-muted">{t.nav.appName} / </span>
-              <span className="font-semibold text-fg">{path?.startsWith("/student/class") ? t.shell.liveClass : (() => { const n = [...onNav].reverse().find((x) => isActive(path, x.href)); return n ? t.nav[n.key] : ""; })()}</span>
-            </span>
-          )}
+          {(path) => {
+            const n = [...onNav].reverse().find((x) => isActive(path, x.href));
+            const Icon = path?.startsWith("/student/class") ? CalendarDays : (n?.icon ?? Home);
+            const label = path?.startsWith("/student/class") ? t.shell.liveClass : n ? t.nav[n.key] : "";
+            return (
+              <div className="flex min-w-0 items-center gap-3">
+                <span className="hidden size-10 shrink-0 place-items-center rounded-xl bg-bean-50 text-bean-700 lg:grid">
+                  <Icon className="size-5" />
+                </span>
+                <span className="min-w-0 leading-tight">
+                  <span className="hidden text-xs font-medium text-fg-muted lg:block">{t.nav.appName}</span>
+                  <span className="font-display block truncate text-base font-bold tracking-[-0.01em] text-fg lg:text-lg">{label}</span>
+                </span>
+              </div>
+            );
+          }}
         </WithPath>
-        {/* The wide name + email chip only fits from xl: at 1024px with XL text it pushed the bar off-screen. */}
-        <div className="ml-auto flex shrink-0 items-center gap-2">
+        <div className="ml-auto flex shrink-0 items-center gap-2.5">
           {tools && <div className="hidden sm:block">{tools}</div>}
           <LangToggle className="hidden sm:inline-flex" />
           <HelpButton inline />
           <div className="lg:hidden">{extra}</div>
-          {/* lg–xl: the sidebar's user card already shows who is signed in */}
+          {/* phones and tablets: the avatar only (the sidebar user card is hidden there) */}
           <div className="lg:hidden">{user}</div>
-          {userWide && <div className="ml-1 hidden border-l border-line pl-3 xl:block">{userWide}</div>}
+          {userWide && <div className="ml-1 hidden border-l border-line pl-3.5 lg:block">{userWide}</div>}
         </div>
       </div>
     </header>
