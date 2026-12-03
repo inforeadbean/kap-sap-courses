@@ -15,7 +15,7 @@
     - Everything else → Next.js, PM2 app `kap-web` on `127.0.0.1:10030`.
   - **Laravel** (`/home/redbean/kap-api`)
     - PHP 8.4 (ondrej PPA) and composer; SQLite `database/database.sqlite`.
-    - `.env` (chmod 600): `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL=https://kitchenfoodconsultant.in`, `QUEUE_CONNECTION=sync`, `SEED_DEMO=false`, `OTP_DRIVER=log` (codes only in `storage/logs/laravel.log`), no fixed OTP, super admin `info@redbeanhospitality.com`.
+    - `.env` (chmod 600): `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL=https://kitchenfoodconsultant.in`, `QUEUE_CONNECTION=sync`, `SEED_DEMO=false`, `OTP_DRIVER=log` (codes only in `storage/logs/laravel.log`), no fixed OTP, super admin `info@redbeanhospitality.com` (admin login also takes the username `redbean`; the password lives only in the server `.env`, never in the repo).
     - Videos are in `storage/app/private/videos`. `demo-lesson.mp4` and `kap-lesson-1.mp4` are a 45 s "Lesson video coming soon" placeholder; the real lesson videos still need uploading.
   - **Next.js** (`/home/redbean/kap-web`): `.env.production.local` has `API_URL=https://kitchenfoodconsultant.in/api/v1` and `NEXT_PUBLIC_SITE_ONLY=false`.
   - **DNS** at Hostinger: A `@` → 189.72.158.185, CNAME `www` → apex.
