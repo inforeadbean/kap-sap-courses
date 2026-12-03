@@ -94,3 +94,15 @@ export async function saveReminderPrefs(prefs: ReminderPrefs): Promise<ActionRes
     return { ok: false, error: "Couldn't save. Please try again." };
   }
 }
+
+/** "Buy now": tells our team (a lead) and says a secure payment link will follow. Razorpay checkout replaces this later. */
+export async function buyCourse(slug: string): Promise<ActionResult<{ message: string }>> {
+  await requireUser();
+  if (!/^[a-z0-9-]+$/.test(slug)) return { ok: false, error: "Course not found." };
+  if (isMock) return { ok: true, data: { message: "Thank you! Our team will call you and send a secure payment link on WhatsApp." } };
+  try {
+    return { ok: true, data: await apiFetch<{ message: string }>(`/home/courses/${slug}/buy`, { method: "POST" }) };
+  } catch {
+    return { ok: false, error: "Couldn't send your request. Please try again." };
+  }
+}
