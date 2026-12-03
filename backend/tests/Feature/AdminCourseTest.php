@@ -136,4 +136,13 @@ class AdminCourseTest extends TestCase
         $this->actingAs($this->admin)->deleteJson("/api/v1/admin/courses/{$slug}")->assertNoContent();
         $this->assertNull(Program::where('slug', $slug)->first());
     }
+
+    public function test_a_fresh_live_seed_gives_every_course_the_owner_as_coach(): void
+    {
+        config(['team.super_admin' => ['name' => 'Bobby Singh', 'email' => 'owner@example.com', 'password' => 'secret-pass', 'phone' => null]]);
+        $this->seed(\Database\Seeders\DatabaseSeeder::class);
+        $owner = User::where('email', 'owner@example.com')->firstOrFail();
+        $this->assertSame(0, Program::whereNull('coach_id')->count());
+        $this->assertSame($owner->id, Program::where('slug', ProgramSeeder::KAP)->first()->coach_id);
+    }
 }
