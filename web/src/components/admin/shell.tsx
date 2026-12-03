@@ -8,20 +8,23 @@ import { AppName, Logo } from "@/components/ui/logo";
 import { WithPath } from "@/components/portal/shell";
 import { logout } from "@/lib/actions/auth";
 import { AccentPicker } from "@/components/theme/accent-picker";
+import { isOn, type FeatureKey } from "@/lib/features";
 import { cn } from "@/lib/utils";
 
-export const adminNav = [
+const allAdminNav: readonly { href: string; label: string; icon: typeof LayoutDashboard; feature?: FeatureKey }[] = [
   { href: "/admin", label: "Overview", icon: LayoutDashboard },
   { href: "/admin/analytics", label: "Analytics", icon: BarChart3 },
   { href: "/admin/leads", label: "Leads", icon: Inbox },
   { href: "/admin/students", label: "Students", icon: GraduationCap },
-  { href: "/admin/sessions", label: "Classes (Zoom)", icon: CalendarRange },
+  { href: "/admin/sessions", label: "Classes (Zoom)", icon: CalendarRange, feature: "live" },
   { href: "/admin/courses", label: "Course content", icon: BookOpen },
-  { href: "/admin/assignments", label: "Assignments", icon: ClipboardList },
+  { href: "/admin/assignments", label: "Assignments", icon: ClipboardList, feature: "homework" },
   { href: "/admin/doubts", label: "Doubts", icon: MessageCircleQuestion },
   { href: "/admin/batches", label: "Programs & batches", icon: Layers },
-  { href: "/admin/payments", label: "Payments", icon: CreditCard },
-] as const;
+  { href: "/admin/payments", label: "Payments", icon: CreditCard, feature: "fees" },
+];
+/** Entries with a `feature` show only while it is on in lib/features.ts. */
+export const adminNav = allAdminNav.filter((n) => isOn(n.feature));
 
 const isActive = (path: string | null, href: string) => path !== null && (href === "/admin" ? path === href : path.startsWith(href));
 

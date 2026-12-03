@@ -154,6 +154,26 @@ class AdminTest extends TestCase
         $this->assertSame(140000, Enrollment::where('user_id', $user->id)->value('fee_total'));
     }
 
+    public function test_admin_gives_a_student_a_username_and_password_and_can_change_it(): void
+    {
+        $base = ['name' => 'Kavita Nair', 'email' => 'kavita@example.com', 'phone' => '99999 00004', 'batchName' => 'Batch 07 · Oct 2026', 'status' => 'active', 'total' => 140000];
+        $res = $this->actingAs($this->admin)->postJson('/api/v1/admin/students', $base + ['username' => 'Kavita.N', 'password' => 'secret123'])
+            ->assertCreated()->assertJsonPath('data.username', 'kavita.n');
+        $this->postJson('/api/v1/auth/password/login', ['username' => 'kavita.n', 'password' => 'secret123'])->assertOk();
+
+        // Blank password on edit keeps the old one; a new one replaces it.
+        $id = $res->json('data.id');
+        $this->actingAs($this->admin)->patchJson("/api/v1/admin/students/{$id}", ['password' => ''])->assertOk();
+        $this->postJson('/api/v1/auth/password/login', ['username' => 'kavita.n', 'password' => 'secret123'])->assertOk();
+        $this->actingAs($this->admin)->patchJson("/api/v1/admin/students/{$id}", ['password' => 'newpass99'])->assertOk();
+        $this->postJson('/api/v1/auth/password/login', ['username' => 'kavita.n', 'password' => 'secret123'])->assertUnprocessable();
+
+        // Usernames are unique, and must look like a username.
+        $other = ['name' => 'Other One', 'email' => 'other@example.com', 'phone' => '99999 00005'] + $base;
+        $this->actingAs($this->admin)->postJson('/api/v1/admin/students', $other + ['username' => 'KAVITA.n'])->assertJsonValidationErrors('username');
+        $this->actingAs($this->admin)->postJson('/api/v1/admin/students', $other + ['username' => '9876'])->assertJsonValidationErrors('username');
+    }
+
     public function test_a_student_needs_a_free_valid_number_and_a_real_batch(): void
     {
         $base = ['name' => 'X Y', 'email' => 'xy@example.com', 'batchName' => 'Batch 07 · Oct 2026', 'status' => 'active', 'total' => 150000];

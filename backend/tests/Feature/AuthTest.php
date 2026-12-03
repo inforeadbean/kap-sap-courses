@@ -232,6 +232,26 @@ class AuthTest extends TestCase
         $this->postJson('/api/v1/auth/admin/login', ['email' => 'a@example.com', 'password' => 'bad'])->assertStatus(429);
     }
 
+    public function test_student_signs_in_with_username_and_password(): void
+    {
+        User::factory()->create(['username' => 'ritu.s', 'email' => 'ritu@example.com', 'password' => 'secret123']);
+
+        $this->postJson('/api/v1/auth/password/login', ['username' => 'Ritu.S', 'password' => 'secret123'])
+            ->assertOk()->assertJsonStructure(['data' => ['token', 'user']]);
+        $this->postJson('/api/v1/auth/password/login', ['username' => 'ritu@example.com', 'password' => 'secret123'])->assertOk();
+        $this->postJson('/api/v1/auth/password/login', ['username' => 'ritu.s', 'password' => 'wrong-pass'])->assertUnprocessable();
+        $this->postJson('/api/v1/auth/password/login', ['username' => 'nobody', 'password' => 'secret123'])->assertUnprocessable();
+    }
+
+    public function test_password_login_is_for_students_not_the_team_and_not_disabled_accounts(): void
+    {
+        User::factory()->team(Role::Admin)->create(['username' => 'boss', 'password' => 'secret123']);
+        User::factory()->create(['username' => 'gone', 'password' => 'secret123', 'is_active' => false]);
+
+        $this->postJson('/api/v1/auth/password/login', ['username' => 'boss', 'password' => 'secret123'])->assertUnprocessable();
+        $this->postJson('/api/v1/auth/password/login', ['username' => 'gone', 'password' => 'secret123'])->assertForbidden();
+    }
+
     public function test_logout_revokes_the_token(): void
     {
         $user = User::factory()->create();

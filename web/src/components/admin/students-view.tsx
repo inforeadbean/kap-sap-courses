@@ -7,6 +7,7 @@ import { Mail, MessageCircle, Pencil, Trash2, X } from "lucide-react";
 import { deleteStudent, saveStudent, type StudentInput } from "@/lib/actions/admin-crud";
 import { AddButton, ConfirmDelete, FormError, FormFooter, Modal, NumberInput, Select, TextInput, useAdminAction } from "./crud";
 import type { StudentRow } from "@/lib/types";
+import { FEATURES } from "@/lib/features";
 import { cn, fmtDate, formatINR } from "@/lib/utils";
 import { Avatar, Bar, Empty, Page, PageHeader, SearchInput, Tabs, fadeUp } from "./ui";
 
@@ -49,8 +50,8 @@ export function StudentsView({ students, batchOptions, serverNow }: { students: 
                 <th className="px-5 py-3 font-medium">Student</th>
                 <th className="px-3 py-3 font-medium">Batch</th>
                 <th className="w-36 px-3 py-3 font-medium">Progress</th>
-                <th className="px-3 py-3 font-medium">Attendance</th>
-                <th className="px-5 py-3 font-medium">Fees</th>
+                {FEATURES.attendance && <th className="px-3 py-3 font-medium">Attendance</th>}
+                {FEATURES.fees && <th className="px-5 py-3 font-medium">Fees</th>}
                 <th className="px-5 py-3 text-right font-medium">Actions</th>
               </tr>
             </thead>
@@ -85,13 +86,15 @@ export function StudentsView({ students, batchOptions, serverNow }: { students: 
                         <span className="w-9 text-right text-xs tabular-nums text-fg-muted">{s.progressPct}%</span>
                       </div>
                     </td>
-                    <td className={cn("px-3 py-3 tabular-nums", s.attendancePct < 75 ? "font-medium text-bean-600" : "text-fg")}>{s.attendancePct}%</td>
+                    {FEATURES.attendance && <td className={cn("px-3 py-3 tabular-nums", s.attendancePct < 75 ? "font-medium text-bean-600" : "text-fg")}>{s.attendancePct}%</td>}
+                    {FEATURES.fees && (
                     <td className="px-5 py-3">
                       <div className="tabular-nums text-fg">
                         {formatINR(s.paid)} <span className="text-xs text-fg-muted">/ {formatINR(s.total)}</span>
                       </div>
                       <div className={cn("text-xs", pay.cls)}>{pay.label}</div>
                     </td>
+                    )}
                     <td className="px-5 py-3 text-right">
                       <span className="inline-flex gap-1" onClick={(e) => e.stopPropagation()}>
                         <button onClick={() => setEditing(s)} className="grid size-9 place-items-center rounded-lg text-fg-muted hover:bg-surface-2 hover:text-fg" aria-label={"Edit " + s.name} title="Edit">
@@ -132,9 +135,8 @@ export function StudentsView({ students, batchOptions, serverNow }: { students: 
                 <div className="grid grid-cols-2 gap-3">
                   {[
                     ["Progress", `${sel.progressPct}%`],
-                    ["Attendance", `${sel.attendancePct}%`],
-                    ["Paid", formatINR(sel.paid)],
-                    ["Balance", formatINR(sel.total - sel.paid)],
+                    ...(FEATURES.attendance ? [["Attendance", `${sel.attendancePct}%`]] : []),
+                    ...(FEATURES.fees ? [["Paid", formatINR(sel.paid)], ["Balance", formatINR(sel.total - sel.paid)]] : []),
                   ].map(([k, v]) => (
                     <div key={k} className="rounded-2xl bg-surface-2 p-4">
                       <div className="text-xs text-fg-muted">{k}</div>
@@ -219,6 +221,8 @@ function StudentForm({ student, batchOptions, onClose }: { student: StudentRow |
     name: editing?.name ?? "",
     email: editing?.email ?? "",
     phone: editing?.phone ?? "",
+    username: editing?.username ?? "",
+    password: "",
     batchName: editing?.batchName ?? batchOptions[0]?.name ?? "",
     status: editing?.status ?? "active",
     total: editing?.total ?? Math.round((batchOptions[0]?.price ?? 0) * 1.18),
@@ -234,13 +238,15 @@ function StudentForm({ student, batchOptions, onClose }: { student: StudentRow |
       open={!!student}
       onClose={onClose}
       title={editing ? "Edit " + editing.name : "Add a student"}
-      sub={editing ? undefined : "They can log in with this phone or email using an OTP."}
+      sub={editing ? undefined : "They can log in with an OTP on this phone or email. Add a username and password if you want them to log in without one."}
       footer={<FormFooter onCancel={onClose} onSave={save} pending={act.pending} saveLabel={editing ? "Save changes" : "Add student"} />}
     >
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <TextInput label="Full name" value={f.name} onChange={set("name")} className="sm:col-span-2" autoComplete="off" />
         <TextInput label="Phone / WhatsApp" value={f.phone} onChange={set("phone")} inputMode="tel" placeholder="98765 43210" />
         <TextInput label="Email" value={f.email} onChange={set("email")} type="email" />
+        <TextInput label="Username (optional)" value={f.username ?? ""} onChange={set("username")} placeholder="e.g. ritu.sharma" autoComplete="off" autoCapitalize="none" />
+        <TextInput label={editing?.username ? "New password (blank = keep)" : "Password (optional)"} value={f.password ?? ""} onChange={set("password")} placeholder="At least 6 characters" autoComplete="new-password" />
         <Select
           label="Batch"
           value={f.batchName}
@@ -251,7 +257,7 @@ function StudentForm({ student, batchOptions, onClose }: { student: StudentRow |
           options={names.map((n) => ({ value: n, label: n }))}
         />
         <Select label="Status" value={f.status} onChange={set("status")} options={(["pending", "active", "completed", "cancelled"] as const).map((s) => ({ value: s, label: s[0]!.toUpperCase() + s.slice(1) }))} />
-        <NumberInput label="Total fee (₹)" hint="incl. GST" value={f.total} onChange={set("total")} min={0} className="sm:col-span-2" />
+        {FEATURES.fees && <NumberInput label="Total fee (₹)" hint="incl. GST" value={f.total} onChange={set("total")} min={0} className="sm:col-span-2" />}
       </div>
       <FormError error={act.error} />
     </Modal>

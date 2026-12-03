@@ -14,6 +14,13 @@ use Illuminate\Validation\Validator;
  */
 class StudentRequest extends FormRequest
 {
+    protected function prepareForValidation(): void
+    {
+        if (is_string($this->input('username'))) {
+            $this->merge(['username' => mb_strtolower(trim($this->input('username')))]);
+        }
+    }
+
     public function rules(): array
     {
         $req = $this->isMethod('PATCH') ? 'sometimes' : 'required';
@@ -23,6 +30,9 @@ class StudentRequest extends FormRequest
             'name' => [$req, 'string', 'min:2', 'max:80'],
             'email' => [$req, 'email', 'max:120', Rule::unique('users', 'email')->ignore($id)],
             'phone' => [$req, 'string'],
+            // Optional: with both set, the student can also sign in with a username and password.
+            'username' => ['nullable', 'string', 'min:3', 'max:40', 'regex:/^[A-Za-z][A-Za-z0-9._-]*$/', Rule::unique('users', 'username')->ignore($id)],
+            'password' => ['nullable', 'string', 'min:6', 'max:100'],
             'batchName' => [$req, 'string', Rule::exists('batches', 'name')],
             'status' => [$req, Rule::in(['pending', 'active', 'completed', 'cancelled'])],
             'total' => [$req, 'integer', 'min:0', 'max:10000000'],
@@ -32,6 +42,9 @@ class StudentRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'username.unique' => 'This username is taken. Try another.',
+            'username.regex' => 'Use letters, numbers, dot, dash or underscore, starting with a letter.',
+            'password.min' => 'The password needs at least 6 characters.',
             'email.unique' => 'Another account already uses this email.',
             'batchName.exists' => 'Pick a batch from the list.',
         ];

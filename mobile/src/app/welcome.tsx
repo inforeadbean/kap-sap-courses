@@ -9,6 +9,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Icon, type IconName } from '@/components/icon';
 import { SocialButtons } from '@/components/social-buttons';
 import { brand, font } from '@/lib/brand';
+import { FEATURES } from '@/lib/features';
 
 const MAX_W = 640;
 
@@ -28,14 +29,14 @@ const SECTORS = [
 
 /** The two courses in the app. */
 const PILLARS = [
-  { letter: 'K', name: 'Kitchen Auto Pilot', detail: '4 months of live classes: set up a kitchen that runs itself.' },
+  { letter: 'K', name: 'Kitchen Auto Pilot', detail: '4 months of video lessons: set up a kitchen that runs itself.' },
   { letter: 'S', name: 'Sales Auto Pilot', detail: 'At your own pace: find, pitch and close food contracts.' },
 ];
 
 const IN_APP: { icon: IconName; title: string; detail: string }[] = [
-  { icon: 'videocam', title: 'Live classes', detail: 'Join from your phone. Recorded for later.' },
+  ...(FEATURES.live ? [{ icon: 'videocam' as IconName, title: 'Live classes', detail: 'Join from your phone. Recorded for later.' }] : []),
   { icon: 'play-circle', title: 'Video lessons', detail: 'Watch at your pace. We remember where you stopped.' },
-  { icon: 'document-text', title: 'Homework', detail: 'Send your work and get feedback from the coach.' },
+  ...(FEATURES.homework ? [{ icon: 'document-text' as IconName, title: 'Homework', detail: 'Send your work and get feedback from the coach.' }] : []),
   { icon: 'chatbubbles-outline', title: 'Ask a question', detail: 'Get answers from MD Sir and the coaches.' },
   { icon: 'ribbon', title: 'Certificate', detail: 'Finish the course and get a certificate with QR check.' },
 ];
@@ -152,7 +153,7 @@ export default function Welcome() {
               ))}
             </View>
             <View style={styles.programFacts}>
-              {['2 courses', 'Live + recorded', 'Certificate'].map((f) => (
+              {['2 courses', 'Video lessons', 'Certificate'].map((f) => (
                 <View key={f} style={styles.fact}>
                   <Text style={styles.factText}>{f}</Text>
                 </View>

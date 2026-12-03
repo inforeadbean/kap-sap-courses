@@ -121,6 +121,8 @@ class StudentAdminController extends Controller
                 'name' => $d['name'],
                 'email' => mb_strtolower($d['email']),
                 'phone' => $request->phone(),
+                'username' => filled($d['username'] ?? null) ? mb_strtolower($d['username']) : null,
+                'password' => filled($d['password'] ?? null) ? $d['password'] : null,
                 'role' => Role::Student,
                 'is_active' => true,
             ]);
@@ -150,7 +152,11 @@ class StudentAdminController extends Controller
                 'name' => $d['name'] ?? null,
                 'email' => isset($d['email']) ? mb_strtolower($d['email']) : null,
                 'phone' => isset($d['phone']) ? $request->phone() : null,
+                'password' => $d['password'] ?? null, // blank keeps the old one
             ]));
+            if ($request->has('username')) {
+                $user->update(['username' => filled($d['username'] ?? null) ? mb_strtolower($d['username']) : null]);
+            }
 
             $batch = $request->batch() ?? $e->batch;
             if ($batch->id !== $e->batch_id && Enrollment::where('user_id', $user->id)->where('batch_id', $batch->id)->exists()) {

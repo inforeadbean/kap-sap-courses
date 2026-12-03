@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { isOn } from "@/lib/features";
 import { Suspense } from "react";
 import { AdminPaymentsView } from "@/components/admin/payments-view";
 import { PortalSkeleton } from "@/components/portal/skeletons";
@@ -8,6 +10,7 @@ import { getCurrentUser } from "@/lib/api/data";
 export const metadata: Metadata = { title: "Payments" };
 
 export default function AdminPaymentsPage() {
+  if (!isOn("fees")) notFound(); // switched off in lib/features.ts
   return (
     <Suspense fallback={<PortalSkeleton variant="list" />}>
       <Payments />

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { FEATURES } from '@/lib/features';
 import { StyleSheet, Text } from 'react-native';
 
 import { Async, Button, Card, Field, Screen, SectionTitle, ToggleRow } from '@/components/ui';
@@ -63,6 +64,8 @@ export default function Settings() {
 
   return (
     <Screen title="Settings" back keyboard onRefresh={reload}>
+      {FEATURES.live ? (
+      <>
       <SectionTitle>Class reminders</SectionTitle>
       <Async loading={prefs.loading} error={prefs.error} onRetry={prefs.reload}>
         {p ? (
@@ -74,7 +77,11 @@ export default function Settings() {
           </Card>
         ) : null}
       </Async>
+      </>
+      ) : null}
 
+      {FEATURES.fees ? (
+      <>
       <SectionTitle>GST details for bills</SectionTitle>
       <Text style={styles.hint}>Add these to get your bills in your business name and claim GST credit.</Text>
       <Async loading={billing.loading} error={billing.error} onRetry={billing.reload}>
@@ -86,6 +93,8 @@ export default function Settings() {
           <Button label="Save GST details" icon="checkmark" busy={busy} onPress={saveBilling} />
         </Card>
       </Async>
+      </>
+      ) : null}
     </Screen>
   );
 }

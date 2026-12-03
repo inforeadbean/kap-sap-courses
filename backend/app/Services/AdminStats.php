@@ -71,6 +71,7 @@ class AdminStats
             'name' => $e->user->name,
             'email' => (string) $e->user->email,
             'phone' => (string) $e->user->phone,
+            'username' => (string) $e->user->username,
             'batchName' => $e->batch->name,
             'status' => $e->status,
             'progressPct' => $progressPct,

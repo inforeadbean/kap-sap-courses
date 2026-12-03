@@ -11,6 +11,7 @@ import { Bar, Empty } from '@/components/ui';
 import { assetUrl } from '@/lib/assets';
 import { useAuth } from '@/lib/auth';
 import { brand, font } from '@/lib/brand';
+import { FEATURES } from '@/lib/features';
 import { canJoinNow, minutes } from '@/lib/format';
 import type { HomeData } from '@/lib/home';
 import { joinClass } from '@/lib/notify';
@@ -79,7 +80,7 @@ export default function Courses() {
             options={[
               { value: 'explore', label: 'Explore' },
               { value: 'mine', label: 'My Courses' },
-              { value: 'live', label: 'LIVE Session', icon: 'radio-outline' },
+              ...(FEATURES.live ? [{ value: 'live' as const, label: 'LIVE Session', icon: 'radio-outline' as const }] : []),
             ]}
           />
         }
@@ -89,7 +90,7 @@ export default function Courses() {
             <Banner
               kicker="FLAGSHIP PROGRAM"
               title="Kitchen Auto Pilot"
-              sub="4 months of live classes with Bobby Singh. Set up a kitchen that runs itself."
+              sub={FEATURES.live ? '4 months of live classes with Bobby Singh. Set up a kitchen that runs itself.' : '4 months of video lessons with Bobby Singh. Set up a kitchen that runs itself.'}
               cta={e ? 'Continue learning' : 'See the program'}
               icon="school"
               onPress={() =>
@@ -134,7 +135,7 @@ export default function Courses() {
           )
         ) : null}
 
-        {pane === 'live' ? <LiveList sessions={schedule.data} loading={schedule.loading} /> : null}
+        {FEATURES.live && pane === 'live' ? <LiveList sessions={schedule.data} loading={schedule.loading} /> : null}
     </TabPage>
   );
 }

@@ -11,6 +11,7 @@ import { useT, useFmt } from "@/components/i18n";
 import { AddToCalendar, Countdown, ProgressRing, SessionAction, TypeChip, dayHeading } from "./session-ui";
 import { PageHeader } from "@/components/portal/ui";
 import { kapCurriculum as curriculum } from "@/content/site";
+import { FEATURES } from "@/lib/features";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 
@@ -29,6 +30,7 @@ const item = {
 
 export function DashboardView({
   todos = [],
+  resume = null,
   userName,
   enrollment,
   sessions,
@@ -39,6 +41,8 @@ export function DashboardView({
   serverNow,
 }: {
   todos?: TodoItem[];
+  /** The lesson to carry on with; shown as the big card while live classes are off. */
+  resume?: { title: string; href: string; watchedSec: number; courseTitle: string } | null;
   userName: string;
   enrollment: Enrollment;
   sessions: ClassSession[];
@@ -75,7 +79,9 @@ export function DashboardView({
       </motion.div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        {/* Next class */}
+        {!FEATURES.live ? (
+          <ResumeCard resume={resume} />
+        ) : (
         <motion.section variants={item} className="relative overflow-hidden rounded-[28px] bg-ink-950 p-6 text-white grain sm:p-8 lg:col-span-2">
           <div aria-hidden className="absolute -right-24 -top-24 size-80 rounded-full bg-bean-600/40 blur-3xl" />
           {next ? (
@@ -115,6 +121,7 @@ export function DashboardView({
             <div className="relative py-10 text-white/60">{H.noClasses}</div>
           )}
         </motion.section>
+        )}
 
         {/* Progress */}
         <motion.section variants={item} className="flex flex-col items-center justify-center rounded-2xl border border-line bg-surface p-6 text-center">
@@ -131,22 +138,28 @@ export function DashboardView({
 
       {todos.length > 0 && <TodoCard items={todos} />}
 
-      {/* Stat tiles */}
-      <motion.div variants={item} className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <Stat dark icon={Target} label={H.attendance} value={`${enrollment.attendancePct}%`} hint={H.last4} bar={enrollment.attendancePct} />
-        <Stat icon={BookOpenCheck} label={H.lessons} value={`${lessonsDone}/${lessonsTotal}`} hint={H.recordedLive} bar={(lessonsDone / lessonsTotal) * 100} />
-        <Stat icon={CalendarClock} label={H.classesWeek} value={String(upcoming.filter((s) => +new Date(s.startsAt) - ref < 7 * 86_400_000).length)} hint={H.next7} />
-        <Stat
-          icon={Wallet}
-          label={H.nextFee}
-          value={nextDue ? formatINR(nextDue.amount) : H.allPaid}
-          hint={nextDue ? H.due(fmtDate(nextDue.dueDate)) : H.thanks}
-          href="/student/payments"
-          tone={nextDue?.status === "due" || nextDue?.status === "overdue" ? "warn" : undefined}
-        />
+      {/* Stat tiles (with every extra switched off, the progress ring above already says it all) */}
+      {(FEATURES.attendance || FEATURES.live || FEATURES.fees) && (
+      <motion.div variants={item} className={cn("grid grid-cols-2 gap-4", FEATURES.live && FEATURES.attendance && FEATURES.fees ? "lg:grid-cols-4" : "lg:grid-cols-3")}>
+        {FEATURES.attendance && <Stat dark icon={Target} label={H.attendance} value={`${enrollment.attendancePct}%`} hint={H.last4} bar={enrollment.attendancePct} />}
+        <Stat dark={!FEATURES.attendance} icon={BookOpenCheck} label={H.lessons} value={`${lessonsDone}/${lessonsTotal}`} hint={FEATURES.live ? H.recordedLive : H.lessonsHint} bar={lessonsTotal ? (lessonsDone / lessonsTotal) * 100 : 0} />
+        {!FEATURES.live && <Stat icon={Target} label={H.progress} value={`${enrollment.progressPct}%`} hint={H.lessonsDone(lessonsDone, lessonsTotal)} bar={enrollment.progressPct} />}
+        {FEATURES.live && <Stat icon={CalendarClock} label={H.classesWeek} value={String(upcoming.filter((s) => +new Date(s.startsAt) - ref < 7 * 86_400_000).length)} hint={H.next7} />}
+        {FEATURES.fees && (
+          <Stat
+            icon={Wallet}
+            label={H.nextFee}
+            value={nextDue ? formatINR(nextDue.amount) : H.allPaid}
+            hint={nextDue ? H.due(fmtDate(nextDue.dueDate)) : H.thanks}
+            href="/student/payments"
+            tone={nextDue?.status === "due" || nextDue?.status === "overdue" ? "warn" : undefined}
+          />
+        )}
       </motion.div>
+      )}
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+      <div className={cn("grid grid-cols-1 gap-6", FEATURES.live && "lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]")}>
+        {FEATURES.live && (
         <motion.section variants={item} className="rounded-2xl border border-line bg-surface p-6">
           <div className="flex items-center justify-between">
             <h3 className="text-xl font-semibold text-fg">{H.comingUp}</h3>
@@ -173,6 +186,7 @@ export function DashboardView({
             {later.length === 0 && <li className="py-6 text-sm text-fg-muted">{H.nothingElse}</li>}
           </ul>
         </motion.section>
+        )}
 
         <motion.section variants={item} className="rounded-2xl border border-line bg-surface p-6">
           <h3 className="flex items-center gap-2 text-lg font-semibold text-fg">
@@ -305,6 +319,35 @@ function TodoCard({ items }: { items: TodoItem[] }) {
           );
         })}
       </ul>
+    </motion.section>
+  );
+}
+
+/** Big "carry on where you stopped" card, used instead of the next-class card while live classes are off. */
+function ResumeCard({ resume }: { resume: { title: string; href: string; watchedSec: number; courseTitle: string } | null }) {
+  const H = useT().t.home;
+  return (
+    <motion.section variants={item} className="relative overflow-hidden rounded-[28px] bg-ink-950 p-6 text-white grain sm:p-8 lg:col-span-2">
+      <div aria-hidden className="absolute -right-24 -top-24 size-80 rounded-full bg-bean-600/40 blur-3xl" />
+      <div className="relative">
+        <span className="text-sm font-medium text-white/65">{resume ? (resume.watchedSec > 0 ? H.resumeWhere : H.resumeStart) : H.resumeNone}</span>
+        {resume ? (
+          <>
+            <h2 className="mt-4 max-w-xl text-2xl font-semibold leading-tight tracking-tight sm:text-3xl">{resume.title}</h2>
+            <p className="mt-2 text-base text-white/70">{resume.courseTitle}</p>
+            <Link href={resume.href} className="mt-8 inline-flex min-h-12 items-center gap-2 rounded-full bg-white px-6 text-base font-semibold text-ink-950 transition-transform hover:-translate-y-0.5">
+              <PlayCircle className="size-5 text-bean-600" /> {resume.watchedSec > 0 ? H.resumeCta : H.startCta}
+            </Link>
+          </>
+        ) : (
+          <>
+            <h2 className="mt-4 max-w-xl text-2xl font-semibold leading-tight tracking-tight sm:text-3xl">{H.resumeEmptyTitle}</h2>
+            <Link href="/student/learn" className="mt-8 inline-flex min-h-12 items-center gap-2 rounded-full bg-white px-6 text-base font-semibold text-ink-950">
+              {H.continueLearning} <ArrowRight className="size-5" />
+            </Link>
+          </>
+        )}
+      </div>
     </motion.section>
   );
 }

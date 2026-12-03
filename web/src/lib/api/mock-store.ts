@@ -52,6 +52,8 @@ type Store = {
   deletedCourses: Set<string>;
   leads: Overlay<Lead>;
   students: Overlay<StudentRow>;
+  /** Username + password logins the team gave students (mock mode only; the API keeps hashes). */
+  credentials: Map<string, { id: number; password: string; name: string; email: string; phone: string }>;
   batches: Overlay<BatchSummary>;
   payments: Overlay<PaymentRow>;
   assignmentPatches: Map<number, Partial<Omit<Assignment, "submission">>>;
@@ -77,6 +79,7 @@ const fresh = (): Store => ({
   deletedCourses: new Set(),
   leads: overlay(),
   students: overlay(),
+  credentials: new Map(),
   batches: overlay(),
   payments: overlay(),
   assignmentPatches: new Map(),

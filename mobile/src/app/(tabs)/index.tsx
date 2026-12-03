@@ -9,6 +9,7 @@ import { Heading, TabPage } from '@/components/kap';
 import { VideoCard, VideoThumb } from '@/components/media-cards';
 import { Button } from '@/components/ui';
 import { brand, font } from '@/lib/brand';
+import { FEATURES } from '@/lib/features';
 import { rupees } from '@/lib/format';
 import { buyCourse, openVideo, type FeaturedCourse, type HomeData, type Testimonial } from '@/lib/home';
 import { useApi, useWrite } from '@/lib/use-api';
@@ -79,7 +80,7 @@ export default function Home() {
 function CourseCard({ course: c }: { course: FeaturedCourse }) {
   const write = useWrite();
   const details = () => router.push({ pathname: '/course-info/[slug]', params: { slug: c.slug } });
-  const meta = [c.kind === 'program' ? `${c.durationWeeks ?? 16} weeks · Live classes` : 'Self-paced', `${c.lessons} lessons`, c.level].filter(Boolean).join(' · ');
+  const meta = [c.kind === 'program' ? `${c.durationWeeks ?? 16} weeks${FEATURES.live ? ' · Live classes' : ''}` : 'Self-paced', `${c.lessons} lessons`, c.level].filter(Boolean).join(' · ');
 
   return (
     <View style={styles.course}>
@@ -88,7 +89,7 @@ function CourseCard({ course: c }: { course: FeaturedCourse }) {
           {c.coverUrl ? <Image source={{ uri: c.coverUrl }} contentFit="cover" style={StyleSheet.absoluteFill} /> : null}
           <LinearGradient colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.65)']} style={StyleSheet.absoluteFill} />
           <View style={styles.kindChip}>
-            <Text style={styles.kindText}>{c.kind === 'program' ? 'LIVE PROGRAM' : 'SELF-PACED'}</Text>
+            <Text style={styles.kindText}>{c.kind === 'program' ? (FEATURES.live ? 'LIVE PROGRAM' : 'PROGRAM') : 'SELF-PACED'}</Text>
           </View>
           <Text style={styles.coverTitle} numberOfLines={2}>
             {c.title}

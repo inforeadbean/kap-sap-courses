@@ -1,4 +1,5 @@
 import "server-only";
+import { FEATURES } from "../features";
 import { cache } from "react";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
@@ -95,7 +96,7 @@ export async function getCourses(): Promise<Course[]> {
     id: enrollment.program.id,
     slug: enrollment.program.slug,
     title: enrollment.program.title,
-    tagline: "Your 16-week cohort program: weekly recordings unlock with the live classes.",
+    tagline: "Your 16-week program: step-by-step video lessons from Bobby Singh.",
     kind: "program",
     level: "Advanced",
     cover: PROGRAM_COVER,
@@ -186,12 +187,14 @@ export async function getCertificates(): Promise<CertificateEntry[]> {
   const lessons = modules.flatMap((m) => m.lessons);
   const lessonsDone = lessons.filter((l) => l.completed).length;
   const sent = assignments.filter((a) => a.submission).length;
-  const steps: CertificateEntry["steps"] = [
+  const allSteps: CertificateEntry["steps"] = [
     { key: "attendance", label: "Attend 75% or more of the classes", done: e.attendancePct >= 75, current: e.attendancePct, total: 100, unit: "%" },
     { key: "lessons", label: "Finish every lesson", done: lessons.length > 0 && lessonsDone >= lessons.length, current: lessonsDone, total: lessons.length, unit: null },
     { key: "homework", label: "Send all your homework", done: assignments.length > 0 && sent >= assignments.length, current: sent, total: assignments.length, unit: null },
     { key: "final", label: "Pass the final test", done: false, current: 0, total: 1, unit: null, hint: "The final test is in the last week." },
   ];
+  // Steps for switched-off features (lib/features.ts) are not asked for. The final test goes with homework.
+  const steps = allSteps.filter((x) => (x.key !== "attendance" || FEATURES.attendance) && (x.key !== "homework" && x.key !== "final" || FEATURES.homework));
   const short = mock.mockShortCourses()[0]!;
   return [
     { course: { id: e.program.id, slug: e.program.slug, title: e.program.title, kind: "program", batchName: e.batch.name }, status: "in_progress", steps, stepsDone: steps.filter((x) => x.done).length, certificate: null },

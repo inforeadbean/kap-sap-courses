@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, type IconName } from '@/components/icon';
 import { Button, Screen, SectionTitle } from '@/components/ui';
 import { brand, font } from '@/lib/brand';
+import { FEATURES } from '@/lib/features';
 import { rupees } from '@/lib/format';
 import { buyCourse, type CourseDetails } from '@/lib/home';
 import { useApi, useWrite } from '@/lib/use-api';
@@ -34,7 +35,7 @@ export default function CourseInfo() {
                   {c.coverUrl ? <Image source={{ uri: c.coverUrl }} contentFit="cover" style={StyleSheet.absoluteFill} accessibilityLabel={c.title} /> : null}
                   <View style={styles.kindTag}>
                     <Text style={styles.kindTagText} numberOfLines={1}>
-                      {c.kind === 'program' ? 'Live program' : 'Self-paced'}
+                      {c.kind === 'program' ? (FEATURES.live ? 'Live program' : 'Program') : 'Self-paced'}
                     </Text>
                   </View>
                 </View>

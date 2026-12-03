@@ -26,7 +26,7 @@ export function AuthLayout({ children, variant = "student" }: { children: ReactN
                 <div className="mt-4">
                   <span className="block text-[10px] font-semibold uppercase tracking-[0.18em] text-bean-300">With {MD.name} · MD Sir</span>
                   <span className="font-display mt-0.5 block text-lg font-semibold leading-tight">Kitchen Auto Pilot</span>
-                  <span className="mt-0.5 block text-xs text-white/70">{ENTRANCE_COURSES.map((c) => c.short).join(" + ")} · Live classes · Mentorship</span>
+                  <span className="mt-0.5 block text-xs text-white/70">{ENTRANCE_COURSES.map((c) => c.short).join(" + ")} · Video courses</span>
                 </div>
               )}
             </div>

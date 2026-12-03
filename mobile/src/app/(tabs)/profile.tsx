@@ -8,27 +8,30 @@ import { SocialButtons } from '@/components/social-buttons';
 import { Button, Pill } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { brand, font } from '@/lib/brand';
+import { FEATURES } from '@/lib/features';
 import { rupees } from '@/lib/format';
 import { confirm, openHelp } from '@/lib/notify';
 import type { Enrollment, PaymentSummary } from '@/lib/types';
 import { useApi } from '@/lib/use-api';
 
 /** Shortcuts to everything about learning, shown as black-to-red tiles. */
-const TILES: { icon: IconName; label: string; href: Parameters<typeof router.push>[0] }[] = [
-  { icon: 'videocam-outline', label: 'My classes', href: '/classes' },
-  { icon: 'play-circle-outline', label: 'Course videos', href: '/learn' },
-  { icon: 'document-text-outline', label: 'Homework', href: '/homework' },
-  { icon: 'calendar-outline', label: 'Attendance', href: '/attendance' },
-  { icon: 'ribbon-outline', label: 'Certificate', href: '/certificates' },
-  { icon: 'chatbubbles-outline', label: 'Ask a question', href: '/doubts' },
+/** Entries with a `show` of false are switched off in lib/features.ts. */
+const ALL_TILES: { icon: IconName; label: string; href: Parameters<typeof router.push>[0]; show: boolean }[] = [
+  { icon: 'videocam-outline', label: 'My classes', href: '/classes', show: FEATURES.live },
+  { icon: 'play-circle-outline', label: 'Course videos', href: '/learn', show: FEATURES.live /* with live off, My learning is a bottom tab */ },
+  { icon: 'document-text-outline', label: 'Homework', href: '/homework', show: FEATURES.homework },
+  { icon: 'calendar-outline', label: 'Attendance', href: '/attendance', show: FEATURES.attendance },
+  { icon: 'ribbon-outline', label: 'Certificate', href: '/certificates', show: true },
+  { icon: 'chatbubbles-outline', label: 'Ask a question', href: '/doubts', show: true },
 ];
+const TILES = ALL_TILES.filter((t) => t.show);
 
 /** My Profile: my card (name, number, batch), the learning shortcuts, then fees, notices, settings and help. */
 export default function Profile() {
   const { session, signOut } = useAuth();
   const me = session?.user;
   const enrollments = useApi<Enrollment[]>('/my/enrollments');
-  const payments = useApi<PaymentSummary>('/my/payments');
+  const payments = useApi<PaymentSummary>(FEATURES.fees ? '/my/payments' : null);
   const e = enrollments.data?.[0];
   const dueNow = (payments.data?.installments ?? []).filter((i) => i.status === 'due' || i.status === 'overdue').reduce((s, i) => s + i.amount, 0);
 
@@ -40,9 +43,9 @@ export default function Profile() {
   };
 
   const menu: { icon: IconName; label: string; detail?: string; onPress: () => void; right?: React.ReactNode }[] = [
-    { icon: 'wallet-outline', label: 'Fees', detail: 'Payments and GST bills', onPress: () => router.push('/fees'), right: dueNow > 0 ? <Pill label={`${rupees(dueNow)} due`} tone="warn" /> : undefined },
+    ...(FEATURES.fees ? [{ icon: 'wallet-outline' as IconName, label: 'Fees', detail: 'Payments and GST bills', onPress: () => router.push('/fees'), right: dueNow > 0 ? <Pill label={`${rupees(dueNow)} due`} tone="warn" /> : undefined }] : []),
     { icon: 'notifications-outline', label: 'Notices', detail: 'News from your coaches', onPress: () => router.push('/notices') },
-    { icon: 'settings-outline', label: 'Settings', detail: 'Reminders and GST details', onPress: () => router.push('/settings') },
+    ...(FEATURES.live || FEATURES.fees ? [{ icon: 'settings-outline' as IconName, label: 'Settings', detail: 'Reminders and GST details', onPress: () => router.push('/settings') }] : []),
     { icon: 'call-outline', label: 'Help', detail: 'Talk to our team', onPress: openHelp },
   ];
 

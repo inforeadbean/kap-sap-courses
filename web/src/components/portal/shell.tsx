@@ -10,25 +10,27 @@ import type { Dict } from "@/lib/i18n/dict";
 import { brand } from "@/content/site";
 import { AppName, Logo } from "@/components/ui/logo";
 import { logout } from "@/lib/actions/auth";
+import { isOn, type FeatureKey } from "@/lib/features";
 import { cn } from "@/lib/utils";
 
-/** Order = how often students need it. Labels come from the dictionary (simple words, EN/HI). */
-export const portalNav = [
+/** Order = how often students need it. Labels come from the dictionary (simple words, EN/HI). Entries with a `feature` show only while it is on in lib/features.ts. */
+const allNav: readonly { href: string; key: keyof Dict["nav"]; icon: typeof Home; feature?: FeatureKey }[] = [
   { href: "/student", key: "home", icon: Home },
   { href: "/student/learn", key: "learn", icon: PlayCircle },
-  { href: "/student/schedule", key: "schedule", icon: CalendarDays },
-  { href: "/student/assignments", key: "assignments", icon: ClipboardList },
+  { href: "/student/schedule", key: "schedule", icon: CalendarDays, feature: "live" },
+  { href: "/student/assignments", key: "assignments", icon: ClipboardList, feature: "homework" },
   { href: "/student/doubts", key: "doubts", icon: MessageCircleQuestion },
-  { href: "/student/attendance", key: "attendance", icon: CalendarCheck },
-  { href: "/student/payments", key: "payments", icon: Wallet },
+  { href: "/student/attendance", key: "attendance", icon: CalendarCheck, feature: "attendance" },
+  { href: "/student/payments", key: "payments", icon: Wallet, feature: "fees" },
   { href: "/student/certificate", key: "certificate", icon: GraduationCap },
   { href: "/student/profile", key: "profile", icon: UserRound },
-] as const satisfies readonly { href: string; key: keyof Dict["nav"]; icon: unknown }[];
+];
+export const portalNav = allNav.filter((n) => isOn(n.feature));
 
-/** Mobile bottom bar shows the four most-used tabs; the rest live under "More". */
-const TAB_HREFS = ["/student", "/student/learn", "/student/schedule", "/student/assignments"];
-const tabNav = portalNav.filter((n) => TAB_HREFS.includes(n.href));
-const moreNav = portalNav.filter((n) => !TAB_HREFS.includes(n.href));
+/** Mobile bottom bar shows four tabs; the rest live under "More". */
+const TAB_HREFS = ["/student", "/student/learn", "/student/schedule", "/student/assignments", "/student/doubts", "/student/certificate"];
+const tabNav = portalNav.filter((n) => TAB_HREFS.includes(n.href)).slice(0, 4);
+const moreNav = portalNav.filter((n) => !tabNav.includes(n));
 
 const isActive = (path: string | null, href: string) =>
   path !== null && (href === "/student" ? path === href : path.startsWith(href));

@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-na
 
 import { Icon } from '@/components/icon';
 import { brand, font } from '@/lib/brand';
+import { FEATURES } from '@/lib/features';
 import { ago, compact } from '@/lib/community';
 import { minutes, rupees } from '@/lib/format';
 import { openVideo, type FeaturedCourse, type YouTubeVideo } from '@/lib/home';
@@ -60,7 +61,7 @@ export function CourseTile({ course: c }: { course: FeaturedCourse }) {
         {c.coverUrl ? <Image source={{ uri: c.coverUrl }} contentFit="cover" style={StyleSheet.absoluteFill} transition={200} /> : null}
         <View style={[styles.kind, c.kind === 'program' && { backgroundColor: brand.accent }]}>
           {c.kind === 'program' ? <View style={styles.liveDot} /> : null}
-          <Text style={styles.kindText}>{c.kind === 'program' ? 'LIVE' : 'SELF-PACED'}</Text>
+          <Text style={styles.kindText}>{c.kind === 'program' ? (FEATURES.live ? 'LIVE' : 'PROGRAM') : 'SELF-PACED'}</Text>
         </View>
       </View>
       <View style={styles.tileBody}>
