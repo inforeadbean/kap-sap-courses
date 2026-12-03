@@ -59,10 +59,44 @@ export async function requireRole(roles: Role[] = ADMIN_ROLES): Promise<User> {
 export const isAdminRole = (role: Role) => ADMIN_ROLES.includes(role);
 
 export async function getEnrollment(): Promise<Enrollment> {
-  await requireUser();
+  const user = await requireUser();
   if (isMock) return mock.mockEnrollment(new Date());
   const list = await apiFetch<Enrollment[]>("/my/enrollments");
-  return list[0]!;
+  return list[0] ?? noBatchEnrollment(user);
+}
+
+/** id of the stand-in enrollment below; pages can check `enrollment.id === NO_BATCH`. */
+export const NO_BATCH = 0;
+
+/**
+ * Stand-in for someone signed in without a batch: a team member previewing the portal, or a student whose
+ * batch was removed or not set yet. Pages render instead of crashing. Team members still see the whole
+ * course (the API lets the team preview it); a student without a batch sees no locked program content.
+ */
+function noBatchEnrollment(user: User): Enrollment {
+  const team = user.role !== "student";
+  const today = new Date().toISOString().slice(0, 10);
+  return {
+    id: NO_BATCH,
+    status: "pending",
+    enrolledAt: new Date().toISOString(),
+    batch: {
+      id: NO_BATCH,
+      programId: NO_BATCH,
+      name: team ? "Team preview" : "No batch yet",
+      startDate: today,
+      endDate: today,
+      seats: 0,
+      seatsTaken: 0,
+      coach: { id: NO_BATCH, name: "Bobby Singh", title: "MD, Red Bean Hospitality" },
+      price: 0,
+      status: "upcoming",
+    },
+    program: { id: NO_BATCH, title: "Kitchen Auto Pilot", slug: "kitchen-auto-pilot", durationWeeks: 16 },
+    progressPct: 0,
+    attendancePct: 0,
+    currentWeek: team ? 16 : 1,
+  };
 }
 
 export async function getSchedule(range?: { from?: string; to?: string }): Promise<ClassSession[]> {
@@ -85,7 +119,9 @@ export async function getSessionById(id: number): Promise<ClassSession | null> {
 export async function getModules(): Promise<ProgramModule[]> {
   await requireUser();
   if (isMock) return mock.mockModules(new Date()).map((m) => ({ ...m, lessons: [...m.lessons, ...(mstore.store.lessonsAdded.get(m.id) ?? [])] }));
-  const e = await getEnrollment();
+  const [user, e] = await Promise.all([requireUser(), getEnrollment()]);
+  // A student without a batch has no program lessons yet (the API would refuse them).
+  if (e.id === NO_BATCH && user.role === "student") return [];
   return apiFetch<ProgramModule[]>(`/programs/${e.program.slug}/modules`);
 }
 
