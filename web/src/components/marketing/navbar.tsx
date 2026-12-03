@@ -8,6 +8,7 @@ import { ArrowUpRight, Menu, X } from "lucide-react";
 import { Logo } from "@/components/ui/logo";
 import { EASE } from "@/components/motion/primitives";
 import { nav } from "@/content/site";
+import { SITE_ONLY } from "@/lib/site-only";
 import { cn } from "@/lib/utils";
 
 /** Pages whose top is on light paper get dark text; the others still open with a dark band. */
@@ -68,12 +69,12 @@ export function Navbar() {
           </ul>
 
           <div className="flex items-center gap-2 sm:gap-5">
-            <Link
+            {!SITE_ONLY && <Link
               href="/login"
               className={cn("hidden text-[15px] font-medium transition-colors sm:block", light ? "text-ink-600 hover:text-ink-950" : "text-white/75 hover:text-white")}
             >
               Student login
-            </Link>
+            </Link>}
             <Link
               href="/apply"
               className="hidden h-11 items-center gap-1.5 rounded-[10px] bg-bean-600 px-5 text-[15px] font-semibold text-white transition-colors hover:bg-bean-700 sm:inline-flex"
@@ -106,7 +107,7 @@ export function Navbar() {
           >
             <div className="flex h-full flex-col justify-between px-5 pb-10 pt-28 sm:px-8">
               <ul className="divide-y divide-white/10 border-y border-white/10">
-                {[...nav, { href: "/login", label: "Student login" }].map((n, i) => (
+                {[...nav, ...(SITE_ONLY ? [] : [{ href: "/login", label: "Student login" }])].map((n, i) => (
                   <motion.li key={n.href} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 + i * 0.04, duration: 0.4, ease: EASE }}>
                     <Link href={n.href} onClick={() => setOpen(false)} className="font-display flex items-center justify-between py-4 text-2xl font-semibold tracking-tight">
                       {n.label}

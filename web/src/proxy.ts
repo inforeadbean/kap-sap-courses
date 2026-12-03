@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { SITE_ONLY } from "./lib/site-only";
 
 const SESSION_COOKIE = "rb_session";
 
@@ -9,6 +10,10 @@ const SESSION_COOKIE = "rb_session";
 export function proxy(req: NextRequest) {
   const hasSession = req.cookies.has(SESSION_COOKIE);
   const { pathname, search } = req.nextUrl;
+
+  // Website-only launch: the portal and admin are closed until the backend is live (lib/site-only.ts).
+  if (SITE_ONLY) return NextResponse.redirect(new URL("/", req.url));
+
   const redirectTo = (login: string) => {
     const url = new URL(login, req.url);
     url.searchParams.set("redirect", pathname + search);
