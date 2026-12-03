@@ -315,7 +315,7 @@ export function MobileTabBar() {
 }
 
 /** `tools` (e.g. the colour picker) shows from tablet width up; phones get it on the profile page. */
-export function Topbar({ user, userWide, extra, tools }: { user: ReactNode; userWide?: ReactNode; extra?: ReactNode; tools?: ReactNode }) {
+export function Topbar({ user, userWide, extra, tools }: { user?: ReactNode; userWide?: ReactNode; extra?: ReactNode; tools?: ReactNode }) {
   const { t } = useT();
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-surface/90 shadow-[0_1px_0_rgb(21_23_28/0.02)] backdrop-blur-xl">
@@ -347,7 +347,7 @@ export function Topbar({ user, userWide, extra, tools }: { user: ReactNode; user
           <HelpButton inline />
           <div className="lg:hidden">{extra}</div>
           {/* phones and tablets: the avatar only (the sidebar user card is hidden there) */}
-          <div className="lg:hidden">{user}</div>
+          {user && <div className="lg:hidden">{user}</div>}
           {userWide && <div className="ml-1 hidden border-l border-line pl-3.5 lg:block">{userWide}</div>}
         </div>
       </div>
