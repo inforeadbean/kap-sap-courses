@@ -41,6 +41,61 @@
   - Admin analytics: `/admin/analytics` (business: revenue, dues, leads by source, batches, payment methods; learning: attendance by week, module completion, lesson drop-off, homework, at-risk students) and `/admin/students/[id]` full profile. Coaches see learning only; money is admin/super_admin only.
   - `/programs/cgr-mastery` has a Udemy-style overview right after the hero: "What you will learn", "Who this program is for", "Requirements", and a sticky "This program includes" card with the apply/investment CTAs (`components/marketing/course-includes.tsx`, copy in `content/site.ts` `program*`). The weekly-hours and "no prior experience" lines are placeholders to confirm with the client.
   - Responsive audit: `MSYS_NO_PATHCONV=1 BASE_URL=http://localhost:3001 node scripts/responsive-check.mjs <outDir> --widths=360,768,1440 --only=/a,/b`. Without MSYS_NO_PATHCONV, Git Bash rewrites the first `--only` path and skips it silently.
+  - **Student portal look = D "Soft Friendly" (Dec 3, user picked it from `design/portal-looks/index.html`, looks A–D). This replaces the palette, dark menu and dark focus cards described in the "Student portal redesign" bullets below.**
+    - Tokens in globals.css under `.portal-easy` (student only; admin keeps its look):
+      - Font: Manrope.
+      - Colours: page `#f5f6f8`, white cards, ink `#15171c`, muted `#616674`, red `#e11d2a` (bean-600) / `#c4121e` (bean-700).
+      - Menu (no `data-nav` chosen): light pink `#fff4f4` with a white active pill and red text.
+      - `--btn-glow` for red pill buttons.
+      - A colour or menu style picked in the Colour menu still wins.
+    - Kit in `components/portal/ui.tsx`:
+      - `card`: white, no hard border, soft two-layer shadow, `rounded-3xl`.
+      - `heroSoft`: the one "look here first" card, an accent-50 to white wash with dark text. Used by the dashboard Continue card, course and course-page heroes, and the profile header.
+      - `btnPrimary` / `btnSecondary`: pill buttons, 48px+.
+      - Inputs and inner panels are `rounded-2xl`, not pills.
+    - Shell:
+      - Red "Need help?" card with Call / WhatsApp at the bottom of the sidebar (`SidebarHelp`).
+      - Top bar breadcrumb "Kitchen Auto Pilot / Page".
+      - "Go to" tiles have coloured icon chips (red, sky, amber, emerald). The week chip is green.
+  - **Student portal redesign (Dec 3, user asked for a clearer, professional dashboard):**
+    - Palette: portal and admin (`.rb-themed`) use the website's warm neutrals: paper `#f6f3ee`, white cards, espresso ink, deeper default red `#c8161d`. A colour the student picks in the Colour menu still replaces the red.
+    - Default dark menu: espresso `#14110f` with a flat solid red pill. No gradient, glow, grain or blur blob.
+    - `PageHeader` (components/portal/ui.tsx) is now a plain page top (optional `eyebrow` line, title, one help line, actions on the right). The dark band is gone for students; admin keeps its own. `card` radius is 20px.
+    - Dashboard (second pass, "too much blank space"): cards size by their own width with Tailwind container queries (`@container`, `@xl:` `@3xl:` `@4xl:`; rem is 17px+ in the portal, so @4xl ≈ 952px).
+      - Header: greeting with the date line and the week chip inline next to the batch.
+      - Continue card: photo · lesson (part, "Lesson 7 of 24", watched bar) · "Up next" (next 3 lessons). Up next sits below on narrower cards.
+      - Progress card: big %, done/left, "Next goal" (first unfinished part). It becomes a wide strip when full width.
+      - Top row is side by side only from `2xl`. "Go to" tiles get their own row up to 1535px, then sit above Notices. Notices | journey sit side by side only from `xl`.
+      - The 16-week journey shows each part's lessons done (`parts` from `app/student/page.tsx`).
+      - New `home` strings: `upNext`, `lessonOf`, `watchedOf`, `opensLater`, `partLessons`, `nextGoal`, `finishPart`.
+      - Premium pass: the Continue card is the one dark focal card (espresso, white text, red button, dark "Up next" with lock icons). Everything else stays light.
+      - `card` (portal ui.tsx) has a very soft two-layer shadow. `Section` titles no longer have the red tick (all portal pages).
+      - Shortcut tiles: neutral icon that turns red on hover, arrow in a circle.
+    - Every tab rebuilt on the same system (Dec 3, third pass):
+      - Shell: content is centred at max 1440px (top bar too); the Colour picker lives only on My profile (Reading comfort); the top bar shows the page title, language, Help and the user.
+      - Courses: big photo cards in 2 columns (type badge, Enrolled check, coach, videos · parts · learners, next-batch seats, price or Enrolled, one button). Tabs show counts. New strings `courses.parts`, `courses.viewDetails`.
+      - Course details and the course page (`learn?course=`): dark hero with the course photo on its right half; content on the left, sticky card on the right (no duplicate photo).
+      - My learning: one wide row per course (photo · title + "Up next" · % with bar and Continue). Container queries switch to 3 columns at `@4xl`.
+      - My profile: dark header card (initials, name, batch, phone and email chips, Certificate + Ask a question buttons), then Reading comfort and My details on the left, the certificate steps, reminders and Log out on the right.
+      - Certificates: each earned certificate is a wide card, with the preview on the left and the code, issued date (`certificates.issuedOn`) and Print/Copy on the right.
+      - Ask a question and the lesson page keep their layout and take the new card and section styles.
+  - **Marketing art direction (Dec 3, user: "look like a 20+ year designer made it, not AI"):**
+    - Editorial and print-like. No glow blobs, grid backgrounds, glass chips, pulsing dots, gradient or italic-serif accent words, or rings around photos.
+    - Palette scoped to the public site with `.mk` on `app/(marketing)/layout.tsx` (globals.css): paper `#f5f1ea` (cream-50), espresso ink `#14110f` (ink-950), brand red `#c8161d` (bean-600), turmeric (gold) only for tiny details. Ocean keeps its blue.
+    - Font: Schibsted Grotesk (`--font-schibsted`) for headings and text on the public site only.
+    - Buttons on the public site are 10px-radius rectangles (solid red, or an ink outline), not glowing pills.
+    - The navbar is a full-width bar: dark text on pages listed in `LIGHT_TOP` (navbar.tsx), white text on pages that still open with a dark band.
+    - Whole public site follows it (Dec 3, second pass):
+      - One container everywhere (`max-w-7xl px-5 sm:px-8`), sections `py-16 sm:py-20 lg:py-24`, one radius (`rounded-2xl`).
+      - No glow blobs, grain or dot grid.
+      - `SectionHead` = hairline + label, title on 7 of 12 columns, help line on the other 5.
+      - Buttons come from `components/marketing/mk-button.tsx` (`MkButton`: primary / outline / outlineLight / light).
+      - How to join and FAQ are ruled lists. The coach photo has a plain caption. The footer has no giant wordmark.
+  - **Home redesign (Dec 3):**
+    - Section order: split hero (MD Sir photo, proof counters, sector strip) → CGR pillars as "problem → fix" (`pillars[].problem`) → sectors (swipe on phones) → curriculum (16-week overview bar + module cards, swipe on phones) → bento benefits → Coach with the awards marquee → How to join (`joinSteps`) → Who it is for / not for (`programNotFor`) → FAQ cards → apply card on dark → `StickyApplyBar` (phones; hides at #apply).
+    - Background rhythm alternates dark and light. Red is kept for actions and accents; the pink-to-gold `text-gradient-bean` is no longer used on marketing.
+    - `Reveal`, `Stagger` and `SplitWords` reveal through `useRevealed` (a position check on every scroll), not `whileInView`, so fast scrolls and page-capture tools no longer leave sections blank.
+    - `portal-preview.tsx`, `PortalShowcase`, `Stories` and `CommunityPhoto` were removed.
   - Landing page uses real photos from redbeanhospitality.com in `public/photos/` (sectors, community group, awards). MD Sir photos now exist (`public/photos/md-bobby-singh.webp`, `md-bobby-singh-full.webp`, `md-training.webp`, taken from the bobbysingh.in bundle); the marketing Coach section still has a placeholder.
   - **Admin CRUD everywhere**: leads, students, batches, payments (delete = super_admin only), classes (edit / cancel), assignments, doubts (edit answer / delete) and courses (edit at `/admin/courses/[slug]/edit`, publish / unpublish, delete). Server actions in `lib/actions/admin-crud.ts` (zod + `requireRole`), shared modal / fields / confirm-delete / row buttons in `components/admin/crud.tsx`. Mock edits are overlays in `mock-store.ts` (`applyOverlay`, `courseOverrides`, `deletedCourses`…). Built-in courses edit details + photo only; the CGR program can't be deleted or unpublished.
   - **Course photos**: `Course.cover` is a `/photos/...` path, picked from `COVER_LIBRARY` in `lib/course-covers.ts` (`isSafeCover` rejects anything else). Shown on admin course cards, the builder, and the student Learn page.

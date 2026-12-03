@@ -1,22 +1,25 @@
 import { Hero } from "@/components/marketing/hero";
-import { Curriculum, Pillars, Stats } from "@/components/marketing/sections-program";
+import { Curriculum, Pillars } from "@/components/marketing/sections-program";
 import { Benefits, Coach } from "@/components/marketing/sections-academy";
-import { ApplySection, Faq } from "@/components/marketing/sections-close";
-import { AwardsStrip, SectorsGallery } from "@/components/marketing/photo-sections";
+import { ApplySection, Faq, HowItWorks, StickyApplyBar, WhoFor } from "@/components/marketing/sections-close";
+import { SectorsGallery } from "@/components/marketing/photo-sections";
 
+/* Page rhythm: dark hero, light framework and sectors, dark curriculum, light benefits,
+   dark coach, light joining steps / fit / FAQ, then the dark apply card. */
 export default function HomePage() {
   return (
     <>
       <Hero />
-      <Stats />
       <Pillars />
       <SectorsGallery />
       <Curriculum />
       <Benefits />
       <Coach />
-      <AwardsStrip />
+      <HowItWorks />
+      <WhoFor />
       <Faq />
       <ApplySection />
+      <StickyApplyBar />
     </>
   );
 }

@@ -1,0 +1,449 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Kitchen Auto Pilot · Student portal looks</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Urbanist:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<style>
+/* ───────── Picker bar (not part of the design) ───────── */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: system-ui, sans-serif; background: #d9d9de; color: #111; }
+.picker { position: sticky; top: 0; z-index: 100; background: #111114; color: #fff; padding: 12px 20px; display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; }
+.picker h1 { font-size: 15px; font-weight: 600; margin-right: auto; }
+.picker h1 small { display: block; font-weight: 400; opacity: .6; font-size: 12px; }
+.group { display: flex; gap: 4px; background: #222228; padding: 4px; border-radius: 10px; flex-wrap: wrap; }
+.group button { border: 0; background: transparent; color: #cfcfd6; font: 600 13px system-ui; padding: 8px 12px; border-radius: 7px; cursor: pointer; }
+.group button.on { background: #fff; color: #111; }
+.label { font-size: 11px; text-transform: uppercase; letter-spacing: .12em; opacity: .55; margin-right: 6px; }
+.note { max-width: 1440px; margin: 18px auto 0; padding: 0 20px; font-size: 14px; color: #333; }
+.note b { color: #000; }
+.stage { padding: 18px 20px 60px; display: flex; justify-content: center; }
+
+/* ───────── Shared app frame ───────── */
+.app { --r: 16px; --rb: 10px; width: 100%; max-width: 1440px; min-height: 900px; display: grid; grid-template-columns: 264px 1fr; background: var(--bg); color: var(--fg); font-family: var(--font); border-radius: 14px; overflow: hidden; box-shadow: 0 30px 80px -30px rgba(0,0,0,.45); font-size: 16px; }
+.app * { font-family: inherit; }
+.side { background: var(--side-bg); color: var(--side-fg); border-right: 1px solid var(--side-border); padding: 22px 16px; display: flex; flex-direction: column; gap: 6px; }
+.brand { display: flex; align-items: center; gap: 10px; padding: 4px 8px 22px; }
+.brand img { width: 42px; height: 42px; object-fit: contain; }
+.brand b { display: block; font-size: 15px; font-weight: 700; line-height: 1.1; }
+.brand small { font-size: 12px; color: var(--side-muted); }
+.navlabel { font-size: 11px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--side-muted); padding: 8px 12px; }
+.nav { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 14px; border-radius: var(--rb); color: var(--side-muted); font-weight: 500; cursor: pointer; position: relative; font-size: 15.5px; }
+.nav svg { width: 20px; height: 20px; }
+.nav:hover { color: var(--side-fg); background: var(--side-hover); }
+.nav.on { color: var(--nav-on-fg); background: var(--nav-on-bg); font-weight: 600; box-shadow: var(--nav-on-shadow, none); }
+.side .spacer { flex: 1; }
+.helpcard { border-radius: var(--r); padding: 16px; background: var(--help-bg); color: var(--help-fg); }
+.helpcard b { display: block; font-size: 15px; }
+.helpcard p { font-size: 13px; opacity: .75; margin: 4px 0 12px; }
+.helpcard a { display: inline-flex; align-items: center; justify-content: center; width: 100%; min-height: 40px; border-radius: var(--rb); background: var(--help-btn-bg); color: var(--help-btn-fg); font-weight: 600; font-size: 14px; text-decoration: none; }
+.me { display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: var(--r); background: var(--me-bg); margin-top: 10px; }
+.avatar { width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; background: var(--accent); color: #fff; font-weight: 700; font-size: 13px; flex-shrink: 0; }
+.me b { font-size: 14px; display: block; }
+.me small { font-size: 12px; color: var(--side-muted); }
+
+.main { min-width: 0; display: flex; flex-direction: column; }
+.top { height: 68px; display: flex; align-items: center; gap: 12px; padding: 0 36px; border-bottom: 1px solid var(--line); background: var(--top-bg); }
+.crumb { font-size: 14px; color: var(--muted); }
+.crumb b { color: var(--fg); font-weight: 600; }
+.top .grow { flex: 1; }
+.search { display: flex; align-items: center; gap: 8px; height: 42px; min-width: 280px; padding: 0 14px; border: 1px solid var(--line); border-radius: var(--rb); background: var(--surface); color: var(--muted); font-size: 14px; }
+.search svg { width: 17px; height: 17px; }
+.seg { display: flex; padding: 3px; border-radius: var(--rb); background: var(--surface-2); }
+.seg span { padding: 7px 12px; border-radius: calc(var(--rb) - 3px); font-size: 13.5px; font-weight: 600; color: var(--muted); }
+.seg span.on { background: var(--surface); color: var(--fg); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+.iconbtn { height: 42px; display: inline-flex; align-items: center; gap: 7px; padding: 0 14px; border: 1px solid var(--line); border-radius: var(--rb); background: var(--surface); font-size: 14px; font-weight: 600; color: var(--fg); }
+.iconbtn svg { width: 18px; height: 18px; color: var(--accent); }
+.content { padding: 34px 36px 48px; display: flex; flex-direction: column; gap: 28px; }
+
+/* Typography */
+.eyebrow { font-size: 13.5px; color: var(--muted); font-weight: 500; }
+h2.title { font-size: 34px; line-height: 1.1; letter-spacing: -0.025em; font-weight: 700; margin-top: 4px; }
+.sub { color: var(--muted); margin-top: 8px; font-size: 15.5px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: 13px; font-weight: 600; background: var(--chip-bg); color: var(--chip-fg); border: 1px solid var(--chip-border, transparent); }
+.dot { width: 7px; height: 7px; border-radius: 50%; background: #16a34a; }
+h3 { font-size: 18px; font-weight: 650; letter-spacing: -0.01em; }
+.muted { color: var(--muted); }
+
+/* Cards */
+.card { background: var(--surface); border: 1px solid var(--card-border); border-radius: var(--r); box-shadow: var(--card-shadow); }
+.pad { padding: 24px; }
+.grid { display: grid; gap: 20px; }
+.g-hero { grid-template-columns: minmax(0, 2.4fr) minmax(0, 1fr); }
+.g-2 { grid-template-columns: 1fr 1fr; }
+.g-4 { grid-template-columns: repeat(4, 1fr); }
+.g-bottom { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); align-items: start; }
+
+/* Buttons */
+.btn { white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 50px; padding: 0 22px; border-radius: var(--rb); font-weight: 650; font-size: 16px; border: 0; cursor: pointer; text-decoration: none; }
+.btn svg { width: 18px; height: 18px; }
+.btn-primary { background: var(--accent); color: #fff; box-shadow: var(--btn-shadow, none); }
+.btn-ghost { background: transparent; color: var(--fg); border: 1px solid var(--line-strong); }
+.link { color: var(--accent-text); font-weight: 650; font-size: 15px; display: inline-flex; align-items: center; gap: 6px; }
+
+/* Continue (hero) card */
+.hero { display: grid; grid-template-columns: 200px minmax(0, 1fr) 220px; overflow: hidden; border-radius: var(--r); background: var(--hero-bg); color: var(--hero-fg); border: 1px solid var(--hero-border); box-shadow: var(--hero-shadow); position: relative; }
+.hero .ph { position: relative; min-height: 270px; background: #333 center/cover; }
+.hero .ph .play { position: absolute; inset: 0; display: grid; place-items: center; }
+.hero .ph .play span { width: 58px; height: 58px; border-radius: 50%; background: #fff; display: grid; place-items: center; color: var(--accent); box-shadow: 0 10px 25px -8px rgba(0,0,0,.5); }
+.hero .body { padding: 26px 28px; display: flex; flex-direction: column; }
+.hero .kick { font-size: 12.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--hero-kick); }
+.hero h4 { font-size: 27px; line-height: 1.15; letter-spacing: -0.02em; font-weight: 700; margin-top: 10px; }
+.hero .meta { color: var(--hero-muted); margin-top: 6px; font-size: 15px; }
+.bar { height: 7px; border-radius: 99px; background: var(--bar-bg); overflow: hidden; }
+.bar i { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
+.hero .bar { background: var(--hero-bar); margin-top: 20px; max-width: 360px; }
+.hero .watched { font-size: 13.5px; color: var(--hero-muted); margin-top: 8px; }
+.hero .btn { margin-top: auto; align-self: flex-start; }
+.hero .next { border-left: 1px solid var(--hero-line); padding: 22px; background: var(--hero-next-bg); }
+.hero .next h5 { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--hero-muted); font-weight: 700; }
+.hero .next li { list-style: none; display: flex; gap: 10px; padding: 10px 0; font-size: 14.5px; font-weight: 500; }
+.hero .next li small { display: block; color: var(--hero-muted); font-weight: 400; font-size: 13px; }
+.lockc { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--hero-lock); flex-shrink: 0; color: var(--hero-muted); }
+.lockc svg { width: 14px; height: 14px; }
+
+/* Progress card */
+.big { font-size: 56px; line-height: 1; font-weight: 750; letter-spacing: -0.035em; }
+.stats { display: flex; gap: 22px; }
+.stats div small { display: block; font-size: 13px; color: var(--muted); }
+.stats div b { font-size: 19px; }
+.goal { display: flex; gap: 12px; align-items: center; padding: 14px; border-radius: calc(var(--r) - 4px); background: var(--surface-2); margin-top: 18px; }
+.goal .ic { width: 38px; height: 38px; border-radius: 11px; background: var(--accent); color: #fff; display: grid; place-items: center; flex-shrink: 0; }
+.goal small { display: block; color: var(--muted); font-size: 13px; }
+
+/* Tiles */
+.tile { display: flex; align-items: center; gap: 14px; padding: 18px; }
+.tile .ti { width: 48px; height: 48px; border-radius: 13px; display: grid; place-items: center; background: var(--tile-ic-bg); color: var(--tile-ic-fg); flex-shrink: 0; }
+.tile .ti svg { width: 23px; height: 23px; }
+.tile b { display: block; font-size: 16.5px; white-space: nowrap; }
+.tile small { color: var(--muted); font-size: 13.5px; }
+.tile .arr { margin-left: auto; width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line); display: grid; place-items: center; color: var(--muted); flex-shrink: 0; }
+.tile .arr svg { width: 15px; height: 15px; }
+
+/* Lists */
+.notice { padding: 16px 0; border-top: 1px solid var(--line); display: flex; justify-content: space-between; gap: 18px; }
+.notice:first-of-type { border-top: 0; }
+.notice b { display: block; font-size: 15.5px; }
+.notice p { color: var(--muted); font-size: 15px; margin-top: 3px; }
+.notice time { color: var(--muted); font-size: 13px; white-space: nowrap; }
+.tag { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 2px 8px; border-radius: 6px; background: var(--tag-bg); color: var(--accent-text); margin-bottom: 6px; }
+.step { display: flex; gap: 14px; position: relative; padding-bottom: 18px; }
+.step:last-child { padding-bottom: 0; }
+.step::before { content: ""; position: absolute; left: 16px; top: 36px; bottom: 2px; width: 2px; background: var(--line); }
+.step:last-child::before { display: none; }
+.step .n { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 700; border: 2px solid var(--line-strong); color: var(--muted); background: var(--surface); flex-shrink: 0; position: relative; }
+.step.done .n { background: #16a34a; border-color: #16a34a; color: #fff; }
+.step.now .n { background: var(--accent); border-color: var(--accent); color: #fff; box-shadow: 0 0 0 4px var(--accent-soft); }
+.step small { color: var(--muted); font-size: 13px; }
+.step b { display: block; font-size: 15.5px; }
+.step .mini { height: 5px; border-radius: 9px; background: var(--bar-bg); margin-top: 7px; overflow: hidden; }
+.step .mini i { display: block; height: 100%; background: var(--accent); }
+.step.done .mini i { background: #16a34a; }
+.here { display: inline-block; margin-top: 6px; font-size: 11.5px; font-weight: 700; color: #fff; background: var(--accent); padding: 2px 9px; border-radius: 99px; }
+
+/* Courses */
+.ccard { overflow: hidden; display: flex; flex-direction: column; }
+.ccard .img { aspect-ratio: 16/9; background: center/cover; position: relative; }
+.badge { position: absolute; top: 14px; left: 14px; background: #fff; color: #111; font-size: 11.5px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; padding: 4px 9px; border-radius: 7px; }
+.badge.ok { left: auto; right: 14px; background: #16a34a; color: #fff; letter-spacing: 0; text-transform: none; }
+.ccard .b { padding: 24px; display: flex; flex-direction: column; gap: 14px; flex: 1; }
+.ccard h4 { font-size: 23px; letter-spacing: -0.02em; font-weight: 700; }
+.coach { display: flex; gap: 10px; align-items: center; font-size: 13.5px; }
+.coach i { width: 34px; height: 34px; border-radius: 50%; background: var(--fg); color: var(--bg); display: grid; place-items: center; font-style: normal; font-weight: 700; font-size: 12px; }
+.metas { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13.5px; color: var(--muted); padding-top: 14px; border-top: 1px solid var(--line); }
+.ccard .foot { margin-top: auto; display: flex; justify-content: space-between; align-items: center; }
+.ok-t { color: #15803d; font-weight: 650; }
+.row { display: grid; grid-template-columns: 240px 1fr 240px; overflow: hidden; }
+.row .img { background: center/cover; min-height: 190px; position: relative; }
+.row .mid { padding: 24px; }
+.row .right { padding: 24px; border-left: 1px solid var(--line); display: flex; flex-direction: column; justify-content: center; gap: 12px; }
+.upnext { display: flex; gap: 12px; align-items: center; padding: 12px; border-radius: calc(var(--r) - 4px); background: var(--surface-2); margin-top: 16px; }
+.upnext .pl { width: 36px; height: 36px; border-radius: 50%; background: var(--accent); color: #fff; display: grid; place-items: center; flex-shrink: 0; }
+
+/* Profile */
+.phead { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 28px; border-radius: var(--r); background: var(--hero-bg); color: var(--hero-fg); border: 1px solid var(--hero-border); box-shadow: var(--hero-shadow); }
+.phead .av { width: 84px; height: 84px; border-radius: 22px; background: var(--accent); color: #fff; display: grid; place-items: center; font-size: 30px; font-weight: 800; }
+.phead small { color: var(--hero-muted); }
+.pchips span { display: inline-block; margin: 8px 6px 0 0; font-size: 13px; padding: 4px 10px; border-radius: 8px; background: var(--hero-lock); }
+.sizes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 10px; }
+.sizes div { border: 1.5px solid var(--line); border-radius: calc(var(--r) - 4px); padding: 14px; text-align: center; font-weight: 700; }
+.sizes div.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-text); }
+.kv { display: flex; justify-content: space-between; padding: 13px 0; border-top: 1px solid var(--line); font-size: 15.5px; }
+.kv:first-child { border-top: 0; }
+.kv span { color: var(--muted); }
+.kv b { font-weight: 600; }
+
+/* Phone view */
+.app.phone { max-width: 390px; grid-template-columns: 1fr; min-height: 844px; border-radius: 30px; }
+.app.phone .side, .app.phone .search, .app.phone .seg, .app.phone .crumb { display: none; }
+.app.phone .top { padding: 0 18px; }
+.app.phone .content { padding: 22px 18px 110px; gap: 22px; }
+.app.phone .g-hero, .app.phone .g-2, .app.phone .g-4, .app.phone .g-bottom { grid-template-columns: 1fr; }
+.app.phone h2.title { font-size: 28px; }
+.app.phone .hero, .app.phone .row { grid-template-columns: 1fr; }
+.app.phone .hero .ph { min-height: 190px; }
+.app.phone .hero .next, .app.phone .row .right { border-left: 0; border-top: 1px solid var(--hero-line); }
+.app.phone .row .right { border-top-color: var(--line); }
+.app.phone .hero .btn { width: 100%; margin-top: 22px; }
+.app.phone .phead { flex-direction: column; align-items: flex-start; }
+.app.phone .notice { flex-direction: column; gap: 4px; }
+.tabs { display: none; }
+.app.phone .tabs { display: grid; grid-template-columns: repeat(4, 1fr); position: sticky; bottom: 0; background: var(--tabs-bg); border-top: 1px solid var(--side-border); padding: 8px 8px 14px; gap: 4px; }
+.app.phone .tabs div { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11.5px; font-weight: 600; color: var(--side-muted); padding: 7px 0; border-radius: 12px; }
+.app.phone .tabs div.on { color: var(--nav-on-fg); background: var(--nav-on-bg); }
+.app.phone .tabs svg { width: 21px; height: 21px; }
+.app.phone { position: relative; }
+
+/* ═════════ LOOK A · Clean White SaaS ═════════ */
+.app[data-look="a"] {
+  --font: "Geist", system-ui, sans-serif;
+  --bg: #f7f7f8; --surface: #ffffff; --surface-2: #f3f3f5; --fg: #0b0b0d; --muted: #6b6b75;
+  --line: #e7e7eb; --line-strong: #d4d4da; --card-border: #e7e7eb; --card-shadow: 0 1px 2px rgba(16,16,20,.04);
+  --accent: #d7141f; --accent-text: #c0111b; --accent-soft: #fde8e9; --tag-bg: #fdecec;
+  --side-bg: #ffffff; --side-fg: #0b0b0d; --side-muted: #5f5f69; --side-border: #e7e7eb; --side-hover: #f4f4f6;
+  --nav-on-bg: #f1f1f4; --nav-on-fg: #0b0b0d; --help-bg: #f7f7f8; --help-fg: #0b0b0d; --help-btn-bg: #0b0b0d; --help-btn-fg: #fff; --me-bg: #f7f7f8;
+  --top-bg: #ffffff; --chip-bg: #fff; --chip-fg: #0b0b0d; --chip-border: #e7e7eb;
+  --hero-bg: #ffffff; --hero-fg: #0b0b0d; --hero-muted: #6b6b75; --hero-kick: #c0111b; --hero-border: #e7e7eb; --hero-shadow: 0 1px 2px rgba(16,16,20,.04);
+  --hero-line: #e7e7eb; --hero-next-bg: #fafafb; --hero-bar: #ececf0; --hero-lock: #f1f1f4; --bar-bg: #ececf0;
+  --tile-ic-bg: #f3f3f5; --tile-ic-fg: #0b0b0d; --tabs-bg: #fff;
+  --r: 12px; --rb: 9px;
+}
+.app[data-look="a"] .nav.on::before { content: ""; position: absolute; left: -16px; top: 10px; bottom: 10px; width: 3px; border-radius: 0 3px 3px 0; background: var(--accent); }
+.app[data-look="a"] .nav.on svg { color: var(--accent); }
+.app[data-look="a"] h2.title { font-weight: 650; letter-spacing: -0.03em; }
+
+/* ═════════ LOOK B · Dark Premium ═════════ */
+.app[data-look="b"] {
+  --font: "Plus Jakarta Sans", system-ui, sans-serif;
+  --bg: #0b0b0d; --surface: #141417; --surface-2: #1c1c21; --fg: #f4f4f5; --muted: #9b9ba6;
+  --line: #26262c; --line-strong: #34343b; --card-border: #222228; --card-shadow: none;
+  --accent: #ef2b36; --accent-text: #ff6b73; --accent-soft: rgba(239,43,54,.18); --tag-bg: rgba(239,43,54,.15);
+  --side-bg: #0b0b0d; --side-fg: #f4f4f5; --side-muted: #8d8d97; --side-border: #1d1d22; --side-hover: #17171b;
+  --nav-on-bg: rgba(239,43,54,.14); --nav-on-fg: #ff6b73; --help-bg: #17171b; --help-fg: #f4f4f5; --help-btn-bg: #ef2b36; --help-btn-fg: #fff; --me-bg: #141417;
+  --top-bg: #0b0b0d; --chip-bg: #1c1c21; --chip-fg: #f4f4f5;
+  --hero-bg: #141417; --hero-fg: #fff; --hero-muted: rgba(255,255,255,.65); --hero-kick: #ff6b73; --hero-border: #26262c; --hero-shadow: 0 30px 60px -30px rgba(239,43,54,.35);
+  --hero-line: rgba(255,255,255,.08); --hero-next-bg: rgba(255,255,255,.03); --hero-bar: rgba(255,255,255,.14); --hero-lock: rgba(255,255,255,.08); --bar-bg: #26262c;
+  --tile-ic-bg: rgba(239,43,54,.12); --tile-ic-fg: #ff6b73; --tabs-bg: #0b0b0d;
+  --btn-shadow: 0 10px 30px -10px rgba(239,43,54,.7);
+  --r: 18px; --rb: 12px;
+}
+.app[data-look="b"] .hero { grid-template-columns: minmax(0, 1fr) 230px; background: linear-gradient(90deg, rgba(11,11,13,.96) 30%, rgba(11,11,13,.6)), var(--hero-img) center/cover; }
+.app[data-look="b"] .hero .ph { display: none; }
+.app[data-look="b"] .hero .body { padding: 34px; min-height: 290px; }
+.app[data-look="b"] .card { background: linear-gradient(180deg, #17171b, #131316); }
+.app[data-look="b"] .phead { background: linear-gradient(120deg, #2a0b0e, #141417 60%); }
+.app[data-look="b"] .coach i { background: #fff; color: #000; }
+.app.phone[data-look="b"] .hero { grid-template-columns: 1fr; }
+
+/* ═════════ LOOK C · Warm Brand (refined current) ═════════ */
+.app[data-look="c"] {
+  --font: "Urbanist", system-ui, sans-serif;
+  --bg: #f6f3ee; --surface: #ffffff; --surface-2: #f1ede7; --fg: #14110f; --muted: #5f5650;
+  --line: #e8e2d9; --line-strong: #d6cfc5; --card-border: #ebe5dc; --card-shadow: 0 1px 2px rgba(20,17,15,.04), 0 12px 32px -18px rgba(20,17,15,.14);
+  --accent: #c8161d; --accent-text: #a51218; --accent-soft: #fbdcda; --tag-bg: #fdf0ef;
+  --side-bg: #14110f; --side-fg: #fff; --side-muted: rgba(255,255,255,.6); --side-border: #14110f; --side-hover: rgba(255,255,255,.06);
+  --nav-on-bg: #c8161d; --nav-on-fg: #fff; --help-bg: rgba(255,255,255,.06); --help-fg: #fff; --help-btn-bg: #fff; --help-btn-fg: #14110f; --me-bg: rgba(255,255,255,.05);
+  --top-bg: #f6f3ee; --chip-bg: #fff; --chip-fg: #14110f; --chip-border: #e8e2d9;
+  --hero-bg: #14110f; --hero-fg: #fff; --hero-muted: rgba(255,255,255,.62); --hero-kick: #ef8a84; --hero-border: #14110f; --hero-shadow: 0 24px 60px -28px rgba(20,17,15,.55);
+  --hero-line: rgba(255,255,255,.1); --hero-next-bg: rgba(255,255,255,.04); --hero-bar: rgba(255,255,255,.15); --hero-lock: rgba(255,255,255,.08); --bar-bg: #efeae3;
+  --tile-ic-bg: #f1ede7; --tile-ic-fg: #14110f; --tabs-bg: #14110f;
+  --r: 20px; --rb: 12px;
+}
+.app[data-look="c"] { font-weight: 500; }
+
+/* ═════════ LOOK D · Soft Friendly ═════════ */
+.app[data-look="d"] {
+  --font: "Manrope", system-ui, sans-serif;
+  --bg: #f5f6f8; --surface: #ffffff; --surface-2: #f3f4f7; --fg: #15171c; --muted: #616674;
+  --line: #e9ebf0; --line-strong: #d8dbe3; --card-border: transparent; --card-shadow: 0 2px 4px rgba(21,23,28,.03), 0 14px 34px -16px rgba(21,23,28,.12);
+  --accent: #e11d2a; --accent-text: #c4121e; --accent-soft: #ffe4e6; --tag-bg: #ffe4e6;
+  --side-bg: #fff4f4; --side-fg: #15171c; --side-muted: #6a5f62; --side-border: #ffe2e2; --side-hover: #ffe9e9;
+  --nav-on-bg: #ffffff; --nav-on-fg: #c4121e; --nav-on-shadow: 0 6px 18px -8px rgba(225,29,42,.35); --help-bg: #e11d2a; --help-fg: #fff; --help-btn-bg: #fff; --help-btn-fg: #c4121e; --me-bg: #ffffff;
+  --top-bg: #f5f6f8; --chip-bg: #e9f8ef; --chip-fg: #166534;
+  --hero-bg: linear-gradient(120deg, #fff1f1, #ffffff 55%); --hero-fg: #15171c; --hero-muted: #616674; --hero-kick: #c4121e; --hero-border: #ffe1e1; --hero-shadow: 0 14px 34px -16px rgba(225,29,42,.18);
+  --hero-line: #ffe1e1; --hero-next-bg: rgba(255,255,255,.7); --hero-bar: #ffd9db; --hero-lock: #ffecec; --bar-bg: #eceef3;
+  --tile-ic-bg: #ffe4e6; --tile-ic-fg: #c4121e; --tabs-bg: #fff;
+  --btn-shadow: 0 10px 24px -10px rgba(225,29,42,.6);
+  --r: 24px; --rb: 999px;
+}
+.app[data-look="d"] .tile:nth-child(2) .ti { background: #e0f2fe; color: #0369a1; }
+.app[data-look="d"] .tile:nth-child(3) .ti { background: #fef3c7; color: #a16207; }
+.app[data-look="d"] .tile:nth-child(4) .ti { background: #dcfce7; color: #15803d; }
+.app[data-look="d"] .search, .app[data-look="d"] .iconbtn { border-radius: 999px; }
+.app[data-look="d"] .goal, .app[data-look="d"] .upnext { border-radius: 18px; }
+.app[data-look="d"] .avatar { border-radius: 50%; }
+.app[data-look="d"] .nav { border-radius: 14px; }
+</style>
+</head>
+<body>
+<div class="picker">
+  <h1>Kitchen Auto Pilot · Student portal looks<small>Pick a look, then a page. Same content, different design.</small></h1>
+  <div><span class="label">Look</span><div class="group" id="looks"></div></div>
+  <div><span class="label">Page</span><div class="group" id="pages"></div></div>
+  <div><span class="label">View</span><div class="group" id="views"></div></div>
+</div>
+<p class="note" id="note"></p>
+<div class="stage"><div class="app" id="app" data-look="a"></div></div>
+
+<script>
+const PHOTO = "../../web/public/photos/";
+const LOGO = "../../web/public/brand/redbean-logo.png";
+const LOGO_W = "../../web/public/brand/redbean-logo-white.png";
+const LOOKS = {
+  a: { name: "A · Clean White", note: "<b>A · Clean White SaaS</b> — Linear / Stripe style. White sidebar with a thin red marker on the active page, crisp grey page, Geist font, thin lines, small corners. Red only for actions. The most professional and calm." },
+  b: { name: "B · Dark Premium", note: "<b>B · Dark Premium</b> — the whole portal is dark like a streaming app. The continue card uses the course photo as its background, red glow on buttons. Bold and premium, heavier for long reading." },
+  c: { name: "C · Warm Brand", note: "<b>C · Warm Brand</b> — today's direction, refined: espresso sidebar with a solid red pill, warm off-white page, Urbanist (same font as the mobile app), one dark focus card." },
+  d: { name: "D · Soft Friendly", note: "<b>D · Soft Friendly</b> — rounded and airy: light red-tinted sidebar, white pill on the active page, colourful icon chips, pill buttons, soft shadows, Manrope font. Very friendly for older students." },
+};
+const PAGES = { home: "Home", courses: "Courses", learn: "My learning", profile: "My profile" };
+let state = { look: "a", page: "home", view: "desktop" };
+
+const I = {
+  home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>',
+  book: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2zM22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/></svg>',
+  play: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m10 8 6 4-6 4z"/></svg>',
+  user: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>',
+  q: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></svg>',
+  award: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="6"/><path d="M15.5 13 17 22l-5-3-5 3 1.5-9"/></svg>',
+  arrow: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
+  lock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>',
+  check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>',
+  tri: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>',
+  target: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>',
+  search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>',
+  help: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3"/></svg>',
+};
+
+function shell(body) {
+  const dark = state.look === "c" || state.look === "b";
+  const nav = Object.entries({ home: ["Home", I.home], courses: ["Courses", I.book], learn: ["My learning", I.play], profile: ["My profile", I.user] });
+  return `
+  <aside class="side">
+    <div class="brand"><img src="${dark ? LOGO_W : LOGO}" alt=""><div><b>Kitchen Auto Pilot</b><small>with Bobby Singh</small></div></div>
+    <div class="navlabel">My learning</div>
+    ${nav.map(([k, [l, ic]]) => `<div class="nav ${state.page === k ? "on" : ""}" onclick="go('${k}')">${ic}${l}</div>`).join("")}
+    <div class="spacer"></div>
+    <div class="helpcard"><b>Need help?</b><p>Call or WhatsApp our team. We reply within an hour.</p><a>Get help</a></div>
+    <div class="me"><span class="avatar">RS</span><div><b>Rohit Sharma</b><small>student@example.com</small></div></div>
+  </aside>
+  <div class="main">
+    <header class="top">
+      <span class="crumb">Kitchen Auto Pilot / <b>${PAGES[state.page]}</b></span>
+      <span class="grow"></span>
+      <span class="search">${I.search} Search lessons</span>
+      <span class="seg"><span class="on">English</span><span>हिंदी</span></span>
+      <span class="iconbtn">${I.help} Help</span>
+      <span class="avatar">RS</span>
+    </header>
+    <div class="content">${body}</div>
+    <nav class="tabs">${nav.map(([k, [l, ic]]) => `<div class="${state.page === k ? "on" : ""}" onclick="go('${k}')">${ic}${l}</div>`).join("")}</nav>
+  </div>`;
+}
+
+const head = (eyebrow, title, sub) => `<div><div class="eyebrow">${eyebrow}</div><h2 class="title">${title}</h2><div class="sub">${sub}</div></div>`;
+
+function home() {
+  const steps = [
+    ["done", "Month 1 · Weeks 1–4", "Kitchen Setup", 100, "4 of 4 lessons"],
+    ["now", "Month 2 · Weeks 5–8", "SOPs & Food Safety", 50, "2 of 4 lessons"],
+    ["", "Month 3 · Weeks 9–12", "Costing & Control", 0, "0 of 4 lessons"],
+    ["", "Month 4 · Weeks 13–16", "Team on Auto Pilot", 0, "0 of 4 lessons"],
+    ["", "Final · Capstone", "Certification & Practice", 0, "0 of 4 lessons"],
+  ];
+  return `
+  ${head("Thursday, 3 December", "Good afternoon, Rohit", `Kitchen Auto Pilot · Batch 07 <span class="chip"><span class="dot"></span>Week 7 of 16</span>`)}
+  <div class="grid g-hero">
+    <section class="hero" style="--hero-img:url('${PHOTO}course-kap.webp')">
+      <div class="ph" style="background-image:url('${PHOTO}course-kap.webp')"><div class="play"><span>${I.tri}</span></div></div>
+      <div class="body">
+        <span class="kick">Carry on where you stopped</span>
+        <h4>Hygiene audits made simple</h4>
+        <div class="meta">SOPs & Food Safety · Lesson 7 of 24</div>
+        <div class="bar"><i style="width:42%"></i></div>
+        <div class="watched">1:28 of 3:30 watched</div>
+        <a class="btn btn-primary" style="margin-top:24px">${I.tri} Resume lesson</a>
+      </div>
+      <div class="next"><h5>Up next</h5><ul>
+        ${["FSSAI licences and renewals", "Recipe cost cards", "Inventory and vendors"].map((t) => `<li><span class="lockc">${I.lock}</span><span>${t}<small>Opens later</small></span></li>`).join("")}
+      </ul></div>
+    </section>
+    <section class="card pad">
+      <div class="muted" style="font-weight:600">Course progress</div>
+      <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:6px"><div class="big">29%</div><div class="stats"><div><small>Done</small><b>7/24</b></div><div><small>Left</small><b>17</b></div></div></div>
+      <div class="bar" style="margin-top:16px;height:10px"><i style="width:29%"></i></div>
+      <div class="goal"><span class="ic">${I.target.replace('stroke="currentColor"','stroke="#fff"')}</span><div><small>Next goal</small><b>Finish SOPs & Food Safety: 2 lessons left</b></div></div>
+      <div style="margin-top:18px"><span class="link">Continue the course ${I.arrow.replace('<svg','<svg width="16" height="16"')}</span></div>
+    </section>
+  </div>
+  <div><h3 style="margin-bottom:14px">Go to</h3><div class="grid g-4">
+    ${[[I.play, "My learning", "Lessons and class videos"], [I.book, "Courses", "Every course you can join"], [I.q, "Ask a question", "Our team answers in 24 h"], [I.award, "Certificate", "See what is left"]].map(([ic, t, s]) => `<div class="card tile"><span class="ti">${ic}</span><span><b>${t}</b><small>${s}</small></span><span class="arr">${I.arrow}</span></div>`).join("")}
+  </div></div>
+  <div class="grid g-bottom">
+    <section class="card pad"><h3 style="margin-bottom:8px">Announcements</h3>
+      <div class="notice"><div><span class="tag">Important</span><b>Hygiene audit checklist uploaded</b><p>Download the 62-point kitchen checklist before Thursday's audit practice.</p></div><time>Thu, 3 Dec</time></div>
+      <div class="notice"><div><b>Offline meet-up · Delhi</b><p>Batch 07 meet-up on the 14th. Register from the Events tab.</p></div><time>Wed, 2 Dec</time></div>
+      <div class="notice"><div><b>Recording added</b><p>"FSSAI licences and renewals" is now available in Learn.</p></div><time>Tue, 1 Dec</time></div>
+    </section>
+    <section class="card pad"><div style="display:flex;justify-content:space-between;margin-bottom:16px"><h3>Your 16-week journey</h3><span class="muted" style="font-size:14px">Week 7 of 16</span></div>
+      ${steps.map(([s, a, b, p, c], i) => `<div class="step ${s}"><span class="n">${s === "done" ? I.check.replace('<svg','<svg width="15" height="15"') : i + 1}</span><div style="flex:1"><div style="display:flex;justify-content:space-between"><small>${a}</small><small>${c}</small></div><b>${b}</b><div class="mini"><i style="width:${p}%"></i></div>${s === "now" ? '<span class="here">You are here</span>' : ""}</div></div>`).join("")}
+    </section>
+  </div>`;
+}
+
+function courses() {
+  const c = [
+    ["course-kap.webp", "Program", "Kitchen Auto Pilot", "Your 16-week program: step-by-step video lessons from Bobby Singh.", "24 videos · 1h 52m", "6 parts"],
+    ["course-sap.webp", "Self-paced", "Sales Auto Pilot", "Find, pitch and close food contracts with a sales system that keeps running.", "11 videos · 35m", "3 parts"],
+  ];
+  return `
+  <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap">${head("2 courses", "Courses", "Open yours, or look at a new one.")}<span class="seg"><span class="on">Explore · 2</span><span>My courses · 2</span></span></div>
+  <div class="grid g-2">
+    ${c.map(([img, k, t, d, v, p]) => `<article class="card ccard"><div class="img" style="background-image:url('${PHOTO}${img}')"><span class="badge">${k}</span><span class="badge ok">✓ Enrolled</span></div><div class="b"><h4>${t}</h4><p class="muted">${d}</p><div class="coach"><i>BS</i><span><b>Bobby Singh</b><br><span class="muted">MD, Red Bean Hospitality</span></span></div><div class="metas"><span>▶ ${v}</span><span>☰ ${p}</span><span>👥 128 learning</span></div><div class="foot"><span class="ok-t">✓ Enrolled</span><a class="btn btn-primary">Open the course ${I.arrow}</a></div></div></article>`).join("")}
+  </div>`;
+}
+
+function learn() {
+  const r = [
+    ["course-kap.webp", "Main course", "Kitchen Auto Pilot", "Bobby Singh · 24 lessons · 1h 52m", "Hygiene audits made simple", 29, "7/24"],
+    ["course-sap.webp", "Short course", "Sales Auto Pilot", "Bobby Singh · 11 lessons · 35m", "Who buys contract food services", 9, "1/11"],
+  ];
+  return `
+  ${head("Your place is saved on its own", "My learning", "Pick a course and carry on.")}
+  ${r.map(([img, k, t, m, n, p, f]) => `<article class="card row"><div class="img" style="background-image:url('${PHOTO}${img}')"><span class="badge">${k}</span></div><div class="mid"><h4 style="font-size:23px;font-weight:700;letter-spacing:-.02em">${t}</h4><div class="muted" style="margin-top:4px">${m}</div><div class="upnext"><span class="pl">${I.tri.replace('<svg','<svg width="16" height="16"')}</span><div><small class="muted">Up next</small><div style="font-weight:650">${n}</div></div></div></div><div class="right"><div style="display:flex;justify-content:space-between;align-items:flex-end"><div><div class="big" style="font-size:40px">${p}%</div><small class="muted">complete</small></div><span class="muted">${f}</span></div><div class="bar" style="height:9px"><i style="width:${p}%"></i></div><a class="btn btn-primary">${I.tri} Continue</a></div></article>`).join("")}`;
+}
+
+function profile() {
+  return `
+  ${head("Your details and settings", "My profile", "Everything about your account in one place.")}
+  <section class="phead"><div style="display:flex;gap:18px;align-items:center"><span class="av">RS</span><div><div style="font-size:26px;font-weight:750;letter-spacing:-.02em">Rohit Sharma</div><small>Batch 07 · Oct 2026 · Student since 11 Oct 2026</small><div class="pchips"><span>📞 +91 11111 11111</span><span>student@example.com</span></div></div></div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn btn-primary">${I.award} Certificate</a><a class="btn btn-ghost" style="color:inherit;border-color:var(--hero-line)">${I.q} Ask a question</a></div></section>
+  <div class="grid g-2" style="align-items:start">
+    <section class="card pad"><h3>Reading comfort</h3><div class="muted" style="margin-top:14px;font-weight:600">Text size</div><div class="sizes"><div class="on">Aa<br><small>Normal</small></div><div style="font-size:19px">Aa<br><small>Large</small></div><div style="font-size:22px">Aa<br><small>Extra large</small></div></div>
+      <div class="kv" style="margin-top:16px;border-top:1px solid var(--line)"><span>Language</span><span class="seg"><span class="on">English</span><span>हिंदी</span></span></div></section>
+    <section class="card pad"><h3 style="margin-bottom:8px">My details</h3>
+      <div class="kv"><span>Name</span><b>Rohit Sharma</b></div><div class="kv"><span>WhatsApp</span><b>+91 11111 11111</b></div><div class="kv"><span>Email</span><b>student@example.com</b></div><div class="kv"><span>Batch</span><b>Batch 07 · Oct 2026</b></div></section>
+  </div>`;
+}
+
+const RENDER = { home, courses, learn, profile };
+function render() {
+  const app = document.getElementById("app");
+  app.dataset.look = state.look;
+  app.classList.toggle("phone", state.view === "phone");
+  app.innerHTML = shell(RENDER[state.page]());
+  document.getElementById("note").innerHTML = LOOKS[state.look].note;
+  for (const [id, key, map] of [["looks", "look", Object.fromEntries(Object.entries(LOOKS).map(([k, v]) => [k, v.name]))], ["pages", "page", PAGES], ["views", "view", { desktop: "Desktop", phone: "Phone" }]]) {
+    document.getElementById(id).innerHTML = Object.entries(map).map(([k, l]) => `<button class="${state[key] === k ? "on" : ""}" onclick="set('${key}','${k}')">${l}</button>`).join("");
+  }
+}
+function set(k, v) { state[k] = v; history.replaceState(null, "", `#${state.look}-${state.page}-${state.view}`); render(); }
+function go(p) { set("page", p); }
+const [l, p, v] = location.hash.slice(1).split("-");
+if (LOOKS[l]) state.look = l; if (PAGES[p]) state.page = p; if (v === "phone") state.view = "phone";
+render();
+</script>
+</body>
+</html>

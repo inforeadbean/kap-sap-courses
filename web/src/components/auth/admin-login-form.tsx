@@ -60,10 +60,10 @@ export function AdminLoginForm() {
             <h1 className="font-display mt-5 text-4xl font-bold tracking-tight text-ink-900">Admin console</h1>
             <p className="mt-2 text-ink-400">Sign in with your team account</p>
 
-            <label htmlFor="admin-email" className="mt-10 block text-sm font-medium text-ink-700">Email</label>
+            <label htmlFor="admin-email" className="mt-10 block text-sm font-medium text-ink-700">Email or username</label>
             <div className="group relative mt-2">
               <Mail className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-ink-300 group-focus-within:text-ink-900" />
-              <input id="admin-email" type="email" autoComplete="username" autoFocus value={email} onChange={(e) => { setEmail(e.target.value); setError(null); }} placeholder="you@redbean.in" className={cn(field, "pr-4", error ? "border-bean-500" : "border-ink-100")} />
+              <input id="admin-email" type="text" autoCapitalize="none" spellCheck={false} autoComplete="username" autoFocus value={email} onChange={(e) => { setEmail(e.target.value); setError(null); }} placeholder="you@redbean.in" className={cn(field, "pr-4", error ? "border-bean-500" : "border-ink-100")} />
             </div>
 
             <label htmlFor="admin-password" className="mt-4 block text-sm font-medium text-ink-700">Password</label>

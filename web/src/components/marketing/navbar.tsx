@@ -1,16 +1,20 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { AnimatePresence, motion, useMotionValueEvent, useScroll } from "motion/react";
 import { useState } from "react";
 import { ArrowUpRight, Menu, X } from "lucide-react";
 import { Logo } from "@/components/ui/logo";
-import { ButtonLink } from "@/components/ui/button";
-import { Magnetic, EASE } from "@/components/motion/primitives";
+import { EASE } from "@/components/motion/primitives";
 import { nav } from "@/content/site";
 import { cn } from "@/lib/utils";
 
+/** Pages whose top is on light paper get dark text; the others still open with a dark band. */
+const LIGHT_TOP = new Set(["/"]);
+
 export function Navbar() {
+  const pathname = usePathname();
   const { scrollY } = useScroll();
   const [hidden, setHidden] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -18,64 +22,74 @@ export function Navbar() {
 
   useMotionValueEvent(scrollY, "change", (y) => {
     const prev = scrollY.getPrevious() ?? 0;
-    setHidden(y > prev && y > 240 && !open);
-    setScrolled(y > 24);
+    setHidden(y > prev && y > 320 && !open);
+    setScrolled(y > 12);
   });
+
+  // Once scrolled, the bar is always paper with dark text, whatever the page top is.
+  const light = (LIGHT_TOP.has(pathname) || scrolled) && !open;
 
   return (
     <>
       <motion.header
-        initial={{ y: -100, opacity: 0 }}
-        animate={{ y: hidden ? -110 : 0, opacity: 1 }}
-        transition={{ duration: 0.6, ease: EASE }}
-        className="fixed inset-x-0 top-0 z-50 flex justify-center px-4 pt-4"
+        initial={false}
+        animate={{ y: hidden ? -96 : 0 }}
+        transition={{ duration: 0.45, ease: EASE }}
+        className={cn(
+          "fixed inset-x-0 top-0 z-50 transition-[background-color,border-color,color] duration-300",
+          open
+            ? "border-b border-white/10 bg-ink-950 text-white"
+            : scrolled
+              ? "border-b border-line bg-cream-50/90 text-ink-950 backdrop-blur-md"
+              : light
+                ? "border-b border-transparent text-ink-950"
+                : "border-b border-transparent text-white",
+        )}
       >
-        <nav
-          className={cn(
-            "flex w-full max-w-6xl items-center justify-between rounded-full border px-3 py-2 pl-5 transition-all duration-500",
-            scrolled || open
-              ? "border-white/10 bg-ink-950/70 shadow-[0_20px_60px_-20px_rgb(0_0_0/0.6)] backdrop-blur-xl"
-              : "border-transparent bg-transparent",
-          )}
-        >
-          <Link href="/" aria-label="Redbean Academy home" onClick={() => setOpen(false)}>
-            <Logo dark priority />
+        <nav className="mx-auto flex h-[72px] max-w-7xl items-center justify-between gap-6 px-5 sm:px-8">
+          <Link href="/" aria-label="Redbean Academy home" onClick={() => setOpen(false)} className="shrink-0">
+            <Logo dark={!light} priority />
           </Link>
 
-          <ul className="hidden items-center gap-1 lg:flex">
+          <ul className="hidden items-center gap-8 lg:flex">
             {nav.map((n) => (
               <li key={n.href}>
                 <Link
                   href={n.href}
-                  className="group relative rounded-full px-4 py-2 text-sm text-white/70 transition-colors hover:text-white"
+                  className={cn(
+                    "relative py-2 text-[15px] font-medium transition-colors after:absolute after:inset-x-0 after:-bottom-0.5 after:h-px after:origin-left after:scale-x-0 after:bg-current after:transition-transform after:duration-300 hover:after:scale-x-100",
+                    light ? "text-ink-600 hover:text-ink-950" : "text-white/75 hover:text-white",
+                  )}
                 >
-                  <span className="absolute inset-0 scale-75 rounded-full bg-white/8 opacity-0 transition-all duration-300 group-hover:scale-100 group-hover:opacity-100" />
-                  <span className="relative">{n.label}</span>
+                  {n.label}
                 </Link>
               </li>
             ))}
           </ul>
 
-          <div className="flex items-center gap-2">
-            <Link href="/login" className="hidden px-3 text-sm text-white/70 transition-colors hover:text-white sm:block">
+          <div className="flex items-center gap-2 sm:gap-5">
+            <Link
+              href="/login"
+              className={cn("hidden text-[15px] font-medium transition-colors sm:block", light ? "text-ink-600 hover:text-ink-950" : "text-white/75 hover:text-white")}
+            >
               Student login
             </Link>
-            <Magnetic className="hidden sm:block">
-              <ButtonLink href="/apply" size="sm" className="pl-4 pr-3">
-                Apply now <ArrowUpRight className="transition-transform group-hover/btn:translate-x-0.5 group-hover/btn:-translate-y-0.5" />
-              </ButtonLink>
-            </Magnetic>
+            <Link
+              href="/apply"
+              className="hidden h-11 items-center gap-1.5 rounded-[10px] bg-bean-600 px-5 text-[15px] font-semibold text-white transition-colors hover:bg-bean-700 sm:inline-flex"
+            >
+              Apply now <ArrowUpRight className="size-4" />
+            </Link>
             <button
               onClick={() => setOpen((o) => !o)}
-              className="grid size-10 place-items-center rounded-full bg-white/10 text-white lg:hidden"
+              className={cn(
+                "grid size-11 place-items-center rounded-[10px] border lg:hidden",
+                light ? "border-line-strong text-ink-950" : "border-white/20 text-white",
+              )}
               aria-label={open ? "Close menu" : "Open menu"}
               aria-expanded={open}
             >
-              <AnimatePresence mode="wait" initial={false}>
-                <motion.span key={open ? "x" : "m"} initial={{ rotate: -90, opacity: 0 }} animate={{ rotate: 0, opacity: 1 }} exit={{ rotate: 90, opacity: 0 }} transition={{ duration: 0.2 }}>
-                  {open ? <X className="size-5" /> : <Menu className="size-5" />}
-                </motion.span>
-              </AnimatePresence>
+              {open ? <X className="size-5" /> : <Menu className="size-5" />}
             </button>
           </div>
         </nav>
@@ -84,25 +98,30 @@ export function Navbar() {
       <AnimatePresence>
         {open && (
           <motion.div
-            className="fixed inset-0 z-40 bg-ink-950/95 backdrop-blur-2xl lg:hidden"
-            initial={{ clipPath: "circle(0% at calc(100% - 44px) 44px)" }}
-            animate={{ clipPath: "circle(150% at calc(100% - 44px) 44px)" }}
-            exit={{ clipPath: "circle(0% at calc(100% - 44px) 44px)" }}
-            transition={{ duration: 0.7, ease: EASE }}
+            className="fixed inset-0 z-40 bg-ink-950 text-white lg:hidden"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.25 }}
           >
-            <div className="flex h-full flex-col justify-between px-6 pb-10 pt-32">
-              <ul className="space-y-2">
+            <div className="flex h-full flex-col justify-between px-5 pb-10 pt-28 sm:px-8">
+              <ul className="divide-y divide-white/10 border-y border-white/10">
                 {[...nav, { href: "/login", label: "Student login" }].map((n, i) => (
-                  <motion.li key={n.href} initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 + i * 0.06, duration: 0.6, ease: EASE }}>
-                    <Link href={n.href} onClick={() => setOpen(false)} className="font-display block text-4xl font-semibold tracking-tight text-white">
+                  <motion.li key={n.href} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 + i * 0.04, duration: 0.4, ease: EASE }}>
+                    <Link href={n.href} onClick={() => setOpen(false)} className="font-display flex items-center justify-between py-4 text-2xl font-semibold tracking-tight">
                       {n.label}
+                      <ArrowUpRight className="size-5 text-white/40" />
                     </Link>
                   </motion.li>
                 ))}
               </ul>
-              <ButtonLink href="/apply" size="lg" onClick={() => setOpen(false)} className="w-full">
-                Apply for CGR Workshop <ArrowUpRight />
-              </ButtonLink>
+              <Link
+                href="/apply"
+                onClick={() => setOpen(false)}
+                className="flex h-14 items-center justify-center gap-2 rounded-[10px] bg-bean-600 text-base font-semibold text-white"
+              >
+                Apply for CGR Workshop <ArrowUpRight className="size-4" />
+              </Link>
             </div>
           </motion.div>
         )}

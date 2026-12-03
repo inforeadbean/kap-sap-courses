@@ -48,7 +48,27 @@ async function Dashboard() {
   return (
     <DashboardView
       todos={todos.slice(0, 4)}
-      resume={resume ? { title: resume.title, href: `/student/learn/${resume.id}`, watchedSec: resume.watchedSec, courseTitle: enrollment.program.title } : null}
+      resume={
+        resume
+          ? {
+              title: resume.title,
+              href: `/student/learn/${resume.id}`,
+              watchedSec: resume.watchedSec,
+              durationSec: resume.durationSec,
+              courseTitle: enrollment.program.title,
+              moduleTitle: modules.find((m) => m.id === resume.moduleId)?.title ?? "",
+              lessonNo: lessons.indexOf(resume) + 1,
+              lessonTotal: lessons.length,
+              cover: enrollment.program.slug === "sales-auto-pilot" ? "/photos/course-sap.webp" : "/photos/course-kap.webp",
+              upNext: lessons
+                .slice(lessons.indexOf(resume) + 1)
+                .filter((l) => !l.completed)
+                .slice(0, 3)
+                .map((l) => ({ id: l.id, title: l.title, durationSec: l.durationSec, locked: l.locked, href: `/student/learn/${l.id}` })),
+            }
+          : null
+      }
+      parts={modules.map((m) => ({ title: m.title, done: m.lessons.filter((l) => l.completed).length, total: m.lessons.length }))}
       userName={user.name}
       enrollment={enrollment}
       sessions={sessions}

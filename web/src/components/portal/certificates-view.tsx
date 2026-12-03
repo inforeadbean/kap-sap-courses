@@ -4,7 +4,6 @@ import Image from "next/image";
 import { Award, Check, Copy, Download, GraduationCap, Printer } from "lucide-react";
 import { toast } from "sonner";
 import { useT } from "@/components/i18n";
-import { Button } from "@/components/ui/button";
 import { dictionaries } from "@/lib/i18n/dict";
 import type { CertificateEntry, CertificateStep } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -17,7 +16,7 @@ export function CertificatesView({ entries, studentName }: { entries: Certificat
   const pending = entries.filter((e) => e.status !== "earned");
 
   return (
-    <div className="space-y-7">
+    <div className="space-y-8">
       <PageHeader icon={GraduationCap} title={T.title} sub={T.sub} />
 
       {entries.length === 0 && <EmptyState icon={Award} title={T.empty} />}
@@ -25,7 +24,7 @@ export function CertificatesView({ entries, studentName }: { entries: Certificat
       {earned.length > 0 && (
         <section className="space-y-4">
           <h2 className="font-display text-xl font-semibold text-fg">{T.earned}</h2>
-          <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
+          <div className="grid grid-cols-1 gap-6">
             {earned.map((e) => (
               <EarnedCard key={e.course.slug} entry={e} fallbackName={studentName} />
             ))}
@@ -77,28 +76,42 @@ function EarnedCard({ entry, fallbackName }: { entry: CertificateEntry; fallback
     }
   };
 
+  const issued = new Date(c.issuedAt).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kolkata" });
   return (
-    <article className={cn(card, "space-y-4 p-4 sm:p-5")}>
-      <CertificateSheet id={id} name={c.studentName || fallbackName} course={c.courseTitle} batch={entry.course.batchName} issuedAt={c.issuedAt} code={c.code} />
-      <div className="flex flex-wrap items-center gap-3">
-        <StatusPill tone="good" icon={Check}>{T.earnedPill}</StatusPill>
-        <span className="text-sm text-fg-muted">
-          {T.code}: <span className="font-mono font-semibold text-fg">{c.code}</span>
-        </span>
-      </div>
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-        {c.url ? (
-          <Button size="lg" className="w-full shadow-none hover:shadow-none" onClick={() => window.open(c.url!, "_blank", "noopener")}>
-            <Download /> {T.download}
-          </Button>
-        ) : (
-          <Button size="lg" className="w-full shadow-none hover:shadow-none" onClick={print}>
-            <Printer /> {T.print}
-          </Button>
-        )}
-        <Button size="lg" variant="outline" className="w-full" onClick={() => (c.url ? copy(c.url, T.copied) : copy(c.code, T.codeCopied))}>
-          <Copy /> {c.url ? T.copy : T.copyCode}
-        </Button>
+    <article className={cn(card, "@container overflow-hidden")}>
+      <div className="grid grid-cols-1 @3xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+        <div className="bg-surface-2 p-5 sm:p-8">
+          <CertificateSheet id={id} name={c.studentName || fallbackName} course={c.courseTitle} batch={entry.course.batchName} issuedAt={c.issuedAt} code={c.code} />
+        </div>
+        <div className="flex flex-col p-6 sm:p-8">
+          <StatusPill tone="good" icon={Check} className="w-fit">{T.earnedPill}</StatusPill>
+          <h3 className="font-display mt-4 text-2xl font-bold leading-tight tracking-[-0.02em] text-fg">{c.courseTitle}</h3>
+          <p className="mt-1 text-base text-fg-muted">{T.kicker}</p>
+          <dl className="mt-6 divide-y divide-line border-y border-line">
+            <div className="flex items-center justify-between gap-4 py-3">
+              <dt className="text-base text-fg-muted">{T.code}</dt>
+              <dd className="font-mono text-base font-semibold text-fg">{c.code}</dd>
+            </div>
+            <div className="flex items-center justify-between gap-4 py-3">
+              <dt className="text-base text-fg-muted">{T.issuedOn}</dt>
+              <dd className="text-base font-semibold text-fg">{issued}</dd>
+            </div>
+          </dl>
+          <div className="mt-6 grid grid-cols-1 gap-3 @lg:grid-cols-2 @3xl:mt-auto @3xl:grid-cols-1 @3xl:pt-6">
+            {c.url ? (
+              <button onClick={() => window.open(c.url!, "_blank", "noopener")} className="inline-flex min-h-14 items-center justify-center gap-2 rounded-full bg-bean-600 shadow-[var(--btn-glow)] px-6 text-base font-semibold text-white transition-colors hover:bg-bean-700">
+                <Download className="size-5" /> {T.download}
+              </button>
+            ) : (
+              <button onClick={print} className="inline-flex min-h-14 items-center justify-center gap-2 rounded-full bg-bean-600 shadow-[var(--btn-glow)] px-6 text-base font-semibold text-white transition-colors hover:bg-bean-700">
+                <Printer className="size-5" /> {T.print}
+              </button>
+            )}
+            <button onClick={() => (c.url ? copy(c.url, T.copied) : copy(c.code, T.codeCopied))} className="inline-flex min-h-14 items-center justify-center gap-2 rounded-full border border-line-strong px-6 text-base font-semibold text-fg transition-colors hover:bg-surface-2">
+              <Copy className="size-5" /> {c.url ? T.copy : T.copyCode}
+            </button>
+          </div>
+        </div>
       </div>
     </article>
   );
@@ -192,7 +205,7 @@ function StepRow({ step: s }: { step: CertificateStep }) {
   const count = s.key === "final" ? null : s.unit === "%" ? T.now(s.current) : s.total > 0 ? T.of(s.current, s.total) : null;
   const hint = !s.done && s.key === "final" ? T.finalHint : null;
   return (
-    <li className={cn("flex items-start gap-3 rounded-2xl p-3", s.done ? "bg-emerald-50" : "bg-surface-2/60")}>
+    <li className={cn("flex items-start gap-3 rounded-xl p-3.5", s.done ? "bg-emerald-50" : "bg-surface-2")}>
       <span className={cn("mt-0.5 grid size-7 shrink-0 place-items-center rounded-full", s.done ? "bg-emerald-600 text-white" : "border-2 border-line-strong")}>
         {s.done && <Check className="size-4" strokeWidth={3} />}
       </span>

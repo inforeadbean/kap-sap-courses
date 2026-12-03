@@ -13,7 +13,7 @@ import {
   type MotionValue,
 } from "motion/react";
 import { ReactLenis } from "lenis/react";
-import { Children, useEffect, useRef, type ReactNode } from "react";
+import { Children, useEffect, useRef, useState, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { useReducedMotionSafe } from "./motion-provider";
 
@@ -30,16 +30,48 @@ export function SmoothScroll({ children }: { children: ReactNode }) {
   );
 }
 
+/**
+ * True once the element has reached the lower part of the screen, or was scrolled past.
+ * IntersectionObserver alone misses elements skipped by a fast scroll or a jump link,
+ * which left whole sections blank; this checks the position on every scroll frame instead.
+ */
+export function useRevealed<T extends Element>(ref: React.RefObject<T | null>, offset = 0.9) {
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    if (shown) return;
+    let raf = 0;
+    const check = () => {
+      raf = 0;
+      const el = ref.current;
+      if (el && el.getBoundingClientRect().top < window.innerHeight * offset) setShown(true);
+    };
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(check);
+    };
+    check();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+      if (raf) cancelAnimationFrame(raf);
+    };
+  }, [ref, offset, shown]);
+  return shown;
+}
+
 /* ───────────── Reveal on view ───────────── */
 type RevealProps = HTMLMotionProps<"div"> & { delay?: number; y?: number; blur?: boolean };
 
 export function Reveal({ delay = 0, y = 28, blur = true, className, children, ...rest }: RevealProps) {
   const reduce = useReducedMotionSafe();
+  const ref = useRef<HTMLDivElement>(null);
+  const shown = useRevealed(ref);
   return (
     <motion.div
+      ref={ref}
       initial={reduce ? false : { opacity: 0, y, filter: blur ? "blur(8px)" : "none" }}
-      whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-      viewport={{ once: true, margin: "0px 0px -12% 0px" }}
+      animate={shown ? { opacity: 1, y: 0, filter: "blur(0px)" } : undefined}
       transition={{ duration: 0.9, delay, ease: EASE }}
       className={className}
       {...rest}
@@ -62,12 +94,14 @@ export function Stagger({
   delay?: number;
 }) {
   const reduce = useReducedMotionSafe();
+  const ref = useRef<HTMLDivElement>(null);
+  const shown = useRevealed(ref);
   return (
     <motion.div
+      ref={ref}
       className={className}
       initial={reduce ? false : "hidden"}
-      whileInView="show"
-      viewport={{ once: true, margin: "0px 0px -10% 0px" }}
+      animate={shown ? "show" : undefined}
       variants={{ show: { transition: { staggerChildren: gap, delayChildren: delay } } }}
     >
       {Children.map(children, (child) => (
@@ -104,12 +138,13 @@ export function SplitWords({
 }) {
   const reduce = useReducedMotionSafe();
   const words = text.split(" ");
-  const trigger = animateOnView
-    ? { whileInView: "show" as const, viewport: { once: true, margin: "0px 0px -10% 0px" } }
-    : { animate: "show" as const };
+  const ref = useRef<HTMLElement>(null);
+  const shown = useRevealed(ref);
+  const trigger = { animate: !animateOnView || shown ? ("show" as const) : undefined };
   const MotionTag = motion[Tag];
   return (
     <MotionTag
+      ref={ref as never}
       className={className}
       initial={reduce ? false : "hidden"}
       {...trigger}
