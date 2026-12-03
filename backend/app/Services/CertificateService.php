@@ -14,7 +14,7 @@ use App\Models\User;
 
 /**
  * Who has earned which certificate. The rules match the web portal's checklist:
- *  cohort program: attendance 75% or more, every lesson done, every homework sent, final test passed;
+ *  cohort program: every lesson done, plus (only while switched on in config/features.php) attendance 75% or more, every homework sent and the final test passed;
  *  self-paced course: every lesson done.
  * A certificate is issued the first time all steps are met, and never taken back automatically.
  */
@@ -75,19 +75,26 @@ class CertificateService
 
     private function programSteps(User $user, Enrollment $e): array
     {
-        $held = ClassSession::where('batch_id', $e->batch_id)->where('is_cancelled', false)->where('ends_at', '<', now())->pluck('id');
-        $joined = $held->isEmpty() ? 0 : Attendance::where('user_id', $user->id)->whereIn('class_session_id', $held)->count();
-        $pct = $held->isEmpty() ? 0 : (int) round($joined / $held->count() * 100);
+        $steps = [];
 
-        $assignments = Assignment::where('batch_id', $e->batch_id)->pluck('id');
-        $sent = AssignmentSubmission::where('user_id', $user->id)->whereIn('assignment_id', $assignments)->count();
+        // Steps for a switched-off feature (config/features.php) are not asked for. The final test goes with homework.
+        if (config('features.attendance')) {
+            $held = ClassSession::where('batch_id', $e->batch_id)->where('is_cancelled', false)->where('ends_at', '<', now())->pluck('id');
+            $joined = $held->isEmpty() ? 0 : Attendance::where('user_id', $user->id)->whereIn('class_session_id', $held)->count();
+            $pct = $held->isEmpty() ? 0 : (int) round($joined / $held->count() * 100);
+            $steps[] = ['key' => 'attendance', 'label' => 'Attend 75% or more of the classes', 'done' => $held->isNotEmpty() && $pct >= self::MIN_ATTENDANCE, 'current' => $pct, 'total' => 100, 'unit' => '%'];
+        }
 
-        return [
-            ['key' => 'attendance', 'label' => 'Attend 75% or more of the classes', 'done' => $held->isNotEmpty() && $pct >= self::MIN_ATTENDANCE, 'current' => $pct, 'total' => 100, 'unit' => '%'],
-            $this->lessonsStep($user, $e->batch->program),
-            ['key' => 'homework', 'label' => 'Send all your homework', 'done' => $assignments->isNotEmpty() && $sent >= $assignments->count(), 'current' => $sent, 'total' => $assignments->count(), 'unit' => null],
-            ['key' => 'final', 'label' => 'Pass the final test', 'done' => (bool) $e->final_passed_at, 'current' => $e->final_passed_at ? 1 : 0, 'total' => 1, 'unit' => null, 'hint' => $e->final_passed_at ? null : 'The final test is in the last week.'],
-        ];
+        $steps[] = $this->lessonsStep($user, $e->batch->program);
+
+        if (config('features.homework')) {
+            $assignments = Assignment::where('batch_id', $e->batch_id)->pluck('id');
+            $sent = AssignmentSubmission::where('user_id', $user->id)->whereIn('assignment_id', $assignments)->count();
+            $steps[] = ['key' => 'homework', 'label' => 'Send all your homework', 'done' => $assignments->isNotEmpty() && $sent >= $assignments->count(), 'current' => $sent, 'total' => $assignments->count(), 'unit' => null];
+            $steps[] = ['key' => 'final', 'label' => 'Pass the final test', 'done' => (bool) $e->final_passed_at, 'current' => $e->final_passed_at ? 1 : 0, 'total' => 1, 'unit' => null, 'hint' => $e->final_passed_at ? null : 'The final test is in the last week.'];
+        }
+
+        return $steps;
     }
 
     private function lessonsStep(User $user, Program $program): array

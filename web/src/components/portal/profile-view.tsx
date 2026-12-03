@@ -9,6 +9,7 @@ import { logout } from "@/lib/actions/auth";
 import { saveReminderPrefs } from "@/lib/actions/student";
 import type { TextSize } from "@/lib/i18n/dict";
 import type { ReminderPrefs, User } from "@/lib/types";
+import { FEATURES } from "@/lib/features";
 import { cn, initials } from "@/lib/utils";
 import { PageHeader, Section, ToggleRow } from "./ui";
 import { StudentAccentPicker } from "@/components/theme/student-accent-picker";
@@ -35,11 +36,16 @@ export function ProfileView({ user, batchName, since, textSize, prefs: initialPr
     });
   };
 
-  const steps = [
-    { done: cert.attendancePct >= 75, label: T.certAttendance(cert.attendancePct) },
+  // Steps for switched-off features (lib/features.ts) are left out; the final test goes with homework.
+  const steps: { done: boolean; label: string; hint?: string }[] = [
+    ...(FEATURES.attendance ? [{ done: cert.attendancePct >= 75, label: T.certAttendance(cert.attendancePct) }] : []),
     { done: cert.lessonsTotal > 0 && cert.lessonsDone >= cert.lessonsTotal, label: T.certLessons(cert.lessonsDone, cert.lessonsTotal) },
-    { done: cert.homeworkTotal > 0 && cert.homeworkSent >= cert.homeworkTotal, label: T.certHomework(cert.homeworkSent, cert.homeworkTotal) },
-    { done: false, label: T.certFinal, hint: T.certFinalWhen },
+    ...(FEATURES.homework
+      ? [
+          { done: cert.homeworkTotal > 0 && cert.homeworkSent >= cert.homeworkTotal, label: T.certHomework(cert.homeworkSent, cert.homeworkTotal) },
+          { done: false, label: T.certFinal, hint: T.certFinalWhen },
+        ]
+      : []),
   ];
   const doneSteps = steps.filter((s) => s.done).length;
 
@@ -119,6 +125,7 @@ export function ProfileView({ user, batchName, since, textSize, prefs: initialPr
           </div>
         </Section>
 
+        {FEATURES.live && (
         <Section title={T.reminders} icon={Bell} delay={0.2}>
           <p className="-mt-2 mb-2 text-base text-fg-muted">{T.remindersSub}</p>
           <div className="divide-y divide-line">
@@ -128,6 +135,7 @@ export function ProfileView({ user, batchName, since, textSize, prefs: initialPr
             <ToggleRow label={T.min15} on={prefs.min15} onChange={toggle("min15")} disabled={!prefs.whatsapp && !prefs.email} />
           </div>
         </Section>
+        )}
       </div>
 
       <form action={logout}>

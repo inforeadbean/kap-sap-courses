@@ -214,6 +214,8 @@ export interface StudentRow {
   email: string;
   phone: string;
   batchName: string;
+  /** Set when the team gave the student a username and password. */
+  username?: string;
   status: EnrollmentStatus;
   progressPct: number;
   attendancePct: number;

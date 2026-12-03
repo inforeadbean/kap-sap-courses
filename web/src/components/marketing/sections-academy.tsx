@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { motion, useScroll, useTransform, type MotionValue } from "motion/react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { CalendarCheck, Compass, Crown, Flame, GraduationCap, LayoutDashboard, Megaphone, Sparkles, type LucideIcon } from "lucide-react";
@@ -73,12 +74,8 @@ export function Coach() {
       <div className="mx-auto grid grid-cols-1 max-w-6xl items-center gap-16 px-6 lg:grid-cols-[0.85fr_1.15fr]">
         <motion.div style={{ y }} className="relative mx-auto w-full max-w-sm">
           <motion.div style={{ rotate }} className="absolute -inset-6 rounded-[40px] bg-gradient-to-br from-bean-500 to-bean-900 opacity-90" />
-          {/* Portrait slot: replace with a licensed photo of Bobby Singh (next/image, /public/coach.jpg). */}
-          <div className="relative aspect-[4/5] overflow-hidden rounded-[32px] bg-ink-900 grain">
-            <div className="absolute inset-0 dot-grid opacity-50" />
-            <div className="absolute inset-0 grid place-items-center">
-              <span className="font-display text-[9rem] font-extrabold tracking-tighter text-white/10">BS</span>
-            </div>
+          <div className="relative aspect-[4/5] overflow-hidden rounded-[32px] bg-ink-900">
+            <Image src="/photos/md-bobby-singh.webp" alt={brand.coach} fill sizes="(min-width: 1024px) 380px, 90vw" className="object-cover object-top" />
             <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-ink-950 to-transparent p-6 pt-20">
               <div className="font-display text-2xl font-semibold text-white">{brand.coach}</div>
               <div className="mt-1 text-sm text-white/60">{brand.coachTitle}</div>

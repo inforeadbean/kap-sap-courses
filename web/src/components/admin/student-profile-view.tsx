@@ -4,6 +4,7 @@ import Link from "next/link";
 import { motion } from "motion/react";
 import { ArrowLeft, BookOpenCheck, Briefcase, CheckCircle2, Clock, Mail, MapPin, MessageCircle, PlayCircle, Target, Wallet, XCircle } from "lucide-react";
 import type { StudentProfile } from "@/lib/types";
+import { FEATURES } from "@/lib/features";
 import { cn, fmtDate, formatINR, secondsLabel } from "@/lib/utils";
 import { BarList, ColumnChart } from "./charts";
 import { Avatar, Card, Kpi, Page, fadeUp } from "./ui";
@@ -74,9 +75,9 @@ export function StudentProfileView({ p, serverNow }: { p: StudentProfile; server
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <Kpi icon={BookOpenCheck} label="Course progress" hint={`${lessonsDone}/${lessonsTotal} lessons`} value={s.progressPct} suffix="%" />
-        <Kpi icon={Target} label="Attendance" hint={`${present}/${marked.length} classes`} value={s.attendancePct} suffix="%" />
+        {FEATURES.attendance && <Kpi icon={Target} label="Attendance" hint={`${present}/${marked.length} classes`} value={s.attendancePct} suffix="%" />}
         <Kpi icon={PlayCircle} label="Watch time" hint={secondsLabel(p.watchTimeSec)} value={Math.round(p.watchTimeSec / 3600)} suffix="h" />
-        <Kpi icon={Wallet} label="Fees paid" hint={`of ${formatINR(s.total)}`} value={Math.round((s.paid / s.total) * 100)} suffix="%" />
+        {FEATURES.fees && <Kpi icon={Wallet} label="Fees paid" hint={`of ${formatINR(s.total)}`} value={Math.round((s.paid / s.total) * 100)} suffix="%" />}
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.2fr_1fr]">
@@ -85,6 +86,7 @@ export function StudentProfileView({ p, serverNow }: { p: StudentProfile; server
       </div>
 
       {/* Attendance strip: every class as a coloured square, labelled list underneath */}
+      {FEATURES.attendance && (
       <Card title="Class attendance" action={<span className="text-xs text-fg-muted">{present} present · {marked.length - present} absent</span>}>
         <div className="flex flex-wrap gap-1.5" role="list" aria-label="Attendance per class">
           {p.attendance.map((a) => (
@@ -114,8 +116,10 @@ export function StudentProfileView({ p, serverNow }: { p: StudentProfile; server
           ))}
         </ul>
       </Card>
+      )}
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <div className={cn("grid grid-cols-1 gap-6", FEATURES.homework && "lg:grid-cols-2")}>
+        {FEATURES.homework && (
         <Card title="Homework" action={<span className="text-xs text-fg-muted">{p.homeworkAvgPct !== null ? `Avg ${p.homeworkAvgPct}%` : "No marks yet"}</span>}>
           <ul className="divide-y divide-line">
             {p.homework.map((h) => (
@@ -134,8 +138,10 @@ export function StudentProfileView({ p, serverNow }: { p: StudentProfile; server
             ))}
           </ul>
         </Card>
+        )}
 
         <div className="space-y-6">
+          {FEATURES.fees && (
           <Card title="Fees">
             <ul className="divide-y divide-line">
               {p.payments.map((x) => (
@@ -148,6 +154,7 @@ export function StudentProfileView({ p, serverNow }: { p: StudentProfile; server
               ))}
             </ul>
           </Card>
+          )}
           <Card title="Questions asked">
             {p.doubts.length === 0 ? (
               <p className="text-sm text-fg-muted">No questions yet.</p>

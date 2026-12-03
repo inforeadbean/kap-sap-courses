@@ -5,6 +5,7 @@ import { motion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, BookOpenCheck, Clock, IndianRupee, MessageCircleQuestion, Percent, RotateCcw, Target, TrendingUp, Users, Wallet } from "lucide-react";
 import type { BusinessAnalytics, LearningAnalytics } from "@/lib/types";
+import { FEATURES } from "@/lib/features";
 import { cn, fmtDate, formatINR } from "@/lib/utils";
 import { BarList, ColumnChart } from "./charts";
 import { Avatar, Card, Kpi, Page, PageHeader, Tabs, fadeUp } from "./ui";
@@ -31,6 +32,17 @@ export function AnalyticsView({ tab, business, learning }: { tab: Tab; business:
 
 function Business({ b }: { b: BusinessAnalytics }) {
   const delta = b.revenueByMonth.length > 1 ? Math.round(((b.revenueByMonth.at(-1)!.value - b.revenueByMonth.at(-2)!.value) / b.revenueByMonth.at(-2)!.value) * 100) : undefined;
+  if (!FEATURES.fees) {
+    // Money is switched off (lib/features.ts): leads are all that is left of the business view.
+    return (
+      <>
+        <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
+          <Kpi dark icon={Percent} label="Lead → student" hint="conversion" value={b.leadConversionPct} suffix="%" />
+        </div>
+        <BarList title="Leads by source" data={b.leadsBySource} valueLabel="Leads" footer="Referral leads convert best. Ask happy students for introductions." />
+      </>
+    );
+  }
   return (
     <>
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-3 xl:grid-cols-6">
@@ -99,24 +111,24 @@ function Learning({ l }: { l: LearningAnalytics }) {
     <>
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-3 xl:grid-cols-6">
         <Kpi dark icon={BookOpenCheck} label="Avg course progress" value={l.avgProgress} suffix="%" />
-        <Kpi icon={Target} label="Avg attendance" value={l.avgAttendance} suffix="%" />
-        <Kpi icon={Percent} label="Homework sent" hint="on time" value={l.submissionRate} suffix="%" />
-        <Kpi icon={TrendingUp} label="Avg homework marks" value={l.avgScore} suffix="%" />
+        {FEATURES.attendance && <Kpi icon={Target} label="Avg attendance" value={l.avgAttendance} suffix="%" />}
+        {FEATURES.homework && <Kpi icon={Percent} label="Homework sent" hint="on time" value={l.submissionRate} suffix="%" />}
+        {FEATURES.homework && <Kpi icon={TrendingUp} label="Avg homework marks" value={l.avgScore} suffix="%" />}
         <Kpi icon={MessageCircleQuestion} label="Open questions" value={l.openDoubts} />
         <Kpi icon={Clock} label="Avg answer time" hint="hours" value={l.avgAnswerHours} suffix="h" />
       </div>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.3fr_1fr]">
-        <ColumnChart title="Attendance by week" data={l.attendanceByWeek} fmt={pctFmt} max={100} valueLabel="Attendance" />
+      <div className={cn("grid grid-cols-1 gap-6", FEATURES.attendance && "lg:grid-cols-[1.3fr_1fr]")}>
+        {FEATURES.attendance && <ColumnChart title="Attendance by week" data={l.attendanceByWeek} fmt={pctFmt} max={100} valueLabel="Attendance" />}
         <BarList title="Course completion by part" data={l.moduleCompletion} fmt={pctFmt} max={100} valueLabel="Completed" />
       </div>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <div className={cn("grid grid-cols-1 gap-6", FEATURES.homework && "lg:grid-cols-2")}>
         <BarList title="Where students stop watching" data={l.lessonDropoff} fmt={pctFmt} max={100} danger={60} valueLabel="Finished" footer="Lessons with the lowest finish rate. Consider shortening them or adding a live recap." />
-        <BarList title="Homework submitted" data={l.homeworkSubmission} fmt={pctFmt} max={100} danger={60} valueLabel="Submitted" />
+        {FEATURES.homework && <BarList title="Homework submitted" data={l.homeworkSubmission} fmt={pctFmt} max={100} danger={60} valueLabel="Submitted" />}
       </div>
 
-      <Card title="Students who need help" action={<span className="text-xs text-fg-muted">Attendance under 75% or behind on lessons</span>}>
+      <Card title="Students who need help" action={<span className="text-xs text-fg-muted">{FEATURES.attendance ? "Attendance under 75% or behind on lessons" : "Behind on lessons"}</span>}>
         {l.atRisk.length === 0 ? (
           <p className="py-6 text-center text-sm text-fg-muted">Everyone is on track.</p>
         ) : (
@@ -130,7 +142,7 @@ function Learning({ l }: { l: LearningAnalytics }) {
                     <div className="truncate text-xs text-bean-700">{s.reason}</div>
                   </div>
                   <div className="text-right text-xs tabular-nums">
-                    <div className={cn(s.attendancePct < 75 ? "font-semibold text-bean-700" : "text-fg-muted")}>{s.attendancePct}% att.</div>
+                    {FEATURES.attendance && <div className={cn(s.attendancePct < 75 ? "font-semibold text-bean-700" : "text-fg-muted")}>{s.attendancePct}% att.</div>}
                     <div className={cn(s.progressPct < 35 ? "font-semibold text-bean-700" : "text-fg-muted")}>{s.progressPct}% done</div>
                   </div>
                 </Link>

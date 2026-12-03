@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { DoubtsView } from "@/components/portal/doubts-view";
 import { PageTransition } from "@/components/portal/shell";
 import { PortalSkeleton } from "@/components/portal/skeletons";
+import { FEATURES } from "@/lib/features";
 import { getDoubts, getRequestTime, getSchedule } from "@/lib/api/data";
 
 export const metadata: Metadata = { title: "Doubts" };
@@ -18,7 +19,7 @@ export default function DoubtsPage() {
 }
 
 async function Doubts() {
-  const [doubts, sessions, now] = await Promise.all([getDoubts(), getSchedule(), getRequestTime()]);
+  const [doubts, sessions, now] = await Promise.all([getDoubts(), FEATURES.live ? getSchedule() : Promise.resolve([]), getRequestTime()]);
   const recentClasses = sessions
     .filter((s) => s.status !== "cancelled" && +new Date(s.startsAt) <= now)
     .slice(-8)

@@ -6,6 +6,7 @@ use App\Enums\Role;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\AdminLoginRequest;
 use App\Http\Requests\Auth\OtpRequestRequest;
+use App\Http\Requests\Auth\PasswordLoginRequest;
 use App\Http\Requests\Auth\RegisterOtpRequest;
 use App\Http\Requests\Auth\RegisterVerifyRequest;
 use App\Http\Requests\Auth\VerifyOtpRequest;
@@ -117,6 +118,32 @@ class AuthController extends Controller
         }
 
         return $this->tokenResponse($user, $request->validated('device_name') ?? 'web-admin');
+    }
+
+    /**
+     * POST /auth/password/login: a student signs in with the username (or email / number) and password the team gave them.
+     * Team members use the admin login instead.
+     */
+    public function passwordLogin(PasswordLoginRequest $request): JsonResponse
+    {
+        $login = trim($request->validated('username'));
+        $id = Identifier::parse($login);
+        $user = User::where('username', mb_strtolower($login))
+            ->when($id, fn ($q) => $q->orWhere($id->column(), $id->value))
+            ->first();
+
+        // Always run a hash check so an unknown username and a wrong password take the same time.
+        $passwordOk = Hash::check($request->validated('password'), $user?->password ?? Hash::make(str()->random(16)));
+
+        if (! $user || ! $user->password || ! $passwordOk) {
+            return response()->json(['message' => 'Incorrect username or password.'], 422);
+        }
+        if ($user->isTeam()) {
+            return response()->json(['message' => 'Team members sign in from the admin login.'], 422);
+        }
+        $this->assertActive($user);
+
+        return $this->tokenResponse($user, $request->validated('device_name') ?? 'web');
     }
 
     /** POST /auth/logout: revoke the token used for this request. */

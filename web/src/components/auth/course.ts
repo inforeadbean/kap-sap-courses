@@ -21,7 +21,7 @@ export const ENTRANCE_COURSES = [
   {
     short: "KAP",
     title: "Kitchen Auto Pilot",
-    meta: ["4 months", "Live classes"],
+    meta: ["4 months", "Video lessons"],
     photo: "/photos/course-kap.webp",
     alt: "A clean commercial kitchen ready for service",
   },

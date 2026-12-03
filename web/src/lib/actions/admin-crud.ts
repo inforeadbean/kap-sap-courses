@@ -8,7 +8,7 @@
  */
 
 import { z } from "zod";
-import { apiFetch, isMock } from "../api/client";
+import { ApiError, apiFetch, isMock } from "../api/client";
 import { requireRole } from "../api/data";
 import { getAdminCourses, getBatches, getStudents } from "../api/data-admin";
 import { DEMO_VIDEOS, mockCoaches } from "../api/mock";
@@ -26,7 +26,9 @@ async function remote<T>(path: string, method: "POST" | "PATCH" | "DELETE", body
   try {
     const data = await apiFetch<T>(path, { method, body: body === undefined ? undefined : JSON.stringify(body) });
     return { ok: true, data } as ActionResult<T>;
-  } catch {
+  } catch (e) {
+    // Laravel validation messages (e.g. "This username is taken") are written for the team, so show them.
+    if (e instanceof ApiError && e.status === 422) return { ok: false, error: Object.values(e.fieldErrors ?? {})[0]?.[0] ?? e.message };
     return { ok: false, error: fail };
   }
 }
@@ -81,6 +83,9 @@ const studentSchema = z.object({
   name: z.string().trim().min(2, "Enter the student's name.").max(80),
   email: z.email("Enter a valid email."),
   phone,
+  // Optional: with a username and password the student can sign in without an OTP.
+  username: z.union([z.literal(""), z.string().trim().toLowerCase().regex(/^[a-z][a-z0-9._-]{2,39}$/, "Username: 3 to 40 letters, numbers, dot, dash or underscore, starting with a letter.")]).optional(),
+  password: z.union([z.literal(""), z.string().min(6, "The password needs at least 6 characters.").max(100)]).optional(),
   batchName: z.string().trim().min(2, "Pick a batch."),
   status: z.enum(["pending", "active", "completed", "cancelled"]),
   total: z.number().int().min(0, "Fee can't be negative.").max(10_000_000),
@@ -91,16 +96,30 @@ export async function saveStudent(id: number | null, input: StudentInput): Promi
   await requireRole([...STAFF]);
   const p = studentSchema.safeParse(input);
   if (!p.success) return { ok: false, error: first(p.error) };
-  const d = p.data;
-  if (!isMock) return id ? remote(`/admin/students/${id}`, "PATCH", d) : remote("/admin/students", "POST", d);
+  const { username, password, ...d } = p.data;
+  if (!isMock) return id ? remote(`/admin/students/${id}`, "PATCH", p.data) : remote("/admin/students", "POST", p.data);
+
+  // Mock mode: the username must be free, and the password is kept only in server memory.
+  const taken = username && [...store.credentials].some(([u, c]) => u === username && c.id !== id);
+  if (taken) return { ok: false, error: "This username is taken. Try another." };
+  const remember = (sid: number, row: StudentRow) => {
+    if (username === undefined) return;
+    for (const [u, c] of store.credentials) if (c.id === sid) store.credentials.delete(u);
+    if (username && (password || store.credentials.get(username))) store.credentials.set(username, { id: sid, password: password || store.credentials.get(username)!.password, name: row.name, email: row.email, phone: row.phone });
+  };
   if (id) {
     const current = (await getStudents()).find((s) => s.id === id);
     if (!current) return { ok: false, error: "Student not found." };
-    store.students.patches.set(id, { ...store.students.patches.get(id), ...d });
-    return { ok: true, data: { ...current, ...d } };
+    const prev = [...store.credentials].find(([, c]) => c.id === id);
+    store.students.patches.set(id, { ...store.students.patches.get(id), ...d, username: username ?? current.username });
+    // Blank password on edit keeps the old one.
+    if (username) store.credentials.set(username, { id, password: password || prev?.[1].password || "", name: d.name, email: d.email, phone: d.phone });
+    else if (username === "") for (const [u, c] of store.credentials) if (c.id === id) store.credentials.delete(u);
+    return { ok: true, data: { ...current, ...d, username: username ?? current.username } };
   }
-  const row: StudentRow = { id: nextId(), ...d, progressPct: 0, attendancePct: 0, paid: 0, nextDue: null, joinedAt: new Date().toISOString() };
+  const row: StudentRow = { id: nextId(), ...d, username: username ?? "", progressPct: 0, attendancePct: 0, paid: 0, nextDue: null, joinedAt: new Date().toISOString() };
   store.students.created.unshift(row);
+  if (username && password) remember(row.id, row);
   return { ok: true, data: row };
 }
 

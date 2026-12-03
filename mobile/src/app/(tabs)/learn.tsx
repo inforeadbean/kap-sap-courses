@@ -71,7 +71,7 @@ export default function Learn() {
   const resumeFrom = [...mine, ...more].map((c) => ({ c, l: c.modules.flatMap((m) => m.lessons).find((l) => !l.locked && !l.completed && l.type === 'video') })).find((x) => x.l);
 
   return (
-    <Screen title="Learn" subtitle="Watch one lesson at a time. It starts where you stopped." onRefresh={reload}>
+    <Screen title="My learning" subtitle="Watch one lesson at a time. It starts where you stopped." onRefresh={reload}>
       <Async loading={loading} error={error} onRetry={reload}>
         {mine.length + more.length === 0 ? <Empty icon="school-outline" title="No courses yet" detail="Your courses will appear here." /> : null}
 

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { motion } from "motion/react";
 import { ArrowUpRight, CalendarPlus, GraduationCap, IndianRupee, Inbox, Target } from "lucide-react";
 import type { AdminOverview, BatchSummary, ClassSession, Lead, PaymentRow } from "@/lib/types";
+import { FEATURES } from "@/lib/features";
 import { cn, fmtTime, formatINR } from "@/lib/utils";
 import { ButtonLink } from "@/components/ui/button";
 import { Greeting, useNow } from "@/components/portal/shell";
@@ -44,26 +45,29 @@ export function OverviewView({
             <ButtonLink href="/admin/leads" variant="outline" size="sm">
               <Inbox /> Review leads
             </ButtonLink>
-            <ButtonLink href="/admin/sessions?new=1" size="sm">
-              <CalendarPlus /> New session
-            </ButtonLink>
+            {FEATURES.live && (
+              <ButtonLink href="/admin/sessions?new=1" size="sm">
+                <CalendarPlus /> New session
+              </ButtonLink>
+            )}
           </>
         }
       />
 
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <Kpi dark icon={IndianRupee} label="Revenue" hint="this month" value={o.revenueThisMonth} format={lakh} delta={delta} />
-        <Kpi icon={GraduationCap} label="Active students" hint="all batches" value={o.activeStudents} />
+      <div className={cn("grid grid-cols-2 gap-4", FEATURES.fees && FEATURES.attendance ? "lg:grid-cols-4" : FEATURES.fees || FEATURES.attendance ? "lg:grid-cols-3" : "lg:grid-cols-2")}>
+        {FEATURES.fees && <Kpi dark icon={IndianRupee} label="Revenue" hint="this month" value={o.revenueThisMonth} format={lakh} delta={delta} />}
+        <Kpi dark={!FEATURES.fees} icon={GraduationCap} label="Active students" hint="all batches" value={o.activeStudents} />
         <Kpi icon={Inbox} label="New leads" hint="awaiting call" value={o.newLeads} />
-        <Kpi icon={Target} label="Avg attendance" hint="last 4 weeks" value={o.avgAttendance} suffix="%" />
+        {FEATURES.attendance && <Kpi icon={Target} label="Avg attendance" hint="last 4 weeks" value={o.avgAttendance} suffix="%" />}
       </div>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.6fr_1fr]">
-        <RevenueChart data={o.revenueByMonth} />
+      <div className={cn("grid grid-cols-1 gap-6", FEATURES.fees && "lg:grid-cols-[1.6fr_1fr]")}>
+        {FEATURES.fees && <RevenueChart data={o.revenueByMonth} />}
         <FunnelChart data={o.leadFunnel} />
       </div>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <div className={cn("grid grid-cols-1 gap-6", FEATURES.live && "lg:grid-cols-2")}>
+        {FEATURES.live && (
         <Card title="Upcoming sessions" action={<MoreLink href="/admin/sessions">Schedule</MoreLink>}>
           <ul className="divide-y divide-line">
             {upcoming.map((s) => (
@@ -86,6 +90,7 @@ export function OverviewView({
             ))}
           </ul>
         </Card>
+        )}
 
         <Card title="Latest leads" action={<MoreLink href="/admin/leads">All leads</MoreLink>}>
           <ul className="divide-y divide-line">
@@ -105,7 +110,7 @@ export function OverviewView({
         </Card>
       </div>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_1.3fr]">
+      <div className={cn("grid grid-cols-1 gap-6", FEATURES.fees && "lg:grid-cols-[1fr_1.3fr]")}>
         <Card title="Batches" action={<MoreLink href="/admin/batches">Manage</MoreLink>}>
           <ul className="space-y-4">
             {batches.map((b) => {
@@ -131,6 +136,7 @@ export function OverviewView({
           </ul>
         </Card>
 
+        {FEATURES.fees && (
         <Card title="Recent payments" action={<MoreLink href="/admin/payments">All payments</MoreLink>}>
           <ul className="divide-y divide-line">
             {payments.slice(0, 5).map((p) => (
@@ -150,6 +156,7 @@ export function OverviewView({
             ))}
           </ul>
         </Card>
+        )}
       </div>
     </Page>
   );

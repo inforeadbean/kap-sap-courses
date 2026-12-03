@@ -9,14 +9,15 @@ import { Button } from "@/components/ui/button";
 import { useT, useFmt } from "@/components/i18n";
 import { askDoubt } from "@/lib/actions/student";
 import type { Doubt, DoubtCategory } from "@/lib/types";
+import { FEATURES } from "@/lib/features";
 import { cn } from "@/lib/utils";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 const CATEGORIES: { key: DoubtCategory; icon: typeof Video }[] = [
   { key: "Business", icon: Briefcase },
-  { key: "Live class", icon: Video },
+  ...(FEATURES.live ? [{ key: "Live class" as DoubtCategory, icon: Video }] : []),
   { key: "Course content", icon: BookOpen },
-  { key: "Payments", icon: IndianRupee },
+  ...(FEATURES.fees ? [{ key: "Payments" as DoubtCategory, icon: IndianRupee }] : []),
   { key: "Technical", icon: Smartphone },
 ];
 

@@ -108,7 +108,7 @@ export function BrandPanel({ variant = "student" }: { variant?: "student" | "adm
           Kitchen <span className="text-bean-400">Auto Pilot</span>
         </motion.h2>
         <motion.p initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4, duration: 0.8, ease: EASE }} className="mt-3 max-w-xs text-white/70 [@media(max-height:820px)]:mt-2 [@media(max-height:820px)]:text-sm">
-          {admin ? "Admin console: run batches, classes, leads and payments." : "Live classes, recordings and mentorship with Bobby Singh for India’s contract food entrepreneurs."}
+          {admin ? "Admin console: run courses, students and leads." : "Video courses with Bobby Singh for India’s contract food entrepreneurs."}
         </motion.p>
         {!admin && (
           <motion.ul initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.5, duration: 0.8, ease: EASE }} className="mt-7 grid w-full max-w-md grid-cols-2 gap-3 text-left [@media(max-height:820px)]:mt-4">

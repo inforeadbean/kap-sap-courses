@@ -7,19 +7,20 @@ import { AccessibilityInfo, Animated, Easing, Pressable, StyleSheet, Text, useWi
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { brand, font } from '@/lib/brand';
+import { FEATURES } from '@/lib/features';
 
 /**
- * The five tabs in the bottom menu. The raised button in the middle is Live classes (the classes screen).
- * The learn screen in this folder is a hidden tab: still reachable by link.
+ * The tabs in the bottom menu. Live classes (the raised button in the middle) and Homework show only while they are
+ * on in lib/features.ts; My learning (the learn screen) takes the middle while live classes are off.
  */
-const TABS: Record<string, { label: string; icon: [IconName, IconName]; center?: boolean }> = {
-  index: { label: 'Home', icon: ['home-outline', 'home'] },
-  courses: { label: 'Courses', icon: ['book-outline', 'book'] },
-  classes: { label: 'Live classes', icon: ['videocam', 'videocam'], center: true },
-  homework: { label: 'Homework', icon: ['document-text-outline', 'document-text'] },
-  profile: { label: 'My Profile', icon: ['person-circle-outline', 'person-circle'] },
+const TABS: Record<string, { label: string; icon: [IconName, IconName]; center?: boolean; show: boolean }> = {
+  index: { label: 'Home', icon: ['home-outline', 'home'], show: true },
+  courses: { label: 'Courses', icon: ['book-outline', 'book'], show: true },
+  learn: { label: 'My learning', icon: ['play-circle-outline', 'play-circle'], show: !FEATURES.live },
+  classes: { label: 'Live classes', icon: ['videocam', 'videocam'], center: true, show: FEATURES.live },
+  homework: { label: 'Homework', icon: ['document-text-outline', 'document-text'], show: FEATURES.homework },
+  profile: { label: 'My Profile', icon: ['person-circle-outline', 'person-circle'], show: true },
 };
-const HIDDEN = ['learn'];
 
 const INACTIVE = 'rgba(255,255,255,0.6)';
 const SPRING = { damping: 16, stiffness: 240, mass: 0.7, useNativeDriver: true } as const;
@@ -62,7 +63,7 @@ function BottomBar({ state, emitter, navigateToTab }: BarProps) {
       <View style={styles.row}>
         {state.routes.map((route) => {
           const tab = TABS[route.name];
-          if (!tab) return null;
+          if (!tab?.show) return null;
           const on = current === route.name;
           const press = () => {
             const e = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
@@ -186,13 +187,8 @@ export default function TabsLayout() {
       screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: brand.bg }, animation: reduce ? 'none' : 'fade' }}
       tabBar={(props) => <BottomBar {...props} />}
     >
-      <Tabs.Screen name="index" options={{ title: 'Home' }} />
-      <Tabs.Screen name="courses" options={{ title: 'Courses' }} />
-      <Tabs.Screen name="classes" options={{ title: 'Live classes' }} />
-      <Tabs.Screen name="homework" options={{ title: 'Homework' }} />
-      <Tabs.Screen name="profile" options={{ title: 'My Profile' }} />
-      {HIDDEN.map((name) => (
-        <Tabs.Screen key={name} name={name} options={{ href: null }} />
+      {Object.entries(TABS).map(([name, t]) => (
+        <Tabs.Screen key={name} name={name} options={t.show ? { title: t.label } : { href: null }} />
       ))}
     </Tabs>
   );

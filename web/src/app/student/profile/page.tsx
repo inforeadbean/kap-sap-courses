@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { PageTransition } from "@/components/portal/shell";
 import { PortalSkeleton } from "@/components/portal/skeletons";
 import { ProfileView } from "@/components/portal/profile-view";
+import { FEATURES } from "@/lib/features";
 import { getAssignments, getEnrollment, getModules, getReminderPrefs, requireUser } from "@/lib/api/data";
 import { getTextSize } from "@/lib/i18n/server";
 
@@ -19,7 +20,7 @@ export default function ProfilePage() {
 }
 
 async function Profile() {
-  const [user, enrollment, modules, assignments, prefs, textSize] = await Promise.all([requireUser(), getEnrollment(), getModules(), getAssignments(), getReminderPrefs(), getTextSize()]);
+  const [user, enrollment, modules, assignments, prefs, textSize] = await Promise.all([requireUser(), getEnrollment(), getModules(), FEATURES.homework ? getAssignments() : Promise.resolve([]), getReminderPrefs(), getTextSize()]);
   const lessons = modules.flatMap((m) => m.lessons);
   return (
     <ProfileView

@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { isOn } from "@/lib/features";
 import { Suspense } from "react";
 import { AssignmentsView } from "@/components/portal/assignments-view";
 import { PageTransition } from "@/components/portal/shell";
@@ -8,6 +10,7 @@ import { getAssignments, getRequestTime } from "@/lib/api/data";
 export const metadata: Metadata = { title: "Assignments" };
 
 export default function AssignmentsPage() {
+  if (!isOn("homework")) notFound(); // switched off in lib/features.ts
   return (
     <PageTransition>
       <Suspense fallback={<PortalSkeleton variant="list" />}>

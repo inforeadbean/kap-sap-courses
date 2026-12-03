@@ -31,6 +31,8 @@ class CertificateTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        // These tests cover the full cohort rules, so switch the extras on (they are off by default, see config/features.php).
+        config(['features.attendance' => true, 'features.homework' => true]);
         $this->seed(ProgramSeeder::class);
         $this->program = Program::where('slug', 'kitchen-auto-pilot')->firstOrFail();
         $this->batch = Batch::create(['program_id' => $this->program->id, 'name' => 'Batch 01', 'start_date' => now()->subWeeks(17)->toDateString(), 'end_date' => now()->subWeek()->toDateString(), 'status' => 'completed']);
@@ -85,6 +87,20 @@ class CertificateTest extends TestCase
 
         // Asking again does not issue a second one.
         $this->program();
+        $this->assertDatabaseCount('certificates', 1);
+    }
+
+    public function test_with_attendance_and_homework_off_every_lesson_is_enough(): void
+    {
+        config(['features.attendance' => false, 'features.homework' => false]);
+
+        $p = $this->program();
+        $this->assertSame(['lessons'], collect($p['steps'])->pluck('key')->all());
+        $this->assertSame('in_progress', $p['status']);
+
+        $this->finishLessons($this->program, $this->student);
+        $p = $this->program();
+        $this->assertSame('earned', $p['status']);
         $this->assertDatabaseCount('certificates', 1);
     }
 
