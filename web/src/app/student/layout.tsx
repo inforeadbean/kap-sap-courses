@@ -41,7 +41,7 @@ async function StudentShell({ children }: { children: React.ReactNode }) {
             extra={<Suspense><AdminSwitch compact /></Suspense>}
             tools={<StudentAccentPicker />}
           />
-          <main className="mx-auto max-w-6xl px-4 pb-40 pt-6 sm:px-8 lg:pb-16 lg:pt-10">{children}</main>
+          <main className="mx-auto w-full max-w-[2000px] px-4 pb-40 pt-6 sm:px-8 lg:px-10 lg:pb-16 lg:pt-10">{children}</main>
         </div>
         <MobileTabBar />
         <HelpButton />

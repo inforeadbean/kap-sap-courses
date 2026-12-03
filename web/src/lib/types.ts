@@ -400,3 +400,35 @@ export interface CertificateEntry {
   /** url: the public page with the QR code (Laravel). Null in mock mode, where there is no such page. */
   certificate: { code: string; studentName: string; courseTitle: string; issuedAt: string; url: string | null } | null;
 }
+
+/* ───────── Course catalogue (the "Courses" tab; same data as the app's Courses tab, GET /home) ───────── */
+
+export interface CatalogCourse {
+  slug: string;
+  title: string;
+  tagline: string | null;
+  kind: "program" | "short";
+  level: string | null;
+  durationWeeks: number | null;
+  /** A site path such as /photos/sector-hospitals.webp */
+  coverUrl: string | null;
+  lessons: number;
+  modulesCount: number;
+  durationSec: number;
+  learners: number;
+  /** Whole rupees before GST; null = price on request. */
+  price: number | null;
+  gst: number;
+  total: number | null;
+  nextBatch: { name: string; startDate: string; seatsLeft: number } | null;
+  owned: boolean;
+}
+
+export interface CatalogDetails extends CatalogCourse {
+  description: string | null;
+  learn: string[];
+  includes: string[];
+  audience: string[];
+  modules: { title: string; lessons: number; weeks: string | null }[];
+  coach: { name: string; title: string };
+}

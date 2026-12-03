@@ -2,7 +2,8 @@
 
 import { motion } from "motion/react";
 import { useState, useTransition } from "react";
-import { Award, Bell, Check, Circle, Eye, Languages, LogOut, Phone, UserRound } from "lucide-react";
+import Link from "next/link";
+import { Award, Bell, Check, Circle, Eye, Languages, LogOut, MessageCircleQuestion, Phone, UserRound } from "lucide-react";
 import { toast } from "sonner";
 import { LangToggle, TextSizePicker, useT, useFmt } from "@/components/i18n";
 import { logout } from "@/lib/actions/auth";
@@ -65,6 +66,22 @@ export function ProfileView({ user, batchName, since, textSize, prefs: initialPr
           </div>
         </div>
       </motion.section>
+
+      {/* Same shortcuts as the app's My Profile */}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {[
+          ["/student/certificate", Award, t.nav.certificate],
+          ["/student/doubts", MessageCircleQuestion, t.nav.doubts],
+        ].map(([href, Icon, label]) => {
+          const I = Icon as typeof Award;
+          return (
+            <Link key={href as string} href={href as string} className="flex min-h-16 items-center gap-3 rounded-2xl bg-ink-950 px-4 text-base font-semibold text-white transition-transform hover:-translate-y-0.5">
+              <span className="grid size-10 place-items-center rounded-xl bg-white/10"><I className="size-5" /></span>
+              {label as string}
+            </Link>
+          );
+        })}
+      </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <Section title={T.details} icon={Phone} delay={0.05}>

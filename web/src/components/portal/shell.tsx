@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import { Suspense, useCallback, useEffect, useState, useSyncExternalStore, ViewTransition, type ReactNode } from "react";
-import { CalendarCheck, CalendarDays, ClipboardList, GraduationCap, Headset, Home, LogOut, MessageCircle, MessageCircleQuestion, MoreHorizontal, Phone, PlayCircle, Wallet, UserRound } from "lucide-react";
+import { BookOpen, CalendarCheck, CalendarDays, ClipboardList, GraduationCap, Headset, Home, LogOut, MessageCircle, MessageCircleQuestion, MoreHorizontal, Phone, PlayCircle, Wallet, UserRound } from "lucide-react";
 import { LangToggle, useT } from "@/components/i18n";
 import type { Dict } from "@/lib/i18n/dict";
 import { brand } from "@/content/site";
@@ -14,21 +14,24 @@ import { isOn, type FeatureKey } from "@/lib/features";
 import { cn } from "@/lib/utils";
 
 /** Order = how often students need it. Labels come from the dictionary (simple words, EN/HI). Entries with a `feature` show only while it is on in lib/features.ts. */
-const allNav: readonly { href: string; key: keyof Dict["nav"]; icon: typeof Home; feature?: FeatureKey }[] = [
+const allNav: readonly { href: string; key: keyof Dict["nav"]; icon: typeof Home; feature?: FeatureKey; /** false = not in the menu (reached from My profile) but still titles its page */ menu?: boolean }[] = [
   { href: "/student", key: "home", icon: Home },
+  { href: "/student/courses", key: "courses", icon: BookOpen },
   { href: "/student/learn", key: "learn", icon: PlayCircle },
   { href: "/student/schedule", key: "schedule", icon: CalendarDays, feature: "live" },
   { href: "/student/assignments", key: "assignments", icon: ClipboardList, feature: "homework" },
-  { href: "/student/doubts", key: "doubts", icon: MessageCircleQuestion },
+  { href: "/student/doubts", key: "doubts", icon: MessageCircleQuestion, menu: false },
   { href: "/student/attendance", key: "attendance", icon: CalendarCheck, feature: "attendance" },
   { href: "/student/payments", key: "payments", icon: Wallet, feature: "fees" },
-  { href: "/student/certificate", key: "certificate", icon: GraduationCap },
+  { href: "/student/certificate", key: "certificate", icon: GraduationCap, menu: false },
   { href: "/student/profile", key: "profile", icon: UserRound },
 ];
-export const portalNav = allNav.filter((n) => isOn(n.feature));
+const onNav = allNav.filter((n) => isOn(n.feature));
+/** The menu is the same as the app tabs: Home, Courses, My learning, My profile (plus extras that are switched on). */
+export const portalNav = onNav.filter((n) => n.menu !== false);
 
 /** Mobile bottom bar shows four tabs; the rest live under "More". */
-const TAB_HREFS = ["/student", "/student/learn", "/student/schedule", "/student/assignments", "/student/doubts", "/student/certificate"];
+const TAB_HREFS = ["/student", "/student/courses", "/student/learn", "/student/schedule", "/student/assignments", "/student/profile"];
 const tabNav = portalNav.filter((n) => TAB_HREFS.includes(n.href)).slice(0, 4);
 const moreNav = portalNav.filter((n) => !tabNav.includes(n));
 
@@ -199,7 +202,7 @@ export function MobileTabBar() {
         )}
       </AnimatePresence>
       <nav className="fixed inset-x-0 bottom-0 z-[59] rb-nav-surface border-t border-[var(--nav-border)] bg-[var(--nav-bg)] px-1.5 pt-1.5 lg:hidden" style={{ paddingBottom: "max(0.375rem, env(safe-area-inset-bottom))" }}>
-        <ul className="grid grid-cols-5">
+        <ul className={cn("grid", moreNav.length > 0 ? "grid-cols-5" : "grid-cols-4")}>
           <WithPath>
             {(path) => {
               const moreActive = moreNav.some((n) => isActive(path, n.href));
@@ -217,6 +220,7 @@ export function MobileTabBar() {
                       </li>
                     );
                   })}
+                  {moreNav.length > 0 && (
                   <li>
                     <button onClick={() => setMore((m) => !m)} aria-expanded={more} className={cn(item, "w-full")}>
                       {(more || moreActive) && <motion.span layoutId="tab-pill" transition={{ type: "spring", stiffness: 500, damping: 40 }} className="rb-nav-pill absolute inset-0 rounded-xl" />}
@@ -224,6 +228,7 @@ export function MobileTabBar() {
                       <span className={cn("relative max-w-full text-center", more || moreActive ? "font-semibold text-[var(--nav-active-fg)]" : "text-[var(--nav-muted)]")}>{t.nav.more}</span>
                     </button>
                   </li>
+                  )}
                 </>
               );
             }}
@@ -246,7 +251,7 @@ export function Topbar({ user, userWide, extra, tools }: { user: ReactNode; user
         <WithPath>
           {(path) => (
             <span className="hidden min-w-0 truncate text-base font-semibold text-fg lg:block">
-              {path?.startsWith("/student/class") ? t.shell.liveClass : (() => { const n = [...portalNav].reverse().find((x) => isActive(path, x.href)); return n ? t.nav[n.key] : ""; })()}
+              {path?.startsWith("/student/class") ? t.shell.liveClass : (() => { const n = [...onNav].reverse().find((x) => isActive(path, x.href)); return n ? t.nav[n.key] : ""; })()}
             </span>
           )}
         </WithPath>

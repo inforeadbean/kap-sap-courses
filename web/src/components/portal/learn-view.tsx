@@ -116,7 +116,7 @@ export function LearnView({
           {FEATURES.live && tab === "recordings" ? (
             <Recordings items={recordings} highlight={highlight} />
           ) : (
-            <ul className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
+            <ul className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
               {[...mine].sort((a, b) => Number(b.done > 0 && b.pct < 100) - Number(a.done > 0 && a.pct < 100)).map((m, i) => (
                 <motion.li key={m.course.slug} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.06, duration: 0.5, ease: EASE }}>
                   <CourseCard mine={m} onOpen={() => router.push(`/student/learn?course=${m.course.slug}`)} />

@@ -25,7 +25,7 @@ export default function AdminPanelLayout({ children }: LayoutProps<"/admin">) {
       <AdminSidebar user={chip({ dark: true })} badges={{ "/admin/leads": <Suspense><NewLeadsBadge /></Suspense>, "/admin/doubts": <Suspense><OpenDoubtsBadge /></Suspense> }} />
       <div className="rb-canvas min-w-0">
         <AdminTopbar user={chip({})} mobileUser={chip({ dark: true })} />
-        <main className="mx-auto max-w-7xl px-4 pb-16 pt-6 sm:px-8">{children}</main>
+        <main className="mx-auto w-full max-w-[2000px] px-4 pb-16 pt-6 sm:px-8 lg:px-10">{children}</main>
       </div>
     </div>
   );
