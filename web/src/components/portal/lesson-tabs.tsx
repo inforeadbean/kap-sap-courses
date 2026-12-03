@@ -123,7 +123,7 @@ function Notes({ lessonId, time, onSeek }: { lessonId: number; time: number; onS
           <span className="rounded-md bg-ink-900 px-2 py-0.5 font-mono text-sm text-white">{mmss(time)}</span>
           {T.noteAt(mmss(time))}
         </label>
-        <textarea id="note-text" value={text} onChange={(e) => setText(e.target.value)} rows={3} placeholder={T.notePh} className="w-full resize-none rounded-xl border border-line-strong bg-surface p-3.5 text-base outline-none transition focus:border-ink-900 focus:ring-4 focus:ring-ink-900/5" />
+        <textarea id="note-text" value={text} onChange={(e) => setText(e.target.value)} rows={3} placeholder={T.notePh} className="w-full resize-none rounded-2xl border border-line-strong bg-surface p-3.5 text-base outline-none transition focus:border-ink-900 focus:ring-4 focus:ring-ink-900/5" />
         <button type="submit" disabled={!text.trim()} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-ink-900 px-4 text-base font-semibold text-white transition-colors hover:bg-ink-700 disabled:opacity-40">
           <NotebookPen className="size-4" /> {T.saveNote}
         </button>
@@ -131,7 +131,7 @@ function Notes({ lessonId, time, onSeek }: { lessonId: number; time: number; onS
       {notes.length === 0 ? (
         <p className="rounded-xl bg-surface-2 px-4 py-3 text-base text-fg-muted">{T.notesEmpty}</p>
       ) : (
-        <ul className="divide-y divide-line rounded-xl border border-line">
+        <ul className="divide-y divide-line rounded-2xl border border-line">
           {notes.map((n) => (
             <li key={n.id} className="flex items-start gap-3 p-3.5">
               <button onClick={() => onSeek(n.t)} aria-label={T.goTo(mmss(n.t))} className="shrink-0 rounded-md bg-bean-50 px-2 py-1 font-mono text-sm font-semibold text-bean-700 transition-colors hover:bg-bean-100">
@@ -169,7 +169,7 @@ function QA({ lesson, questions, onAsked }: { lesson: Lesson; questions: LessonQ
       toast.success(t.doubts.sent);
     });
 
-  const input = "w-full rounded-xl border border-line-strong bg-surface px-3.5 text-base outline-none transition focus:border-ink-900 focus:ring-4 focus:ring-ink-900/5";
+  const input = "w-full rounded-2xl border border-line-strong bg-surface px-3.5 text-base outline-none transition focus:border-ink-900 focus:ring-4 focus:ring-ink-900/5";
   return (
     <div className="space-y-6">
       <form
@@ -182,7 +182,7 @@ function QA({ lesson, questions, onAsked }: { lesson: Lesson; questions: LessonQ
         <h3 className="text-lg font-semibold text-fg">{T.askHere}</h3>
         <input value={subject} onChange={(e) => setSubject(e.target.value)} placeholder={T.qSubject} aria-label={T.qSubject} className={cn(input, "h-12")} />
         <textarea value={details} onChange={(e) => setDetails(e.target.value)} rows={2} placeholder={T.qDetails} aria-label={T.qDetails} className={cn(input, "resize-none py-3")} />
-        <button type="submit" disabled={!canSend || pending} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-bean-600 px-4 text-base font-semibold text-white transition-colors hover:bg-bean-700 disabled:opacity-40">
+        <button type="submit" disabled={!canSend || pending} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-bean-600 shadow-[var(--btn-glow)] px-4 text-base font-semibold text-white transition-colors hover:bg-bean-700 disabled:opacity-40">
           {pending ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />} {T.send}
         </button>
       </form>
@@ -194,7 +194,7 @@ function QA({ lesson, questions, onAsked }: { lesson: Lesson; questions: LessonQ
         ) : (
           <ul className="space-y-3">
             {questions.map((q) => (
-              <li key={q.id} className="rounded-xl border border-line p-4">
+              <li key={q.id} className="rounded-2xl border border-line p-4">
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-fg-muted">
                   <span className="font-medium text-fg">{q.mine ? t.lobby.you : q.asker}</span>· {fmtDate(q.createdAt)}
                   <span className={cn("ml-auto inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-semibold", q.status === "answered" ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-800")}>
@@ -223,7 +223,7 @@ function Files({ files }: { files: ReturnType<typeof lessonExtras>["resources"] 
   const { t } = useT();
   if (!files.length) return <p className="rounded-xl bg-surface-2 px-4 py-3 text-base text-fg-muted">{t.tabs.filesEmpty}</p>;
   return (
-    <ul className="divide-y divide-line rounded-xl border border-line">
+    <ul className="divide-y divide-line rounded-2xl border border-line">
       {files.map((f) => {
         const Icon = f.kind === "Excel" ? FileSpreadsheet : FileText;
         return (
@@ -237,7 +237,7 @@ function Files({ files }: { files: ReturnType<typeof lessonExtras>["resources"] 
                 {f.kind} · {sizeLabel(f.sizeKb)}
               </span>
             </span>
-            <button onClick={() => toast(t.player.downloadSoon)} className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl border border-line px-3.5 text-sm font-semibold text-fg transition-colors hover:bg-surface-2">
+            <button onClick={() => toast(t.player.downloadSoon)} className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border border-line px-3.5 text-sm font-semibold text-fg transition-colors hover:bg-surface-2">
               <Download className="size-4" /> <span className="hidden sm:inline">{t.tabs.download}</span>
             </button>
           </li>

@@ -1,6 +1,6 @@
 "use client";
 
-import { PageHeader } from "./ui";
+import { PageHeader, card } from "./ui";
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 import Link from "next/link";
@@ -116,7 +116,7 @@ export function LearnView({
           {FEATURES.live && tab === "recordings" ? (
             <Recordings items={recordings} highlight={highlight} />
           ) : (
-            <ul className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+            <ul className="space-y-5">
               {[...mine].sort((a, b) => Number(b.done > 0 && b.pct < 100) - Number(a.done > 0 && a.pct < 100)).map((m, i) => (
                 <motion.li key={m.course.slug} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.06, duration: 0.5, ease: EASE }}>
                   <CourseCard mine={m} onOpen={() => router.push(`/student/learn?course=${m.course.slug}`)} />
@@ -131,32 +131,58 @@ export function LearnView({
   );
 }
 
-/** One course in the "My learning" grid: photo on top, title, coach, progress. */
+/** One course in "My learning": a wide row with the photo, what comes next, the progress and one big button. */
 function CourseCard({ mine, onOpen }: { mine: Mine; onOpen: () => void }) {
   const { t } = useT();
-  const { course, pct, done, all, totalSec } = mine;
+  const { course, pct, done, all, totalSec, resume } = mine;
+  const cta = pct >= 100 ? t.learn.reviewCourse : done === 0 ? t.learn.start : t.learn.resume;
   return (
-    <button onClick={onOpen} className="group flex h-full w-full flex-col overflow-hidden rounded-2xl border border-line bg-surface text-left transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_18px_36px_-22px_rgb(0_0_0/0.35)]">
-      <span className="relative block aspect-video w-full overflow-hidden bg-surface-2">
-        <Image src={course.cover || DEFAULT_COVER} alt="" fill sizes="(min-width: 1280px) 30vw, (min-width: 640px) 45vw, 100vw" className="object-cover transition-transform duration-500 group-hover:scale-[1.03]" />
-        <span className="absolute left-3 top-3 rounded-full bg-ink-950/80 px-3 py-1 text-xs font-semibold text-white backdrop-blur">{course.kind === "program" ? t.learn.program : t.learn.shortCourse}</span>
-        <span className="absolute inset-0 grid place-items-center bg-ink-950/0 opacity-0 transition-all group-hover:bg-ink-950/25 group-hover:opacity-100">
-          <span className="grid size-14 place-items-center rounded-full bg-white text-bean-600 shadow-lg">
-            <Play className="ml-0.5 size-6 fill-current" />
+    <button
+      onClick={onOpen}
+      className={cn(card, "@container group grid w-full overflow-hidden text-left transition-[box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:shadow-[0_22px_50px_-24px_rgb(20_17_15/0.35)]")}
+    >
+      <span className="grid grid-cols-1 @2xl:grid-cols-[minmax(0,17rem)_minmax(0,1fr)] @4xl:grid-cols-[minmax(0,16rem)_minmax(0,1fr)_minmax(0,15rem)]">
+        <span className="relative block aspect-[16/9] overflow-hidden bg-surface-2 @2xl:aspect-auto @2xl:min-h-[13rem]">
+          <Image src={course.cover || DEFAULT_COVER} alt="" fill sizes="(min-width: 1024px) 304px, 100vw" className="object-cover transition-transform duration-700 ease-[cubic-bezier(.16,1,.3,1)] group-hover:scale-[1.04]" />
+          <span className="absolute left-4 top-4 rounded-full bg-white px-3 py-1 text-xs font-bold uppercase tracking-[0.1em] text-ink-950">{course.kind === "program" ? t.learn.program : t.learn.shortCourse}</span>
+          <span className="absolute inset-0 grid place-items-center bg-ink-950/0 transition-colors group-hover:bg-ink-950/20">
+            <span className="grid size-14 place-items-center rounded-full bg-white text-bean-600 opacity-0 shadow-lg transition-opacity group-hover:opacity-100">
+              <Play className="ml-0.5 size-6 fill-current" />
+            </span>
           </span>
         </span>
-      </span>
-      <span className="flex flex-1 flex-col p-5">
-        <span className="text-lg font-semibold leading-snug text-fg">{course.title}</span>
-        <span className="mt-1 text-sm text-fg-muted">{course.coach.name}</span>
-        <span className="mt-1 text-sm text-fg-muted">{t.learn.partMeta(all.length, clock(totalSec))}</span>
-        <span className="mt-auto block pt-4">
-          <span className="block h-1.5 overflow-hidden rounded-full bg-surface-2" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
+
+        <span className="flex min-w-0 flex-col p-6 sm:p-7">
+          <span className="font-display text-2xl font-bold leading-tight tracking-[-0.02em] text-fg">{course.title}</span>
+          <span className="mt-1 text-base text-fg-muted">
+            {course.coach.name} · {t.learn.partMeta(all.length, clock(totalSec))}
+          </span>
+          {resume && (
+            <span className="mt-5 flex items-start gap-3 rounded-2xl bg-bean-50 p-3.5">
+              <span className="grid size-9 shrink-0 place-items-center rounded-full bg-bean-600 text-white">
+                <Play className="ml-0.5 size-4 fill-current" />
+              </span>
+              <span className="min-w-0">
+                <span className="block text-sm text-fg-muted">{t.home.upNext}</span>
+                <span className="block truncate text-base font-semibold text-fg">{resume.title}</span>
+              </span>
+            </span>
+          )}
+        </span>
+
+        <span className="flex flex-col justify-center gap-4 border-t border-line p-6 sm:p-7 @2xl:col-span-2 @4xl:col-span-1 @4xl:border-l @4xl:border-t-0">
+          <span className="flex items-end justify-between gap-3">
+            <span>
+              <span className="font-display block text-4xl font-bold tracking-[-0.02em] text-fg tabular-nums">{pct}%</span>
+              <span className="text-sm text-fg-muted">{done === 0 ? t.learn.startCourse : t.learn.pctDone(pct)}</span>
+            </span>
+            <span className="text-sm text-fg-muted tabular-nums">{done}/{all.length}</span>
+          </span>
+          <span className="block h-2.5 overflow-hidden rounded-full bg-surface-2" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
             <span className="block h-full rounded-full bg-bean-600" style={{ width: `${pct}%` }} />
           </span>
-          <span className="mt-2 flex items-center justify-between text-sm">
-            <span className="font-medium text-fg">{done === 0 ? t.learn.startCourse : t.learn.pctDone(pct)}</span>
-            <span className="font-semibold text-bean-600">{pct >= 100 ? t.learn.reviewCourse : done === 0 ? t.learn.start : t.learn.resume}</span>
+          <span className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-bean-600 shadow-[var(--btn-glow)] px-5 text-base font-semibold text-white transition-colors group-hover:bg-bean-700">
+            <Play className="size-4 fill-current" /> {cta}
           </span>
         </span>
       </span>
@@ -189,31 +215,33 @@ function CoursePage({ mine, canGoBack }: { mine: Mine; canGoBack: boolean }) {
       )}
 
       {/* Header */}
-      <motion.section initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease: EASE }} className="relative overflow-hidden rounded-[28px] bg-ink-950 p-6 text-white grain sm:p-8">
-        <div aria-hidden className="absolute -right-24 -top-24 size-80 rounded-full bg-bean-600/40 blur-3xl" />
-        <div className="relative max-w-3xl">
-          <span className="inline-flex rounded-full bg-white/10 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-white/80">{course.kind === "program" ? t.learn.program : t.learn.shortCourse}</span>
-          <h1 className="font-display mt-4 text-3xl font-bold leading-tight tracking-tight sm:text-4xl">{course.title}</h1>
-          {course.tagline && <p className="mt-3 text-base text-white/75 sm:text-lg">{course.tagline}</p>}
-          <p className="mt-4 text-sm text-white/65">
-            {t.learn.by} <span className="font-semibold text-white">{course.coach.name}</span>
-            {course.coach.title ? ` · ${course.coach.title}` : ""}
+      <motion.section initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease: EASE }} className="grid overflow-hidden rounded-3xl bg-[linear-gradient(120deg,var(--color-bean-50),#ffffff_58%)] text-fg ring-1 ring-bean-100 shadow-[0_14px_34px_-16px_rgb(var(--accent-rgb)/0.2)] lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+        <div className="order-2 flex flex-col justify-center p-6 sm:p-10 lg:order-1">
+          <span className="w-fit rounded-full bg-white px-3 py-1 text-xs font-bold uppercase tracking-[0.1em] text-bean-700 ring-1 ring-bean-100">{course.kind === "program" ? t.learn.program : t.learn.shortCourse}</span>
+          <h1 className="font-display mt-4 text-3xl font-extrabold leading-[1.1] tracking-[-0.02em] sm:text-[2.6rem]">{course.title}</h1>
+          {course.tagline && <p className="mt-3 max-w-xl text-base leading-relaxed text-fg-muted sm:text-lg">{course.tagline}</p>}
+          <p className="mt-4 text-sm text-fg-muted">
+            {t.learn.by} <span className="font-semibold text-fg">{course.coach.name}</span>
           </p>
-          <div className="mt-5 flex flex-wrap gap-2 text-sm text-white/85">
+          <div className="mt-5 flex flex-wrap gap-2 text-sm text-fg">
             {[course.level, t.learn.lessons(all.length), clock(totalSec)].map((c) => (
-              <span key={c} className="rounded-full border border-white/15 px-3 py-1">
+              <span key={c} className="rounded-full bg-white px-3 py-1 text-fg ring-1 ring-bean-100">
                 {c}
               </span>
             ))}
           </div>
         </div>
+        <div className="relative order-1 aspect-[16/9] lg:order-2 lg:aspect-auto lg:min-h-[20rem]">
+          <Image src={course.cover || DEFAULT_COVER} alt="" fill priority sizes="(min-width: 1024px) 520px, 100vw" className="object-cover" />
+          
+        </div>
       </motion.section>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
         {/* Curriculum */}
         <div className="min-w-0 lg:order-1">
-          {course.description && <p className="mb-6 rounded-2xl border border-line bg-surface p-5 text-base leading-relaxed text-fg">{course.description}</p>}
-          <h2 className="text-xl font-semibold text-fg">{t.learn.courseContent}</h2>
+          {course.description && <p className={cn(card, "mb-6 p-6 text-[17px] leading-relaxed text-fg sm:p-7")}>{course.description}</p>}
+          <h2 className="font-display text-2xl font-bold tracking-[-0.02em] text-fg">{t.learn.courseContent}</h2>
           <p className="mb-4 mt-1 text-sm text-fg-muted">{t.learn.contentMeta(modules.length, all.length, clock(totalSec))}</p>
           <div className="space-y-3">
             {modules.map((m, mi) => {
@@ -257,11 +285,8 @@ function CoursePage({ mine, canGoBack }: { mine: Mine; canGoBack: boolean }) {
 
         {/* Continue + what is included */}
         <aside className="min-w-0 lg:sticky lg:top-24 lg:order-2 lg:h-fit">
-          <div className="overflow-hidden rounded-2xl border border-line bg-surface shadow-[0_1px_2px_rgb(17_17_20/0.04)]">
-            <div className="relative aspect-video w-full bg-surface-2">
-              <Image src={course.cover || DEFAULT_COVER} alt="" fill sizes="360px" className="object-cover" />
-            </div>
-            <div className="p-5">
+          <div className={cn(card, "overflow-hidden")}>
+            <div className="p-6 sm:p-7">
               <p className="text-base text-fg-muted">{t.learn.finished(done, all.length)}</p>
               <div className="mt-2.5 h-3 overflow-hidden rounded-full bg-surface-2" role="progressbar" aria-valuenow={done} aria-valuemin={0} aria-valuemax={all.length}>
                 <motion.div initial={{ width: 0 }} animate={{ width: `${pct}%` }} transition={{ duration: 0.6, ease: EASE }} className="h-full rounded-full bg-bean-600" />
@@ -279,7 +304,7 @@ function CoursePage({ mine, canGoBack }: { mine: Mine; canGoBack: boolean }) {
                 whileTap={{ scale: 0.97 }}
                 onClick={() => (resume ? play(resume) : all[0] && play(all[0]))}
                 disabled={all.length === 0}
-                className="mt-5 flex min-h-14 w-full items-center justify-center gap-3 rounded-2xl bg-bean-600 px-6 text-lg font-semibold text-white shadow-sm transition-colors hover:bg-bean-500 disabled:opacity-50"
+                className="mt-5 flex min-h-14 w-full items-center justify-center gap-3 rounded-full bg-bean-600 shadow-[var(--btn-glow)] px-6 text-lg font-semibold text-white transition-colors hover:bg-bean-700 disabled:opacity-50"
               >
                 <Play className="size-5 fill-current" /> {cta}
               </motion.button>

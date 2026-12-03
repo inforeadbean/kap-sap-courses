@@ -58,16 +58,15 @@ const digits = (n: string) => n.replace(/\D/g, "");
 export function Sidebar({ user, extra }: { user: ReactNode; extra?: ReactNode }) {
   const { t } = useT();
   return (
-    <aside className="rb-nav rb-nav-surface sticky top-0 hidden h-dvh flex-col overflow-hidden bg-[var(--nav-bg)] px-4 py-6 grain lg:flex">
-      <div aria-hidden className="rb-nav-deco pointer-events-none absolute -left-20 bottom-20 size-64 rounded-full bg-bean-700/25 blur-3xl" />
+    <aside className="rb-nav rb-nav-surface sticky top-0 hidden h-dvh flex-col overflow-hidden border-r border-[var(--nav-border)] bg-[var(--nav-bg)] px-4 py-6 lg:flex">
       <div className="relative z-10 flex h-full flex-col">
         <Link href="/student" className="flex items-center gap-2 px-3">
           <span className="rb-nav-dark-only"><Logo dark sub={false} /></span>
           <span className="rb-nav-light-only"><Logo sub={false} /></span>
           <AppName name={t.nav.appName} by={t.nav.appBy} />
         </Link>
-        <nav className="mt-9 flex-1 overflow-y-auto" aria-label="Menu" data-lenis-prevent>
-          <div className="px-3 text-xs font-medium uppercase tracking-[0.2em] text-[var(--nav-faint)]">{t.nav.menu}</div>
+        <nav className="mt-10 flex-1 overflow-y-auto" aria-label="Menu" data-lenis-prevent>
+          <div className="px-3.5 text-xs font-semibold uppercase tracking-[0.16em] text-[var(--nav-faint)]">{t.nav.menu}</div>
           <ul className="mt-3 space-y-1">
             <WithPath>
               {(path) =>
@@ -78,7 +77,7 @@ export function Sidebar({ user, extra }: { user: ReactNode; extra?: ReactNode })
                       <Link
                         href={href}
                         aria-current={active ? "page" : undefined}
-                        className={cn("relative flex min-h-12 items-center gap-3 rounded-xl px-3.5 text-base font-medium transition-colors", active ? "text-[var(--nav-active-fg)]" : "text-[var(--nav-muted)] hover:bg-[var(--nav-hover)] hover:text-[var(--nav-fg)]")}
+                        className={cn("relative flex min-h-12 items-center gap-3.5 rounded-xl px-3.5 text-base transition-colors", active ? "font-semibold text-[var(--nav-active-fg)]" : "font-medium text-[var(--nav-muted)] hover:bg-[var(--nav-hover)] hover:text-[var(--nav-fg)]")}
                       >
                         {active && <motion.span layoutId="sidebar-pill" transition={{ type: "spring", stiffness: 400, damping: 32 }} className="rb-nav-pill absolute inset-0 rounded-xl" />}
                         <Icon className="relative size-5" />
@@ -94,7 +93,9 @@ export function Sidebar({ user, extra }: { user: ReactNode; extra?: ReactNode })
 
         {extra}
 
-        <div className="mt-3 flex items-center gap-3 rounded-2xl bg-[var(--nav-card)] p-2.5">
+        <SidebarHelp />
+
+        <div className="mt-3 flex items-center gap-3 rounded-2xl bg-[var(--nav-card)] p-2.5 shadow-[0_6px_18px_-12px_rgb(21_23_28/0.25)]">
           {user}
           <form action={logout} className="ml-auto">
             <button className="grid size-10 place-items-center rounded-xl text-[var(--nav-faint)] transition-colors hover:bg-bean-600/15 hover:text-bean-600" aria-label={t.shell.logout} title={t.shell.logout}>
@@ -104,6 +105,26 @@ export function Sidebar({ user, extra }: { user: ReactNode; extra?: ReactNode })
         </div>
       </div>
     </aside>
+  );
+}
+
+/** Red "Need help?" card at the bottom of the menu: big Call and WhatsApp buttons, always in reach. */
+function SidebarHelp() {
+  const { t } = useT();
+  const phone = digits(brand.whatsapp);
+  return (
+    <div className="mt-4 rounded-3xl bg-bean-600 p-4 text-white shadow-[var(--btn-glow)]">
+      <div className="text-base font-bold">{t.shell.help}</div>
+      <p className="mt-1 text-sm leading-snug text-white/80">{t.shell.helpBody}</p>
+      <div className="mt-3 grid grid-cols-2 gap-2">
+        <a href={`tel:+${phone}`} className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full bg-white text-sm font-semibold text-bean-700 hover:bg-bean-50">
+          <Phone className="size-4" /> {t.shell.call}
+        </a>
+        <a href={`https://wa.me/${phone}`} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full bg-white/15 text-sm font-semibold text-white hover:bg-white/25">
+          <MessageCircle className="size-4" /> {t.shell.whatsapp}
+        </a>
+      </div>
+    </div>
   );
 }
 
@@ -243,15 +264,16 @@ export function MobileTabBar() {
 export function Topbar({ user, userWide, extra, tools }: { user: ReactNode; userWide?: ReactNode; extra?: ReactNode; tools?: ReactNode }) {
   const { t } = useT();
   return (
-    <header className="sticky top-0 z-30 border-b border-line bg-bg/85 backdrop-blur-xl">
-      <div className="flex h-16 items-center gap-3 px-4 sm:px-8">
+    <header className="sticky top-0 z-30 border-b border-line bg-bg/90 backdrop-blur-xl">
+      <div className="mx-auto flex h-[68px] w-full max-w-[1440px] items-center gap-3 px-4 sm:px-8 lg:px-10">
         <Link href="/student" className="lg:hidden">
           <Logo sub={false} imgClassName="h-9" />
         </Link>
         <WithPath>
           {(path) => (
-            <span className="hidden min-w-0 truncate text-base font-semibold text-fg lg:block">
-              {path?.startsWith("/student/class") ? t.shell.liveClass : (() => { const n = [...onNav].reverse().find((x) => isActive(path, x.href)); return n ? t.nav[n.key] : ""; })()}
+            <span className="hidden min-w-0 truncate text-[15px] lg:block">
+              <span className="text-fg-muted">{t.nav.appName} / </span>
+              <span className="font-semibold text-fg">{path?.startsWith("/student/class") ? t.shell.liveClass : (() => { const n = [...onNav].reverse().find((x) => isActive(path, x.href)); return n ? t.nav[n.key] : ""; })()}</span>
             </span>
           )}
         </WithPath>
