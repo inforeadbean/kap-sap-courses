@@ -219,13 +219,14 @@ function CoursePage({ mine, canGoBack }: { mine: Mine; canGoBack: boolean }) {
             {modules.map((m, mi) => {
               const mDone = m.lessons.filter((l) => l.completed).length;
               const isOpen = open === m.id;
-              const allLocked = m.lessons.every((l) => l.locked);
+              const empty = m.lessons.length === 0; // the team has not added lessons to this part yet
+              const allLocked = !empty && m.lessons.every((l) => l.locked);
               const when = course.kind === "short" ? null : mi === 4 ? t.learn.ongoing : t.learn.weeks(m.weekFrom, m.weekTo);
               return (
                 <section key={m.id} className={cn("overflow-hidden rounded-2xl border bg-surface", isOpen ? "border-line-strong" : "border-line")}>
                   <button onClick={() => toggle(m.id)} aria-expanded={isOpen} className="flex w-full items-center gap-4 p-5 text-left">
-                    <span className={cn("grid size-11 shrink-0 place-items-center rounded-xl text-base font-semibold", mDone === m.lessons.length ? "bg-emerald-50 text-emerald-700" : allLocked ? "bg-surface-2 text-fg-muted" : "bg-bean-50 text-bean-700")}>
-                      {mDone === m.lessons.length ? <Check className="size-6" strokeWidth={3} /> : allLocked ? <Lock className="size-5" /> : mi + 1}
+                    <span className={cn("grid size-11 shrink-0 place-items-center rounded-xl text-base font-semibold", !empty && mDone === m.lessons.length ? "bg-emerald-50 text-emerald-700" : empty || allLocked ? "bg-surface-2 text-fg-muted" : "bg-bean-50 text-bean-700")}>
+                      {!empty && mDone === m.lessons.length ? <Check className="size-6" strokeWidth={3} /> : allLocked ? <Lock className="size-5" /> : mi + 1}
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block text-sm text-fg-muted">
@@ -234,7 +235,7 @@ function CoursePage({ mine, canGoBack }: { mine: Mine; canGoBack: boolean }) {
                       </span>
                       <span className="block text-lg font-semibold leading-snug text-fg sm:text-xl">{m.title}</span>
                       <span className="mt-0.5 block text-sm text-fg-muted">
-                        {mDone} / {t.learn.partMeta(m.lessons.length, clock(m.lessons.reduce((a, l) => a + l.durationSec, 0)))}
+                        {empty ? t.learn.partEmpty : `${mDone} / ${t.learn.partMeta(m.lessons.length, clock(m.lessons.reduce((a, l) => a + l.durationSec, 0)))}`}
                       </span>
                     </span>
                     <ChevronDown className={cn("size-6 shrink-0 text-fg-muted transition-transform", isOpen && "rotate-180")} />

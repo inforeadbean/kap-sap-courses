@@ -3,3 +3,6 @@ node_modules/
 .env.*
 !.env.example
 .DS_Store
+
+# Source recordings (GBs); processed copies live in backend/storage/app/private/videos
+/video/

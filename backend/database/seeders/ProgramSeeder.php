@@ -162,13 +162,19 @@ class ProgramSeeder extends Seeder
             ]);
 
             foreach ($lessons as $j => $lessonTitle) {
+                // Real content only: the first lesson is the real recording. The other titles are
+                // placeholders with a 45 s sample video, created only with SEED_DEMO=true (the tests set it);
+                // otherwise the team adds the real lessons.
+                if (! ($i === 0 && $j === 0) && ! config('team.seed_demo')) {
+                    continue;
+                }
                 $module->lessons()->create([
                     'title' => $lessonTitle,
                     'type' => $i === 1 && $j === 3 ? 'pdf' : 'video',
                     // Demo content: every video lesson plays the same 45 second sample, so the whole
                     // watch, no-skip and mark-as-done flow can be tried in under a minute.
-                    'duration_sec' => ($i === 1 && $j === 3) ? 0 : 45,
-                    'video_path' => ($i === 1 && $j === 3) ? null : 'demo-lesson.mp4',
+                    'duration_sec' => ($i === 1 && $j === 3) ? 0 : ($i === 0 && $j === 0 ? 8735 : 45),
+                    'video_path' => ($i === 1 && $j === 3) ? null : ($i === 0 && $j === 0 ? 'kap-lesson-1.mp4' : 'demo-lesson.mp4'), // lesson 1 = real Zoom recording (720p, 2h25m)
                     'sort' => $j + 1,
                     'is_preview' => $i === 0 && $j === 0,
                     // Weekly modules unlock week by week; client handling spreads over the program.

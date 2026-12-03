@@ -20,3 +20,18 @@ export async function getLessonQuestions(lesson: { id: number; title: string }):
     .filter((d) => d.sessionTitle === lesson.title)
     .map((d) => ({ id: d.id, subject: d.subject, body: d.body, createdAt: d.createdAt, status: d.status, answer: d.answer, asker: shortName(d.studentName), mine: d.studentName === user.name }));
 }
+
+/**
+ * Live mode: the lesson list never carries video URLs, so the player asks Laravel for a short-lived signed URL
+ * (GET /lessons/{id}/stream, access checked there). Null when the video is not uploaded yet or the lesson is
+ * not open. Mock mode keeps the demo clip already on the lesson.
+ */
+export async function getLessonVideoUrl(lessonId: number): Promise<string | null> {
+  if (isMock) return null;
+  try {
+    const s = await apiFetch<{ url: string }>(`/lessons/${lessonId}/stream`);
+    return s.url;
+  } catch {
+    return null;
+  }
+}
