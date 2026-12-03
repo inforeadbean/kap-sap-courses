@@ -10,6 +10,7 @@ import { faqs, joinSteps, programAudience, programNotFor } from "@/content/site"
 import { SectionHead, SectionLabel } from "./sections-program";
 import { ApplyForm } from "./apply-form";
 import { cn } from "@/lib/utils";
+import { SITE_ONLY } from "@/lib/site-only";
 
 /* ───────────── How to join: four ruled steps ───────────── */
 export function HowItWorks() {
@@ -185,12 +186,14 @@ export function ApplySection() {
                 </li>
               ))}
             </ul>
+            {!SITE_ONLY && (
             <p className="mt-8 text-sm text-white/45">
-              Already a student?{" "}
-              <Link href="/login" className="font-semibold text-white underline-offset-4 hover:underline">
-                Log in to your portal
-              </Link>
-            </p>
+                Already a student?{" "}
+                <Link href="/login" className="font-semibold text-white underline-offset-4 hover:underline">
+                  Log in to your portal
+                </Link>
+              </p>
+            )}
           </Reveal>
           <Reveal delay={0.1} className="lg:col-span-7">
             <ApplyForm tone="light" />
