@@ -458,7 +458,7 @@ export function LessonPlayer({ course, lesson, prev, next, questions = [] }: Pro
 
         {/* Lesson list */}
         <aside className="min-w-0 xl:sticky xl:top-24 xl:h-fit">
-          <div className="overflow-hidden rounded-2xl border border-line bg-surface">
+          <div className="overflow-hidden rounded-3xl border border-line bg-surface">
             <div className="border-b border-line p-5">
               <h2 className="text-lg font-semibold text-fg">{P.listTitle}</h2>
               <div className="mt-1 flex items-center justify-between text-sm text-fg-muted">

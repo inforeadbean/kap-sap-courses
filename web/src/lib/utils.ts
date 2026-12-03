@@ -75,6 +75,9 @@ export function parseIdentifier(raw: string):
   const v = raw.trim();
   if (EMAIL_RE.test(v)) return { kind: "email", value: v.toLowerCase() };
   const digits = v.replace(/[\s\-()]/g, "");
+  // Dev-only test number (NEXT_PUBLIC_DEV_TEST_PHONE), never accepted in production builds.
+  const testPhone = process.env.NODE_ENV !== "production" ? process.env.NEXT_PUBLIC_DEV_TEST_PHONE?.trim() : "";
+  if (testPhone && digits.replace(/^(?:\+?91|0)/, "") === testPhone) return { kind: "phone", value: `+91${testPhone}` };
   const m = digits.match(/^(?:\+?91|0)?([6-9]\d{9})$/);
   if (m) return { kind: "phone", value: `+91${m[1]}` };
   return null;

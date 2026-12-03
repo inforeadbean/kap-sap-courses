@@ -59,7 +59,7 @@ export function DoubtsView({ initial, recentClasses }: { initial: Doubt[]; recen
             e.preventDefault();
             if (canSend) submit();
           }}
-          className="h-fit space-y-5 rounded-2xl border border-line bg-surface p-5 sm:p-6 lg:sticky lg:top-24"
+          className="h-fit space-y-5 rounded-3xl border border-transparent bg-surface p-5 shadow-[0_2px_4px_rgb(21_23_28/0.03),0_14px_34px_-16px_rgb(21_23_28/0.12)] sm:p-6 lg:sticky lg:top-24"
         >
           <h2 className="text-xl font-semibold text-fg">{T.ask}</h2>
 
@@ -117,7 +117,7 @@ export function DoubtsView({ initial, recentClasses }: { initial: Doubt[]; recen
           <ul className="space-y-4">
             <AnimatePresence initial={false} mode="popLayout">
               {doubts.map((d) => (
-                <motion.li key={d.id} layout initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="rounded-2xl border border-line bg-surface p-5">
+                <motion.li key={d.id} layout initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="rounded-3xl border border-transparent bg-surface p-5 shadow-[0_2px_4px_rgb(21_23_28/0.03),0_14px_34px_-16px_rgb(21_23_28/0.12)]">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className={cn("inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold", d.status === "answered" ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-800")}>
                       {d.status === "answered" ? <CheckCircle2 className="size-4" /> : <Clock className="size-4" />}

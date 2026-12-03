@@ -6,7 +6,6 @@ import { AdminSwitch, UserChip, UserChipSkeleton } from "@/components/portal/use
 import { getLang, getTextSize } from "@/lib/i18n/server";
 import { textSizeClass } from "@/lib/i18n/dict";
 import { cn } from "@/lib/utils";
-import { StudentAccentPicker } from "@/components/theme/student-accent-picker";
 
 export const metadata: Metadata = { title: { default: "Student portal", template: "%s · Kitchen Auto Pilot" }, robots: { index: false } };
 
@@ -39,9 +38,8 @@ async function StudentShell({ children }: { children: React.ReactNode }) {
             user={chip(true)}
             userWide={chip()}
             extra={<Suspense><AdminSwitch compact /></Suspense>}
-            tools={<StudentAccentPicker />}
           />
-          <main className="mx-auto w-full max-w-[2000px] px-4 pb-40 pt-6 sm:px-8 lg:px-10 lg:pb-16 lg:pt-10">{children}</main>
+          <main className="mx-auto w-full max-w-[1440px] px-4 pb-40 pt-6 sm:px-8 lg:px-10 lg:pb-16 lg:pt-10">{children}</main>
         </div>
         <MobileTabBar />
         <HelpButton />
