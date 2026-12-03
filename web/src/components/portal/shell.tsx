@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import { Suspense, useCallback, useEffect, useState, useSyncExternalStore, ViewTransition, type ReactNode } from "react";
-import { BookOpen, CalendarCheck, CalendarDays, ClipboardList, GraduationCap, Headset, Home, LogOut, MessageCircle, MessageCircleQuestion, MoreHorizontal, Phone, PlayCircle, Wallet, UserRound } from "lucide-react";
+import { BookOpen, CalendarCheck, ChevronDown, ChevronRight, CalendarDays, ClipboardList, GraduationCap, Headset, Home, LogOut, MessageCircle, MessageCircleQuestion, MoreHorizontal, Phone, PlayCircle, Wallet, UserRound } from "lucide-react";
 import { LangToggle, useT } from "@/components/i18n";
 import type { Dict } from "@/lib/i18n/dict";
 import { brand } from "@/content/site";
@@ -159,7 +159,16 @@ export function HelpButton({ inline = false }: { inline?: boolean }) {
   return (
     <>
       <AnimatePresence>
-        {open && <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setOpen(false)} className="fixed inset-0 z-[55] bg-ink-950/25" />}
+        {open && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setOpen(false)}
+            // Desktop: an invisible click-catcher (no dimming); phones: a light dim behind the sheet.
+            className={cn("fixed inset-0 z-[55]", inline ? "bg-transparent" : "bg-ink-950/25")}
+          />
+        )}
       </AnimatePresence>
       <div className={inline ? "relative hidden lg:block" : "fixed bottom-[5.5rem] right-4 z-[56] flex flex-col items-end gap-3 lg:hidden"}>
         <AnimatePresence>
@@ -167,34 +176,63 @@ export function HelpButton({ inline = false }: { inline?: boolean }) {
             <motion.div
               role="dialog"
               aria-label={t.shell.help}
-              initial={{ opacity: 0, y: 12, scale: 0.95 }}
+              initial={{ opacity: 0, y: inline ? -6 : 12, scale: 0.97 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 12, scale: 0.95 }}
-              transition={{ type: "spring", stiffness: 380, damping: 30 }}
-              className={cn("w-[min(20rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-line bg-surface p-5 text-fg shadow-[0_12px_32px_-8px_rgb(17_17_20/0.18)]", inline ? "absolute right-0 top-12 z-[56] origin-top-right" : "relative origin-bottom-right")} data-help-card
+              exit={{ opacity: 0, y: inline ? -6 : 12, scale: 0.97 }}
+              transition={{ type: "spring", stiffness: 420, damping: 32 }}
+              className={cn(
+                "w-[min(21rem,calc(100vw-2rem))] overflow-hidden rounded-3xl border border-line bg-surface p-5 text-fg shadow-[0_24px_60px_-20px_rgb(21_23_28/0.35)]",
+                inline ? "absolute right-0 top-[calc(100%+10px)] z-[56] origin-top-right" : "relative origin-bottom-right",
+              )}
+              data-help-card
             >
-              <div className="text-lg font-semibold">{t.shell.help}</div>
-              <p className="mt-1 text-base text-fg-muted">{t.shell.helpBody}</p>
+              <div className="flex items-start gap-3">
+                <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-bean-50 text-bean-700">
+                  <Headset className="size-5" />
+                </span>
+                <div className="min-w-0">
+                  <div className="text-lg font-bold leading-tight">{t.shell.help}</div>
+                  <p className="mt-1 text-sm leading-snug text-fg-muted">{t.shell.helpBody}</p>
+                </div>
+              </div>
               <div className="mt-4 grid gap-2">
-                <a href={`tel:+${phone}`} className="flex min-h-13 items-center justify-center gap-2 rounded-xl bg-bean-600 text-base font-semibold text-white hover:bg-bean-700">
+                <a href={`tel:+${phone}`} className="flex min-h-12 items-center justify-center gap-2 rounded-full bg-bean-600 text-base font-semibold text-white shadow-[var(--btn-glow)] transition-colors hover:bg-bean-700">
                   <Phone className="size-5" /> {t.shell.call}
                 </a>
-                <a href={`https://wa.me/${phone}`} target="_blank" rel="noreferrer" className="flex min-h-13 items-center justify-center gap-2 rounded-xl border border-line text-base font-semibold text-fg hover:bg-surface-2">
+                <a href={`https://wa.me/${phone}`} target="_blank" rel="noreferrer" className="flex min-h-12 items-center justify-center gap-2 rounded-full border border-line-strong text-base font-semibold text-fg transition-colors hover:bg-surface-2">
                   <MessageCircle className="size-5 text-emerald-600" /> {t.shell.whatsapp}
                 </a>
               </div>
+              <Link
+                href="/student/doubts"
+                onClick={() => setOpen(false)}
+                className="mt-3 flex min-h-14 items-center gap-3 rounded-2xl bg-surface-2 px-3.5 transition-colors hover:bg-bean-50"
+              >
+                <MessageCircleQuestion className="size-5 shrink-0 text-bean-600" />
+                <span className="min-w-0 flex-1 leading-tight">
+                  <span className="block text-[15px] font-semibold">{t.nav.doubts}</span>
+                  <span className="block truncate text-xs text-fg-muted">{t.home.quick.doubts}</span>
+                </span>
+                <ChevronRight className="size-4 shrink-0 text-fg-muted" />
+              </Link>
             </motion.div>
           )}
         </AnimatePresence>
         <motion.button
-          whileTap={{ scale: 0.94 }}
+          whileTap={{ scale: 0.96 }}
           onClick={() => setOpen((o) => !o)}
           aria-expanded={open}
           aria-haspopup="dialog"
-          className={cn("flex items-center gap-2 rounded-full border font-semibold transition-colors", inline ? "min-h-11 px-4 text-sm" : "min-h-12 px-4 text-base shadow-[0_4px_14px_-4px_rgb(17_17_20/0.18)]", open ? "border-ink-900 bg-ink-900 text-white" : inline ? "border-transparent bg-bean-50 text-bean-700 hover:bg-bean-100" : "border-line bg-surface text-fg hover:bg-surface-2")}
+          className={cn(
+            "flex items-center gap-2 rounded-full border font-semibold transition-[background-color,border-color,box-shadow]",
+            inline
+              ? cn("h-12 pl-4 pr-3 text-[15px]", open ? "border-bean-300 bg-bean-50 text-bean-700 ring-4 ring-bean-100" : "border-line bg-surface text-fg hover:border-line-strong hover:bg-surface-2")
+              : cn("min-h-12 px-4 text-base shadow-[0_4px_14px_-4px_rgb(17_17_20/0.18)]", open ? "border-ink-900 bg-ink-900 text-white" : "border-line bg-surface text-fg hover:bg-surface-2"),
+          )}
         >
-          <Headset className={cn("size-5", !open && "text-bean-600")} strokeWidth={1.75} />
-          {open ? t.common.close : t.shell.helpBtn}
+          <Headset className={cn("size-5", !(open && !inline) && "text-bean-600")} strokeWidth={1.9} />
+          {inline ? t.shell.helpBtn : open ? t.common.close : t.shell.helpBtn}
+          {inline && <ChevronDown className={cn("size-4 text-fg-muted transition-transform duration-200", open && "rotate-180 text-bean-600")} />}
         </motion.button>
       </div>
     </>
