@@ -29,6 +29,8 @@ const allNav: readonly { href: string; key: keyof Dict["nav"]; icon: typeof Home
 const onNav = allNav.filter((n) => isOn(n.feature));
 /** The menu is the same as the app tabs: Home, Courses, My learning, My profile (plus extras that are switched on). */
 export const portalNav = onNav.filter((n) => n.menu !== false);
+/** Desktop sidebar only: pages that are not app tabs but students look for (Ask a question, Certificate). */
+const sideExtraNav = onNav.filter((n) => n.menu === false);
 
 /** Mobile bottom bar shows four tabs; the rest live under "More". */
 const TAB_HREFS = ["/student", "/student/courses", "/student/learn", "/student/schedule", "/student/assignments", "/student/profile"];
@@ -57,49 +59,58 @@ const digits = (n: string) => n.replace(/\D/g, "");
 
 export function Sidebar({ user, extra }: { user: ReactNode; extra?: ReactNode }) {
   const { t } = useT();
+  const group = (label: string, items: typeof portalNav, path: string | null, first = false) => (
+    <div className={first ? "" : "mt-6"}>
+      <div className="px-3.5 text-xs font-semibold uppercase tracking-[0.16em] text-[var(--nav-faint)]">{label}</div>
+      <ul className="mt-2.5 space-y-1">
+        {items.map(({ href, key, icon: Icon }) => {
+          const active = isActive(path, href);
+          return (
+            <li key={href}>
+              <Link
+                href={href}
+                aria-current={active ? "page" : undefined}
+                className={cn("relative flex min-h-12 items-center gap-3.5 rounded-xl px-3.5 text-base transition-colors", active ? "font-semibold text-[var(--nav-active-fg)]" : "font-medium text-[var(--nav-muted)] hover:bg-[var(--nav-hover)] hover:text-[var(--nav-fg)]")}
+              >
+                {active && <motion.span layoutId="sidebar-pill" transition={{ type: "spring", stiffness: 400, damping: 32 }} className="rb-nav-pill absolute inset-0 rounded-xl" />}
+                <Icon className="relative size-5 shrink-0" />
+                <span className="relative truncate">{t.nav[key]}</span>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
   return (
-    <aside className="rb-nav rb-nav-surface sticky top-0 hidden h-dvh flex-col overflow-hidden border-r border-[var(--nav-border)] bg-[var(--nav-bg)] px-4 py-6 lg:flex">
+    <aside className="rb-nav rb-nav-surface sticky top-0 hidden h-dvh flex-col overflow-hidden border-r border-[var(--nav-border)] bg-[var(--nav-bg)] px-4 py-5 lg:flex">
       <div className="relative z-10 flex h-full flex-col">
-        <Link href="/student" className="flex items-center gap-2 px-3">
+        <Link href="/student" className="flex items-center gap-2.5 border-b border-[var(--nav-border)] px-2 pb-5">
           <span className="rb-nav-dark-only"><Logo dark sub={false} /></span>
           <span className="rb-nav-light-only"><Logo sub={false} /></span>
           <AppName name={t.nav.appName} by={t.nav.appBy} />
         </Link>
-        <nav className="mt-10 flex-1 overflow-y-auto" aria-label="Menu" data-lenis-prevent>
-          <div className="px-3.5 text-xs font-semibold uppercase tracking-[0.16em] text-[var(--nav-faint)]">{t.nav.menu}</div>
-          <ul className="mt-3 space-y-1">
-            <WithPath>
-              {(path) =>
-                portalNav.map(({ href, key, icon: Icon }) => {
-                  const active = isActive(path, href);
-                  return (
-                    <li key={href}>
-                      <Link
-                        href={href}
-                        aria-current={active ? "page" : undefined}
-                        className={cn("relative flex min-h-12 items-center gap-3.5 rounded-xl px-3.5 text-base transition-colors", active ? "font-semibold text-[var(--nav-active-fg)]" : "font-medium text-[var(--nav-muted)] hover:bg-[var(--nav-hover)] hover:text-[var(--nav-fg)]")}
-                      >
-                        {active && <motion.span layoutId="sidebar-pill" transition={{ type: "spring", stiffness: 400, damping: 32 }} className="rb-nav-pill absolute inset-0 rounded-xl" />}
-                        <Icon className="relative size-5" />
-                        <span className="relative">{t.nav[key]}</span>
-                      </Link>
-                    </li>
-                  );
-                })
-              }
-            </WithPath>
-          </ul>
+
+        <nav className="-mx-1 mt-5 min-h-0 flex-1 overflow-y-auto px-1 pb-2" aria-label="Menu" data-lenis-prevent>
+          <WithPath>
+            {(path) => (
+              <>
+                {group(t.nav.menu, portalNav, path, true)}
+                {sideExtraNav.length > 0 && group(t.nav.moreMenu, sideExtraNav, path)}
+              </>
+            )}
+          </WithPath>
         </nav>
 
         {extra}
 
         <SidebarHelp />
 
-        <div className="mt-3 flex items-center gap-3 rounded-2xl bg-[var(--nav-card)] p-2.5 shadow-[0_6px_18px_-12px_rgb(21_23_28/0.25)]">
-          {user}
-          <form action={logout} className="ml-auto">
-            <button className="grid size-10 place-items-center rounded-xl text-[var(--nav-faint)] transition-colors hover:bg-bean-600/15 hover:text-bean-600" aria-label={t.shell.logout} title={t.shell.logout}>
-              <LogOut className="size-[18px]" />
+        <div className="mt-3 rounded-2xl bg-[var(--nav-card)] p-2 shadow-[0_6px_18px_-12px_rgb(21_23_28/0.25)]">
+          <div className="px-1.5 pt-1">{user}</div>
+          <form action={logout} className="mt-1.5">
+            <button className="flex min-h-10 w-full items-center justify-center gap-2 rounded-xl text-sm font-semibold text-[var(--nav-muted)] transition-colors hover:bg-bean-600/10 hover:text-bean-700">
+              <LogOut className="size-4" /> {t.shell.logout}
             </button>
           </form>
         </div>
@@ -112,16 +123,18 @@ export function Sidebar({ user, extra }: { user: ReactNode; extra?: ReactNode })
 function SidebarHelp() {
   const { t } = useT();
   const phone = digits(brand.whatsapp);
+  const btn = "flex min-h-11 min-w-0 items-center justify-center gap-1 rounded-full px-1 text-sm font-semibold transition-colors";
   return (
-    <div className="mt-4 rounded-3xl bg-bean-600 p-4 text-white shadow-[var(--btn-glow)]">
-      <div className="text-base font-bold">{t.shell.help}</div>
-      <p className="mt-1 text-sm leading-snug text-white/80">{t.shell.helpBody}</p>
-      <div className="mt-3 grid grid-cols-2 gap-2">
-        <a href={`tel:+${phone}`} className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full bg-white text-sm font-semibold text-bean-700 hover:bg-bean-50">
-          <Phone className="size-4" /> {t.shell.call}
+    <div className="mt-4 rounded-3xl bg-bean-600 p-3 text-white shadow-[var(--btn-glow)]" title={t.shell.helpBody}>
+      <div className="flex items-center gap-2 px-1.5 pt-0.5 text-[15px] font-bold">
+        <Headset className="size-[18px] shrink-0" strokeWidth={2} /> {t.shell.help}
+      </div>
+      <div className="mt-2.5 grid grid-cols-2 gap-1.5">
+        <a href={`tel:+${phone}`} className={cn(btn, "bg-white text-bean-700 hover:bg-bean-50")}>
+          <Phone className="size-4 shrink-0" /> <span className="truncate">{t.shell.call}</span>
         </a>
-        <a href={`https://wa.me/${phone}`} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full bg-white/15 text-sm font-semibold text-white hover:bg-white/25">
-          <MessageCircle className="size-4" /> {t.shell.whatsapp}
+        <a href={`https://wa.me/${phone}`} target="_blank" rel="noreferrer" className={cn(btn, "bg-white/15 text-white ring-1 ring-inset ring-white/25 hover:bg-white/25")}>
+          <MessageCircle className="size-4 shrink-0" /> <span className="truncate">{t.shell.whatsapp}</span>
         </a>
       </div>
     </div>

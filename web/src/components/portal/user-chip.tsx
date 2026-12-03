@@ -24,7 +24,7 @@ export async function UserChip({ compact = false, dark = false, href }: { compac
               </span>
             )}
           </span>
-          <span className={cn("block truncate text-xs", dark ? "text-[var(--nav-faint)]" : "text-fg-muted")}>{user.email ?? user.phone}</span>
+          <span title={user.email ?? user.phone ?? undefined} className={cn("block truncate text-xs", dark ? "text-[var(--nav-faint)]" : "text-fg-muted")}>{user.email ?? user.phone}</span>
         </span>
       )}
     </>
