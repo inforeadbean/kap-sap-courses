@@ -13,11 +13,11 @@ class DatabaseSeeder extends Seeder
     {
         $this->seedSuperAdmin();
         $this->call(ProgramSeeder::class);
+        $this->call(EventSeeder::class);
 
-        if (app()->environment('local')) {
+        if (config('team.seed_demo') && ! app()->isProduction()) {
             $this->call(DemoSeeder::class);
             $this->call(CommunitySeeder::class);
-            $this->call(EventSeeder::class);
         }
     }
 

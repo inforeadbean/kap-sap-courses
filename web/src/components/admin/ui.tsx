@@ -276,13 +276,14 @@ export function RevenueChart({ data }: { data: { month: string; amount: number }
 
 /** Admissions funnel as ranked horizontal bars (one hue), each with count + step conversion. */
 export function FunnelChart({ data }: { data: { stage: string; count: number }[] }) {
-  const max = data[0]?.count ?? 1;
+  const max = data[0]?.count || 1; // 0 applications: avoid dividing by zero
   const [hover, setHover] = useState<number | null>(null);
   return (
     <Card title="Admissions funnel" action={<span className="text-xs text-fg-muted">Last 90 days</span>}>
       <ul className="space-y-3">
         {data.map((d, i) => {
-          const conv = i === 0 ? null : Math.round((d.count / data[i - 1]!.count) * 100);
+          const prev = i === 0 ? 0 : data[i - 1]!.count;
+          const conv = i === 0 ? null : prev > 0 ? Math.round((d.count / prev) * 100) : 0;
           return (
             <li key={d.stage} onPointerEnter={() => setHover(i)} onPointerLeave={() => setHover(null)} className="group">
               <div className="flex items-baseline justify-between text-sm">

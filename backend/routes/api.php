@@ -70,6 +70,7 @@ Route::prefix('v1')->group(function () {
         Route::post('admin/enrollments/{id}/final-passed', [CertificateController::class, 'markFinalPassed'])->whereNumber('id');
 
         Route::get('lessons/{id}/stream', [LessonController::class, 'stream'])->whereNumber('id');
+        Route::get('lessons/{id}/questions', [LessonController::class, 'questions'])->whereNumber('id');
         Route::post('lessons/{id}/progress', [LessonController::class, 'progress'])->whereNumber('id')->middleware('throttle:120,1');
         Route::post('lessons/{id}/complete', [LessonController::class, 'complete'])->whereNumber('id');
         Route::get('programs/{slug}/modules', [ProgramController::class, 'modules']);

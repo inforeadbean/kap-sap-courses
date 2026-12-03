@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Models\Doubt;
 use App\Models\Enrollment;
 use App\Models\Lesson;
 use App\Models\LessonProgress;
@@ -59,6 +60,31 @@ class LessonController extends Controller
         $row->save();
 
         return response()->json(['data' => $this->state($row, $lesson)]);
+    }
+
+    /** GET /lessons/{id}/questions: public Q&A on one lesson. Other students are shown as "Rohit S.". */
+    public function questions(Request $request, int $id): JsonResponse
+    {
+        $lesson = $this->accessibleLesson($request, $id);
+        $me = $request->user()->id;
+
+        $rows = Doubt::with(['user', 'answerer'])
+            ->where('category', 'Course content')
+            ->where('session_title', $lesson->title)
+            ->latest()->limit(50)->get()
+            ->map(function (Doubt $d) use ($me) {
+                [$first, $last] = array_pad(explode(' ', trim($d->user->name), 2), 2, null);
+                $row = $d->toStudentArray();
+
+                return [
+                    'id' => $row['id'], 'subject' => $row['subject'], 'body' => $row['body'], 'createdAt' => $row['createdAt'],
+                    'status' => $row['status'], 'answer' => $row['answer'],
+                    'asker' => $last ? $first.' '.mb_substr($last, 0, 1).'.' : $first,
+                    'mine' => $d->user_id === $me,
+                ];
+            })->values();
+
+        return response()->json(['data' => $rows]);
     }
 
     /** GET /lessons/{id}/stream: a short-lived signed URL for the video, after the access check. */

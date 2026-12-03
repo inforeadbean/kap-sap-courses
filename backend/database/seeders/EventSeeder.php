@@ -32,7 +32,7 @@ class EventSeeder extends Seeder
             ],
         );
 
-        if (app()->environment('local')) {
+        if (config('team.seed_demo') && ! app()->isProduction()) {
             $this->samples();
         }
     }
