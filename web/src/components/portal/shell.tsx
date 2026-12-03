@@ -319,7 +319,7 @@ export function Topbar({ user, userWide, extra, tools }: { user?: ReactNode; use
   const { t } = useT();
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-surface/90 shadow-[0_1px_0_rgb(21_23_28/0.02)] backdrop-blur-xl">
-      <div className="mx-auto flex h-[72px] w-full max-w-[1440px] items-center gap-3 px-4 sm:px-8 lg:px-10">
+      <div className="flex h-[72px] w-full items-center gap-3 px-4 sm:px-6 lg:px-8">
         <Link href="/student" className="lg:hidden">
           <Logo sub={false} imgClassName="h-9" />
         </Link>
