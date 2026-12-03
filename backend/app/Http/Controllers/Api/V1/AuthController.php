@@ -108,13 +108,15 @@ class AuthController extends Controller
     /** POST /auth/admin/login: email + password for the team (coach, admin, super admin). */
     public function adminLogin(AdminLoginRequest $request): JsonResponse
     {
-        $user = User::where('email', mb_strtolower($request->validated('email')))->first();
+        // The login field takes the email or the username (e.g. "redbean").
+        $login = mb_strtolower(trim($request->validated('email')));
+        $user = User::where(str_contains($login, '@') ? 'email' : 'username', $login)->first();
 
         // Always run a hash check so a wrong email and a wrong password take the same time.
         $passwordOk = Hash::check($request->validated('password'), $user?->password ?? Hash::make(str()->random(16)));
 
         if (! $user || ! $user->password || ! $passwordOk || ! $user->isTeam() || ! $user->is_active) {
-            return response()->json(['message' => 'Incorrect email or password.'], 422);
+            return response()->json(['message' => 'Incorrect email/username or password.'], 422);
         }
 
         return $this->tokenResponse($user, $request->validated('device_name') ?? 'web-admin');
