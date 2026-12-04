@@ -1,11 +1,10 @@
 "use client";
 
-import { PageHeader } from "./ui";
+import { PageHeader, btnPrimary, card } from "./ui";
 import { AnimatePresence, motion } from "motion/react";
 import { useState, useTransition } from "react";
 import { BookOpen, Briefcase, CheckCircle2, Clock, IndianRupee, Loader2, Send, Smartphone, Video, MessageCircleQuestion } from "lucide-react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
 import { useT, useFmt } from "@/components/i18n";
 import { askDoubt } from "@/lib/actions/student";
 import type { Doubt, DoubtCategory } from "@/lib/types";
@@ -43,14 +42,14 @@ export function DoubtsView({ initial, recentClasses }: { initial: Doubt[]; recen
       toast.success(T.sent);
     });
 
-  const input = "w-full rounded-2xl border-2 border-line bg-surface px-4 text-base text-fg outline-none transition focus:border-bean-500 focus:ring-4 focus:ring-bean-500/10";
+  const input = "w-full rounded-lg border border-line-strong bg-surface px-3.5 text-base text-fg outline-none transition focus:border-ink-900 focus:ring-2 focus:ring-ink-900/10";
   const canSend = subject.trim().length >= 5 && body.trim().length >= 10;
 
   return (
-    <div className="space-y-7">
+    <div className="space-y-6">
       <PageHeader icon={MessageCircleQuestion} title={T.title} sub={<>{T.sub}</>} />
 
-      <div className="grid grid-cols-1 gap-7 lg:grid-cols-[minmax(0,460px)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,440px)_minmax(0,1fr)]">
         <motion.form
           initial={{ opacity: 0, y: 6 }}
           animate={{ opacity: 1, y: 0 }}
@@ -59,12 +58,12 @@ export function DoubtsView({ initial, recentClasses }: { initial: Doubt[]; recen
             e.preventDefault();
             if (canSend) submit();
           }}
-          className="h-fit space-y-5 rounded-3xl border border-transparent bg-surface p-5 shadow-[0_2px_4px_rgb(21_23_28/0.03),0_14px_34px_-16px_rgb(21_23_28/0.12)] sm:p-6 lg:sticky lg:top-24"
+          className={cn(card, "h-fit space-y-5 p-5 sm:p-6 lg:sticky lg:top-24")}
         >
-          <h2 className="text-xl font-semibold text-fg">{T.ask}</h2>
+          <h2 className="text-[1.05rem] font-semibold text-fg">{T.ask}</h2>
 
           <fieldset>
-            <legend className="text-base font-semibold text-fg">1. {T.topic}</legend>
+            <legend className="text-[15px] font-medium text-fg">1. {T.topic}</legend>
             <div className="mt-2.5 grid grid-cols-2 gap-2">
               {CATEGORIES.map(({ key, icon: Icon }) => {
                 const on = category === key;
@@ -74,9 +73,9 @@ export function DoubtsView({ initial, recentClasses }: { initial: Doubt[]; recen
                     type="button"
                     onClick={() => setCategory(key)}
                     aria-pressed={on}
-                    className={cn("flex min-h-14 items-center gap-2 rounded-2xl border-2 px-3 text-left text-sm font-semibold leading-tight transition-colors", on ? "border-bean-600 bg-bean-50 text-bean-800" : "border-line text-fg hover:border-line-strong")}
+                    className={cn("flex min-h-12 items-center gap-2 rounded-lg border px-3 text-left text-sm font-medium leading-tight transition-colors", on ? "border-ink-900 bg-surface text-fg ring-1 ring-ink-900" : "border-line text-fg-muted hover:border-line-strong hover:text-fg")}
                   >
-                    <Icon className={cn("size-5 shrink-0", on ? "text-bean-600" : "text-fg-muted")} />
+                    <Icon className={cn("size-[18px] shrink-0", on ? "text-fg" : "text-fg-muted")} strokeWidth={1.75} />
                     {T.cats[key]}
                   </button>
                 );
@@ -87,7 +86,7 @@ export function DoubtsView({ initial, recentClasses }: { initial: Doubt[]; recen
           <AnimatePresence initial={false}>
             {category === "Live class" && recentClasses.length > 0 && (
               <motion.label initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="block overflow-hidden">
-                <span className="text-base font-semibold text-fg">{T.whichClass}</span>
+                <span className="text-[15px] font-medium text-fg">{T.whichClass}</span>
                 <select value={sessionTitle} onChange={(e) => setSessionTitle(e.target.value)} className={cn(input, "mt-2 min-h-13 h-13")}>
                   <option value="">—</option>
                   {recentClasses.map((c) => (
@@ -99,39 +98,39 @@ export function DoubtsView({ initial, recentClasses }: { initial: Doubt[]; recen
           </AnimatePresence>
 
           <label className="block">
-            <span className="text-base font-semibold text-fg">2. {T.subject}</span>
-            <input value={subject} onChange={(e) => setSubject(e.target.value)} className={cn(input, "mt-2 h-13")} />
+            <span className="text-[15px] font-medium text-fg">2. {T.subject}</span>
+            <input value={subject} onChange={(e) => setSubject(e.target.value)} className={cn(input, "mt-2 h-12")} />
           </label>
           <label className="block">
-            <span className="text-base font-semibold text-fg">3. {T.details}</span>
+            <span className="text-[15px] font-medium text-fg">3. {T.details}</span>
             <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={5} placeholder={T.detailsPh} className={cn(input, "mt-2 resize-none py-3 leading-relaxed")} />
           </label>
-          <Button type="submit" size="lg" className="min-h-14 w-full text-lg" disabled={pending || !canSend}>
-            {pending ? <Loader2 className="animate-spin" /> : <Send />} {T.send}
-          </Button>
+          <button type="submit" className={cn(btnPrimary, "w-full disabled:opacity-50")} disabled={pending || !canSend}>
+            {pending ? <Loader2 className="size-[18px] animate-spin" /> : <Send className="size-[18px]" />} {T.send}
+          </button>
           <p className="text-center text-sm text-fg-muted">{T.usually}</p>
         </motion.form>
 
         <motion.section initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.08, ease: EASE }}>
-          <h2 className="mb-3 text-xl font-semibold text-fg">{T.mine}</h2>
-          <ul className="space-y-4">
+          <h2 className="mb-3 text-[1.05rem] font-semibold text-fg">{T.mine}</h2>
+          <ul className="space-y-3">
             <AnimatePresence initial={false} mode="popLayout">
               {doubts.map((d) => (
-                <motion.li key={d.id} layout initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="rounded-3xl border border-transparent bg-surface p-5 shadow-[0_2px_4px_rgb(21_23_28/0.03),0_14px_34px_-16px_rgb(21_23_28/0.12)]">
+                <motion.li key={d.id} layout initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className={cn(card, "p-5")}>
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className={cn("inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold", d.status === "answered" ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-800")}>
-                      {d.status === "answered" ? <CheckCircle2 className="size-4" /> : <Clock className="size-4" />}
+                    <span className={cn("inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-[13px] font-medium ring-1 ring-inset", d.status === "answered" ? "bg-emerald-50 text-emerald-800 ring-emerald-700/15" : "bg-amber-50 text-amber-900 ring-amber-700/15")}>
+                      {d.status === "answered" ? <CheckCircle2 className="size-3.5" /> : <Clock className="size-3.5" />}
                       {d.status === "answered" ? T.answered : T.waiting}
                     </span>
                     <span className="text-sm text-fg-muted">
                       {T.cats[d.category] ?? d.category} · {fmtDate(d.createdAt)}
                     </span>
                   </div>
-                  <h3 className="mt-3 text-lg font-semibold leading-snug text-fg">{d.subject}</h3>
+                  <h3 className="mt-2.5 text-base font-semibold leading-snug text-fg">{d.subject}</h3>
                   <p className="mt-1 text-base text-fg-muted">{d.body}</p>
                   {d.answer ? (
-                    <div className="mt-4 rounded-xl border-l-4 border-emerald-500 bg-emerald-50/60 p-4 text-fg">
-                      <div className="text-sm font-medium text-bean-700">
+                    <div className="mt-4 rounded-lg border-l-2 border-emerald-600 bg-surface-2 p-4 text-fg">
+                      <div className="text-sm font-medium text-fg">
                         {d.answer.by} · {fmtDate(d.answer.at)}
                       </div>
                       <p className="mt-1.5 text-base leading-relaxed text-fg-muted">{d.answer.body}</p>
@@ -142,7 +141,7 @@ export function DoubtsView({ initial, recentClasses }: { initial: Doubt[]; recen
                 </motion.li>
               ))}
             </AnimatePresence>
-            {doubts.length === 0 && <li className="rounded-2xl border border-dashed border-line-strong py-10 text-center text-base text-fg-muted">{T.none}</li>}
+            {doubts.length === 0 && <li className="rounded-xl border border-dashed border-line-strong py-10 text-center text-base text-fg-muted">{T.none}</li>}
           </ul>
         </motion.section>
       </div>

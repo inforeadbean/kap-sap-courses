@@ -11,15 +11,49 @@ import { cn } from "@/lib/utils";
  * Sizes are rem-based, so the "Text size" setting scales everything together.
  */
 
-/** Card surface used everywhere in the portal (Look D): white, no hard border, a soft two-layer shadow, 24px radius. */
-export const card = "rounded-3xl border border-transparent bg-surface shadow-[0_2px_4px_rgb(21_23_28/0.03),0_14px_34px_-16px_rgb(21_23_28/0.12)]";
+/** Card surface used everywhere in the portal (Minimal look): white, one hairline border, no shadow, 12px corners. */
+export const card = "rounded-xl border border-line bg-surface";
 
-/** The one "look here first" card per page (Look D): a soft wash of the accent into white, dark text. */
-export const heroSoft = "rounded-3xl bg-[linear-gradient(120deg,var(--color-bean-50),#ffffff_58%)] text-fg ring-1 ring-bean-100 shadow-[0_14px_34px_-16px_rgb(var(--accent-rgb)/0.2)]";
+/** The "look here first" card. In the minimal look it is a plain card too: hierarchy comes from type, not colour. */
+export const heroSoft = card;
 
-/** Primary and secondary pill buttons (Look D). Heights stay 48px+ for easy tapping. */
-export const btnPrimary = "inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-bean-600 px-6 text-base font-semibold text-white shadow-[var(--btn-glow)] transition-colors hover:bg-bean-700";
-export const btnSecondary = "inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-line-strong bg-surface px-6 text-base font-semibold text-fg transition-colors hover:bg-surface-2";
+/** Quiet inner panel inside a card (stats, rows, notes). */
+export const panel = "rounded-lg bg-surface-2";
+
+/** Small grey label above a value or a group ("UP NEXT", "Lessons done"). */
+export const labelCls = "text-[13px] font-medium text-fg-muted";
+
+/** Primary and secondary buttons: calm rectangles with 8px corners. Heights stay 48px for easy tapping. */
+export const btnPrimary = "inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-bean-600 px-5 text-base font-semibold text-white transition-colors hover:bg-bean-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bean-600 focus-visible:ring-offset-2";
+export const btnSecondary = "inline-flex min-h-12 items-center justify-center gap-2 rounded-lg border border-line-strong bg-surface px-5 text-base font-semibold text-fg transition-colors hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink-900 focus-visible:ring-offset-2";
+
+/** Two or three tabs on a grey track, the chosen one white. Used for Explore / My courses and similar switches. */
+export function Segmented<K extends string>({ items, value, onChange, id, className }: { items: { key: K; label: ReactNode; count?: number }[]; value: K; onChange: (k: K) => void; id: string; className?: string }) {
+  return (
+    <div role="tablist" className={cn("grid w-full auto-cols-fr grid-flow-col gap-1 rounded-lg bg-surface-2 p-1 sm:w-auto", className)}>
+      {items.map((it) => {
+        const on = it.key === value;
+        return (
+          <button key={it.key} type="button" role="tab" aria-selected={on} onClick={() => onChange(it.key)} className={cn("relative flex min-h-11 items-center justify-center gap-2 rounded-md px-4 text-[15px] font-medium transition-colors", on ? "text-fg" : "text-fg-muted hover:text-fg")}>
+            {on && <motion.span layoutId={`seg-${id}`} transition={{ type: "spring", stiffness: 420, damping: 34 }} className="absolute inset-0 rounded-md bg-surface shadow-sm ring-1 ring-line" />}
+            <span className="relative">{it.label}</span>
+            {it.count !== undefined && <span className="relative text-sm tabular-nums text-fg-muted">{it.count}</span>}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Thin progress bar: red fill on a grey track. */
+export function Bar({ pct, className, tone = "brand" }: { pct: number; className?: string; tone?: "brand" | "good" }) {
+  const v = Math.max(0, Math.min(100, pct));
+  return (
+    <div className={cn("h-1.5 overflow-hidden rounded-full bg-ink-100", className)} role="progressbar" aria-valuenow={Math.round(v)} aria-valuemin={0} aria-valuemax={100}>
+      <div className={cn("h-full rounded-full transition-[width] duration-700", tone === "good" ? "bg-emerald-600" : "bg-bean-600")} style={{ width: `${v}%` }} />
+    </div>
+  );
+}
 
 /**
  * Page top: optional small line (e.g. today's date), the title, one line of help, actions on the right.
@@ -30,9 +64,9 @@ export function PageHeader({ title, sub, actions, eyebrow }: { icon?: LucideIcon
   return (
     <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
       <div className="min-w-0">
-        {eyebrow && <p className="text-sm font-medium text-fg-muted">{eyebrow}</p>}
-        <h1 className={cn("font-display text-[1.9rem] font-bold leading-[1.15] tracking-[-0.02em] text-fg sm:text-[2.35rem]", eyebrow && "mt-1")}>{title}</h1>
-        {sub && <p className="mt-1.5 max-w-2xl text-base leading-relaxed text-fg-muted">{sub}</p>}
+        {eyebrow && <p className="text-sm text-fg-muted">{eyebrow}</p>}
+        <h1 className={cn("font-display text-[1.6rem] font-semibold leading-tight tracking-[-0.02em] text-fg sm:text-[1.85rem]", eyebrow && "mt-1")}>{title}</h1>
+        {sub && <p className="mt-1 max-w-2xl text-base leading-relaxed text-fg-muted">{sub}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </header>
@@ -59,7 +93,7 @@ export function Section({
       {(title || action) && (
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           {title && (
-            <h2 className="font-display flex items-center gap-2.5 text-lg font-semibold tracking-[-0.01em] text-fg">
+            <h2 className="font-display flex items-center gap-2 text-[1.05rem] font-semibold tracking-[-0.01em] text-fg">
               {Icon && <Icon className="size-[18px] text-fg-muted" strokeWidth={1.75} />}
               {title}
             </h2>
@@ -75,19 +109,19 @@ export function Section({
 export type Tone = "good" | "bad" | "warn" | "info" | "neutral" | "brand";
 
 export const toneCls: Record<Tone, string> = {
-  good: "bg-emerald-50 text-emerald-800 ring-emerald-600/15",
-  bad: "bg-bean-50 text-bean-800 ring-bean-600/15",
-  warn: "bg-amber-50 text-amber-900 ring-amber-600/20",
-  info: "bg-sky-50 text-sky-800 ring-sky-600/15",
+  good: "bg-emerald-50 text-emerald-800 ring-emerald-700/15",
+  bad: "bg-bean-50 text-bean-800 ring-bean-700/15",
+  warn: "bg-amber-50 text-amber-900 ring-amber-700/15",
+  info: "bg-surface-2 text-fg ring-line",
   neutral: "bg-surface-2 text-fg-muted ring-line",
-  brand: "bg-bean-600 text-white ring-bean-600",
+  brand: "bg-ink-900 text-white ring-ink-900",
 };
 
 /** Status chip: colour + icon + words, never colour alone. */
 export function StatusPill({ tone, icon: Icon, children, className }: { tone: Tone; icon?: LucideIcon; children: ReactNode; className?: string }) {
   return (
-    <span className={cn("inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1 text-sm font-semibold ring-1 ring-inset", toneCls[tone], className)}>
-      {Icon && <Icon className="size-4" />}
+    <span className={cn("inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-2 py-0.5 text-[13px] font-medium ring-1 ring-inset", toneCls[tone], className)}>
+      {Icon && <Icon className="size-3.5" />}
       {children}
     </span>
   );
@@ -95,11 +129,11 @@ export function StatusPill({ tone, icon: Icon, children, className }: { tone: To
 
 export function EmptyState({ icon: Icon, title, body, action }: { icon: LucideIcon; title: ReactNode; body?: ReactNode; action?: ReactNode }) {
   return (
-    <div className="grid place-items-center rounded-2xl border border-dashed border-line-strong px-6 py-12 text-center">
-      <span className="grid size-16 place-items-center rounded-full bg-surface-2">
-        <Icon className="size-7 text-fg-muted" />
+    <div className="grid place-items-center rounded-xl border border-dashed border-line-strong px-6 py-12 text-center">
+      <span className="grid size-12 place-items-center rounded-lg border border-line bg-surface">
+        <Icon className="size-5 text-fg-muted" />
       </span>
-      <p className="mt-4 text-lg font-semibold text-fg">{title}</p>
+      <p className="mt-4 text-base font-semibold text-fg">{title}</p>
       {body && <p className="mt-1 max-w-sm text-base text-fg-muted">{body}</p>}
       {action && <div className="mt-5">{action}</div>}
     </div>
@@ -115,14 +149,14 @@ export function ToggleRow({ label, hint, on, onChange, disabled }: { label: Reac
       aria-checked={on}
       disabled={disabled}
       onClick={() => onChange(!on)}
-      className="flex min-h-16 w-full items-center gap-4 rounded-2xl px-1 py-2 text-left transition-colors hover:bg-surface-2/60 disabled:opacity-50"
+      className="flex min-h-14 w-full items-center gap-4 rounded-lg px-1 py-2 text-left transition-colors hover:bg-surface-2/60 disabled:opacity-50"
     >
       <span className="min-w-0 flex-1">
         <span className="block text-base font-medium text-fg">{label}</span>
         {hint && <span className="block text-sm text-fg-muted">{hint}</span>}
       </span>
-      <span className={cn("relative h-8 w-14 shrink-0 rounded-full transition-colors", on ? "bg-emerald-500" : "bg-ink-200")}>
-        <motion.span layout transition={{ type: "spring", stiffness: 500, damping: 32 }} className={cn("absolute top-1 size-6 rounded-full bg-white shadow", on ? "right-1" : "left-1")} />
+      <span className={cn("relative h-7 w-12 shrink-0 rounded-full transition-colors", on ? "bg-emerald-600" : "bg-ink-200")}>
+        <motion.span layout transition={{ type: "spring", stiffness: 500, damping: 32 }} className={cn("absolute top-1 size-5 rounded-full bg-white shadow-sm", on ? "right-1" : "left-1")} />
       </span>
     </button>
   );
