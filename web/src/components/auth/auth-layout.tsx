@@ -44,7 +44,11 @@ export function AuthLayout({ children, variant = "student" }: { children: ReactN
         <div className="flex flex-1 items-center justify-center py-12">
           <Suspense fallback={<div className="h-[460px] w-full max-w-[420px] animate-pulse rounded-3xl bg-cream-100" />}>{children}</Suspense>
         </div>
-        <p className="text-center text-xs text-ink-300">By continuing you agree to the Kitchen Auto Pilot terms and privacy policy.</p>
+        <p className="text-center text-xs text-ink-300">
+          By continuing you agree to the Kitchen Auto Pilot{" "}
+          <Link href="/terms" className="underline underline-offset-2 hover:text-ink-600">Terms of Service</Link> and{" "}
+          <Link href="/privacy" className="underline underline-offset-2 hover:text-ink-600">Privacy Policy</Link>.
+        </p>
       </div>
     </div>
   );

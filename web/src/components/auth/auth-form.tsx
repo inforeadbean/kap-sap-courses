@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useLayoutEffect, useState, useTransition } from "react";
 import { ArrowLeft, ArrowRight, Loader2, Lock, Mail, MessageCircle, Phone, User as UserIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { OtpInput } from "./otp-input";
@@ -52,6 +52,21 @@ export function AuthForm({ mode, googleClientId }: { mode: Mode; googleClientId?
       if (last) setIdentifier(last);
     } catch {}
   }, [isRegister]);
+
+  // Next keeps a visited page alive but hidden (Activity). When this page is hidden (after sign-in, or on
+  // leaving it), go back to the first step, so returning here after logging out shows the form, not
+  // "Welcome", and no code or error stays behind.
+  useLayoutEffect(
+    () => () => {
+      setStep("identify");
+      setCode("");
+      setError(null);
+      setMeta(null);
+      setResendIn(0);
+      setFirstName("");
+    },
+    [],
+  );
 
   useEffect(() => {
     if (resendIn <= 0) return;
