@@ -15,6 +15,13 @@ class DatabaseSeeder extends Seeder
         $this->call(ProgramSeeder::class);
         $this->call(EventSeeder::class);
 
+        // Every course needs a coach (the portal shows "by <coach>"). On a live database without the demo
+        // team, the owner (Bobby Singh, the super admin) coaches them.
+        $owner = User::where('role', Role::SuperAdmin)->orderBy('id')->first();
+        if ($owner) {
+            \App\Models\Program::whereNull('coach_id')->update(['coach_id' => $owner->id]);
+        }
+
         if (config('team.seed_demo') && ! app()->isProduction()) {
             $this->call(DemoSeeder::class);
             $this->call(CommunitySeeder::class);

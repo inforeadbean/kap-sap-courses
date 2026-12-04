@@ -3,6 +3,7 @@ import { cacheLife } from "next/cache";
 import { Logo } from "@/components/ui/logo";
 import { SocialLinks } from "@/components/marketing/social-links";
 import { brand, nav } from "@/content/site";
+import { SITE_ONLY } from "@/lib/site-only";
 
 export function Footer() {
   return (
@@ -33,7 +34,7 @@ export function Footer() {
           <ul className="mt-4 space-y-2.5 text-sm">
             <li><Link href="/programs/cgr-mastery" className="text-white/70 hover:text-white">CGR Mastery Program</Link></li>
             <li><Link href="/apply" className="text-white/70 hover:text-white">Apply for workshop</Link></li>
-            <li><Link href="/login" className="text-white/70 hover:text-white">Student login</Link></li>
+            {!SITE_ONLY && <li><Link href="/login" className="text-white/70 hover:text-white">Student login</Link></li>}
             <li><a href={`mailto:${brand.email}`} className="text-white/70 hover:text-white">{brand.email}</a></li>
           </ul>
         </div>

@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { createContext, useContext, useMemo, useState, useTransition, type ReactNode } from "react";
+import { Globe } from "lucide-react";
 import { motion } from "motion/react";
 import { dictionaries, LANG_COOKIE, TEXT_COOKIE, textSizeClass, type Dict, type Lang, type TextSize } from "@/lib/i18n/dict";
 import { cn, formatIST } from "@/lib/utils";
@@ -42,7 +43,8 @@ export const useT = () => useContext(LangContext);
 export function LangToggle({ className, dark = false }: { className?: string; dark?: boolean }) {
   const { lang, setLang, t } = useT();
   return (
-    <div role="radiogroup" aria-label={t.shell.language} className={cn("inline-flex rounded-full border p-1", dark ? "border-white/15 bg-white/5" : "border-transparent bg-surface-2", className)}>
+    <div role="radiogroup" aria-label={t.shell.language} className={cn("inline-flex items-center rounded-full border p-1", dark ? "border-white/15 bg-white/5" : "border-line bg-surface-2", className)}>
+      <Globe aria-hidden className={cn("mx-2 size-4 shrink-0", dark ? "text-white/50" : "text-fg-muted")} />
       {(
         [
           ["en", "English"],
@@ -57,9 +59,9 @@ export function LangToggle({ className, dark = false }: { className?: string; da
             aria-checked={on}
             lang={l === "hi" ? "hi" : "en"}
             onClick={() => !on && setLang(l)}
-            className={cn("relative min-h-10 rounded-full px-4 text-sm font-semibold transition-colors", on ? (dark ? "text-white" : "text-fg") : dark ? "text-white/60 hover:text-white" : "text-fg-muted hover:text-fg")}
+            className={cn("relative min-h-10 rounded-full px-3.5 text-sm font-semibold transition-colors", on ? (dark ? "text-white" : "text-bean-700") : dark ? "text-white/60 hover:text-white" : "text-fg-muted hover:text-fg")}
           >
-            {on && <motion.span layoutId={`lang-pill-${dark ? "d" : "l"}`} transition={{ type: "spring", stiffness: 400, damping: 32 }} className={cn("absolute inset-0 rounded-full", dark ? "bg-bean-600" : "bg-surface shadow-sm ring-1 ring-line")} />}
+            {on && <motion.span layoutId={`lang-pill-${dark ? "d" : "l"}`} transition={{ type: "spring", stiffness: 400, damping: 32 }} className={cn("absolute inset-0 rounded-full", dark ? "bg-bean-600" : "bg-white shadow-[0_2px_8px_-3px_rgb(21_23_28/0.25)] ring-1 ring-line")} />}
             <span className="relative">{label}</span>
           </button>
         );

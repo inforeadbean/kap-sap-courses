@@ -1,5 +1,7 @@
 "use server";
 
+import { appendFile, mkdir } from "node:fs/promises";
+import { dirname } from "node:path";
 import { z } from "zod";
 import { ApiError, apiFetch, isMock } from "../api/client";
 import type { ActionResult, LeadInput } from "../types";
@@ -13,8 +15,19 @@ export async function submitLead(input: LeadInput): Promise<ActionResult> {
   }
 
   if (isMock) {
-    console.info("[mock] lead received", parsed.data);
-    await new Promise((r) => setTimeout(r, 700));
+    // No backend yet (website-only launch): keep every lead as one JSON line in LEADS_FILE on the server,
+    // so nothing is lost; import them into Laravel when the backend goes live.
+    const file = process.env.LEADS_FILE;
+    if (file) {
+      try {
+        await mkdir(dirname(file), { recursive: true });
+        await appendFile(file, JSON.stringify({ at: new Date().toISOString(), ...parsed.data, phone: parseIdentifier(parsed.data.phone)?.value ?? parsed.data.phone }) + "\n", "utf8");
+      } catch (e) {
+        console.error("[lead] could not save", e);
+        return { ok: false, error: "Something went wrong. Please try again or WhatsApp us." };
+      }
+    }
+    console.info("[lead] received", parsed.data.name);
     return { ok: true };
   }
 

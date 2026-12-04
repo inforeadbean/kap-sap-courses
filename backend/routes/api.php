@@ -2,6 +2,8 @@
 
 use App\Http\Controllers\Api\V1\Admin\AnalyticsController;
 use App\Http\Controllers\Api\V1\Admin\BatchAdminController;
+use App\Http\Controllers\Api\V1\Admin\CourseAdminController;
+use App\Http\Controllers\Api\V1\Admin\DoubtAdminController;
 use App\Http\Controllers\Api\V1\Admin\LeadAdminController;
 use App\Http\Controllers\Api\V1\Admin\PaymentAdminController;
 use App\Http\Controllers\Api\V1\Admin\StudentAdminController;
@@ -142,6 +144,11 @@ Route::prefix('v1')->group(function () {
             Route::get('students', [StudentAdminController::class, 'index']);
             Route::get('students/{id}', [StudentAdminController::class, 'show'])->whereNumber('id');
             Route::get('batches', [BatchAdminController::class, 'index']);
+            Route::get('courses', [CourseAdminController::class, 'index']);
+            Route::get('courses/{slug}', [CourseAdminController::class, 'show']);
+            Route::get('programs/{slug}/modules', [ProgramController::class, 'modules']);
+            Route::post('doubts/{id}/answer', [DoubtAdminController::class, 'answer'])->whereNumber('id');
+            Route::delete('doubts/{id}', [DoubtAdminController::class, 'destroy'])->whereNumber('id');
 
             Route::middleware('role:admin,super_admin')->group(function () {
                 Route::get('analytics/business', [AnalyticsController::class, 'business']);
@@ -157,6 +164,10 @@ Route::prefix('v1')->group(function () {
                 Route::post('batches', [BatchAdminController::class, 'store']);
                 Route::patch('batches/{id}', [BatchAdminController::class, 'update'])->whereNumber('id');
                 Route::delete('batches/{id}', [BatchAdminController::class, 'destroy'])->whereNumber('id');
+
+                Route::post('courses', [CourseAdminController::class, 'store']);
+                Route::patch('courses/{slug}', [CourseAdminController::class, 'update']);
+                Route::delete('courses/{slug}', [CourseAdminController::class, 'destroy']);
 
                 Route::get('payments', [PaymentAdminController::class, 'index']);
                 Route::post('payments', [PaymentAdminController::class, 'store']);

@@ -155,7 +155,7 @@ function CourseCard({ mine, onOpen }: { mine: Mine; onOpen: () => void }) {
         <span className="flex min-w-0 flex-col p-6 sm:p-7">
           <span className="font-display text-2xl font-bold leading-tight tracking-[-0.02em] text-fg">{course.title}</span>
           <span className="mt-1 text-base text-fg-muted">
-            {course.coach.name} · {t.learn.partMeta(all.length, clock(totalSec))}
+            {(course.coach?.name ?? "Bobby Singh")} · {t.learn.partMeta(all.length, clock(totalSec))}
           </span>
           {resume && (
             <span className="mt-5 flex items-start gap-3 rounded-2xl bg-bean-50 p-3.5">
@@ -221,7 +221,7 @@ function CoursePage({ mine, canGoBack }: { mine: Mine; canGoBack: boolean }) {
           <h1 className="font-display mt-4 text-3xl font-extrabold leading-[1.1] tracking-[-0.02em] sm:text-[2.6rem]">{course.title}</h1>
           {course.tagline && <p className="mt-3 max-w-xl text-base leading-relaxed text-fg-muted sm:text-lg">{course.tagline}</p>}
           <p className="mt-4 text-sm text-fg-muted">
-            {t.learn.by} <span className="font-semibold text-fg">{course.coach.name}</span>
+            {t.learn.by} <span className="font-semibold text-fg">{(course.coach?.name ?? "Bobby Singh")}</span>
           </p>
           <div className="mt-5 flex flex-wrap gap-2 text-sm text-fg">
             {[course.level, t.learn.lessons(all.length), clock(totalSec)].map((c) => (

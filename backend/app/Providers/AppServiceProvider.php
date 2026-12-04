@@ -32,7 +32,11 @@ class AppServiceProvider extends ServiceProvider
             Limit::perMinute(10)->by($key($r, 'identifier')),
             Limit::perMinute(30)->by($r->ip()),
         ]);
-        RateLimiter::for('admin-login', fn (Request $r) => Limit::perMinute(5)->by($key($r, 'email')));
+        RateLimiter::for('admin-login', fn (Request $r) => [
+            Limit::perMinute(5)->by($key($r, 'email')),
+            Limit::perHour(30)->by('hour|'.$key($r, 'email')),
+            Limit::perMinute(20)->by('ip|'.$r->ip()),
+        ]);
         RateLimiter::for('password-login', fn (Request $r) => [
             Limit::perMinute(5)->by($key($r, 'username')),
             Limit::perMinute(30)->by($r->ip()),

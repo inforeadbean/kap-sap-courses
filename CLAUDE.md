@@ -6,6 +6,31 @@
 
 - **Name and courses (Nov 28, user's call):** the app, student portal and admin console are called **Kitchen Auto Pilot**. Red Bean appears only as Bobby Singh's title ("MD, Red Bean Hospitality"); the Red Bean logo stays. Do not write "Redbean team", "by Red Bean" or "Redbean Academy" in the app or portal; say "our team". The marketing site (home, `/programs/cgr-mastery`, footer) keeps the Redbean Academy / CGR copy. The app has exactly two courses: **Kitchen Auto Pilot** (`kitchen-auto-pilot`, the 16-week cohort program with batches; it replaced `cgr-mastery`; modules: Kitchen Setup, SOPs & Food Safety, Costing & Control, Team on Auto Pilot, Client Handling, Certification & Practice) and **Sales Auto Pilot** (`sales-auto-pilot`, self-paced `short`). The old 3 short courses are gone. Constants: `ProgramSeeder::KAP/SAP` (Laravel), `COURSE_KAP`, `COURSE_SAP`, `app`, `kapCurriculum` in `web/src/content/site.ts` (portal and admin use `kapCurriculum`; marketing keeps `curriculum`). Locally the API runs on **:8010** because another project sometimes holds 127.0.0.1:8000.
 
+- **LIVE (Dec 3): https://kitchenfoodconsultant.in. The website, student portal, admin console and Laravel API all run on one domain (the user did not want a subdomain).**
+  - **Server**
+    - Hostinger VPS `189.72.158.185` (SSH alias `redbean-vps`, key `~/.ssh/redbean_vps`).
+    - It is shared with the live redbeansystemmaster sites (nginx, PM2 apps `admin-crm`, `hiring`, `smartcounter` under user `redbean`, MongoDB). Never touch those.
+  - **nginx** (`/etc/nginx/sites-available/kitchenfoodconsultant.in`, certbot HTTPS for apex + www, auto-renew):
+    - `/api/*` and `/certificates/*` → Laravel through php8.4-fpm pool `kap-api` (`/etc/php/8.4/fpm/pool.d/kap-api.conf`, runs as `redbean`, socket `/run/php/kap-api.sock`).
+    - Everything else → Next.js, PM2 app `kap-web` on `127.0.0.1:10030`.
+  - **Laravel** (`/home/redbean/kap-api`)
+    - PHP 8.4 (ondrej PPA) and composer; SQLite `database/database.sqlite`.
+    - `.env` (chmod 600): `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL=https://kitchenfoodconsultant.in`, `QUEUE_CONNECTION=sync`, `SEED_DEMO=false`, `OTP_DRIVER=log` (codes only in `storage/logs/laravel.log`), no fixed OTP, super admin `info@redbeanhospitality.com` (admin login also takes the username `redbean`; the password lives only in the server `.env`, never in the repo).
+    - Videos are in `storage/app/private/videos`. `demo-lesson.mp4` and `kap-lesson-1.mp4` are a 45 s "Lesson video coming soon" placeholder; the real lesson videos still need uploading.
+  - **Next.js** (`/home/redbean/kap-web`): `.env.production.local` has `API_URL=https://kitchenfoodconsultant.in/api/v1` and `NEXT_PUBLIC_SITE_ONLY=false`.
+  - **DNS** at Hostinger: A `@` → 189.72.158.185, CNAME `www` → apex.
+  - **Redeploy** (never overwrite `.env`, `.env.production.local`, `database.sqlite` or the videos; none of them are in git):
+    1. Locally: `git archive --format=tar.gz -o kap-api.tar.gz HEAD:backend` (and `HEAD:web`), then `scp` both to `/tmp`.
+    2. Laravel, as `redbean`: extract over `/home/redbean/kap-api`, `composer install --no-dev -o`, `php8.4 artisan migrate --force && php8.4 artisan config:cache && php8.4 artisan route:cache`, then `systemctl reload php8.4-fpm`.
+    3. Web, as `redbean`: extract over `/home/redbean/kap-web`, `npm ci && npm run build`, `pm2 restart kap-web --update-env && pm2 save`.
+  - **Live data**: 1 user (super admin), 2 courses (Bobby Singh as coach), the real event, no batches and no students.
+    - The team must create a batch first (Admin → Batches). Admin → Students requires a batch; give each student a username and password, because OTP is not delivered to phones yet.
+  - **Added for live**
+    - Laravel `CourseAdminController` (`/admin/courses` CRUD, `/admin/programs/{slug}/modules`) and `DoubtAdminController` (`/admin/doubts/{id}/answer`, delete).
+    - `DatabaseSeeder` gives coach-less courses to the owner.
+    - "Send payment link" shows only when `FEATURES.fees` is on.
+  - **Still missing in Laravel** (their features are switched off): admin sessions (Zoom), assignments, `/admin/leads/{id}/payment-link`, Razorpay. Also not done: WhatsApp/email OTP senders, real lesson videos, pointing the mobile app at the live API.
+  - Website-only switch `NEXT_PUBLIC_SITE_ONLY=true` (`lib/site-only.ts`) still exists. It closes the portal and keeps leads in `LEADS_FILE`.
 - `web/` — Next.js 16.4 (App Router, React 19.3, Tailwind v4, Cache Components on). **Read `web/AGENTS.md` and `web/node_modules/next/dist/docs/` before writing Next code** — `middleware` is now `proxy.ts`, request APIs are async, uncached/runtime reads must sit inside `<Suspense>`.
   - Motion stack: `motion` (`motion/react`), `lenis` smooth scroll, React `<ViewTransition>` for route transitions.
   - Calendar: FullCalendar **v7** — everything comes from `@fullcalendar/react` subpaths (`/daygrid`, `/timegrid`, `/list`, `/themes/monarch`). Do NOT install v6 `@fullcalendar/core|daygrid|...`.

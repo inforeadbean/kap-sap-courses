@@ -13,6 +13,7 @@ class AdminLoginRequest extends FormRequest
 
     public function rules(): array
     {
-        return ['email' => ['required', 'email', 'max:120'], 'password' => ['required', 'string', 'max:200'], 'device_name' => ['nullable', 'string', 'max:60']];
+        // `email` holds the email or the username of a team member.
+        return ['email' => ['required', 'string', 'max:120'], 'password' => ['required', 'string', 'max:200'], 'device_name' => ['nullable', 'string', 'max:60']];
     }
 }
