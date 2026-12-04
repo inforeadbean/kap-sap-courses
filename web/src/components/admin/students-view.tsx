@@ -66,7 +66,7 @@ export function StudentsView({ students, batchOptions, serverNow }: { students: 
       <motion.div variants={fadeUp} className={cn("overflow-x-auto rounded-xl border border-line bg-surface", shown.length > 0 && "hidden md:block")}>
         {shown.length === 0 ? (
           <div className="p-5">
-            <Empty>No students match.</Empty>
+            <Empty>{students.length === 0 ? "No students yet. Create a batch first, then press Add student." : "No students match this batch or search."}</Empty>
           </div>
         ) : (
           <table className="w-full min-w-[760px] text-sm">

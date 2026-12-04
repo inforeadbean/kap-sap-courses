@@ -93,6 +93,7 @@ export function OverviewView({
         )}
 
         <Card title="Latest leads" action={<MoreLink href="/admin/leads">All leads</MoreLink>}>
+          {leads.length === 0 && <p className="rounded-lg bg-surface-2 px-4 py-6 text-center text-sm text-fg-muted">No leads yet. Enquiries from the website and the app show here.</p>}
           <ul className="divide-y divide-line">
             {leads.slice(0, 5).map((l) => (
               <li key={l.id} className="flex items-center gap-3 py-3">
@@ -112,6 +113,14 @@ export function OverviewView({
 
       <div className={cn("grid grid-cols-1 gap-6", FEATURES.fees && "lg:grid-cols-[1fr_1.3fr]")}>
         <Card title="Batches" action={<MoreLink href="/admin/batches">Manage</MoreLink>}>
+          {batches.length === 0 && (
+            <div className="flex flex-col items-center gap-3 rounded-lg bg-surface-2 px-4 py-6 text-center text-sm text-fg-muted">
+              No batches yet. Students of Kitchen Auto Pilot need a batch before you can add them.
+              <Link href="/admin/batches" className="inline-flex h-9 items-center rounded-lg bg-bean-600 px-3.5 text-sm font-semibold text-white hover:bg-bean-700">
+                Create the first batch
+              </Link>
+            </div>
+          )}
           <ul className="space-y-4">
             {batches.map((b) => {
               const pct = Math.round((b.seatsTaken / b.seats) * 100);
@@ -123,7 +132,7 @@ export function OverviewView({
                       {b.seatsTaken}/{b.seats} seats
                     </span>
                   </div>
-                  <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-surface-2">
+                  <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-ink-100">
                     <motion.div initial={{ width: 0 }} animate={{ width: `${pct}%` }} transition={{ duration: 1, delay: 0.3 }} className={cn("h-full rounded-full", b.status === "completed" ? "bg-ink-300" : "bg-bean-600")} />
                   </div>
                   <div className="mt-1 text-[11px] capitalize text-fg-muted">
