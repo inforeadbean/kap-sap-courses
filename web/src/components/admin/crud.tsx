@@ -60,7 +60,7 @@ export function Modal({ open, onClose, title, sub, children, footer, wide }: { o
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 24 }}
             transition={{ duration: 0.2 }}
-            className={cn("relative flex max-h-[92dvh] w-full flex-col rounded-t-3xl border border-line bg-surface shadow-2xl sm:rounded-3xl", wide ? "sm:max-w-2xl" : "sm:max-w-lg")}
+            className={cn("relative flex max-h-[92dvh] w-full flex-col rounded-t-xl border border-line bg-surface shadow-2xl sm:rounded-xl", wide ? "sm:max-w-2xl" : "sm:max-w-lg")}
           >
             <div className="flex items-start justify-between gap-4 border-b border-line px-5 py-4 sm:px-6">
               <div>
@@ -248,7 +248,7 @@ export function ConfirmDelete({
           <Button variant="outline" onClick={onClose} disabled={pending} data-autofocus>
             Keep it
           </Button>
-          <button onClick={onConfirm} disabled={pending} className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-bean-600 px-5 text-sm font-medium text-white transition-colors hover:bg-bean-500 disabled:opacity-50">
+          <button onClick={onConfirm} disabled={pending} className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-bean-600 px-5 text-sm font-medium text-white transition-colors hover:bg-bean-700 disabled:opacity-50">
             {pending ? <Loader2 className="size-4 animate-spin" /> : <Trash2 className="size-4" />}
             {confirmLabel}
           </button>
@@ -278,7 +278,7 @@ export function AddButton({ onClick, children }: { onClick: () => void; children
 
 /** Labelled Edit + Delete buttons for a row or card. Stops the click from opening the row. */
 export function RowActions({ onEdit, onDelete, dark, className, editLabel = "Edit", deleteLabel = "Delete" }: { onEdit?: () => void; onDelete?: () => void; dark?: boolean; className?: string; editLabel?: string; deleteLabel?: string }) {
-  const base = "inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors";
+  const base = "inline-flex h-9 items-center gap-1.5 rounded-lg border px-3 text-xs font-medium transition-colors";
   return (
     <span className={cn("inline-flex items-center gap-1.5", className)} onClick={(e) => e.stopPropagation()}>
       {onEdit && (

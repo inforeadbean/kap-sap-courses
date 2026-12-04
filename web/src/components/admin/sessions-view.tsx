@@ -29,7 +29,7 @@ const recUi: Record<RecordingStatus, { label: string; icon: typeof Video; cls: s
 export function RecordingPill({ status }: { status: RecordingStatus }) {
   const ui = recUi[status];
   return (
-    <span className={cn("inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-semibold", ui.cls)}>
+    <span className={cn("inline-flex items-center gap-1 whitespace-nowrap rounded-lg px-2.5 py-1 text-[11px] font-semibold", ui.cls)}>
       <ui.icon className={cn("size-3", status === "processing" && "animate-spin", status === "recording" && "animate-pulse")} />
       {ui.label}
     </span>
@@ -94,7 +94,7 @@ export function SessionsView({ initial, batches, serverNow, openNew }: { initial
       />
 
       <motion.div variants={fadeUp} className="grid gap-3 sm:grid-cols-3">
-        <div className="flex items-center gap-3 rounded-2xl border border-line bg-surface p-4">
+        <div className="flex items-center gap-3 rounded-lg border border-line bg-surface p-4">
           <span className="grid size-10 place-items-center rounded-xl bg-[#0b5cff] text-white">
             <Video className="size-5" />
           </span>
@@ -103,11 +103,11 @@ export function SessionsView({ initial, batches, serverNow, openNew }: { initial
             <div className="text-xs text-fg-muted">Server-to-Server app · not connected (demo)</div>
           </div>
         </div>
-        <div className="rounded-2xl border border-line bg-surface p-4">
+        <div className="rounded-lg border border-line bg-surface p-4">
           <div className="font-display text-2xl font-bold text-fg">{counts.ready}</div>
           <div className="text-xs text-fg-muted">recordings published to Learn</div>
         </div>
-        <div className="rounded-2xl border border-line bg-surface p-4">
+        <div className="rounded-lg border border-line bg-surface p-4">
           <div className="font-display text-2xl font-bold text-fg">{counts.processing}</div>
           <div className="text-xs text-fg-muted">processing (download → HLS)</div>
         </div>
@@ -126,7 +126,7 @@ export function SessionsView({ initial, batches, serverNow, openNew }: { initial
               <span className="text-xs text-fg-muted">{fmtDayLong(items[0]!.startsAt)}</span>
               <span className="h-px flex-1 bg-line" />
             </h2>
-            <ul className="overflow-hidden rounded-2xl border border-line bg-surface">
+            <ul className="overflow-hidden rounded-lg border border-line bg-surface">
               <AnimatePresence initial={false}>
                 {items.map((s) => {
                   const js = now ? getJoinState(s, now) : null;
@@ -254,7 +254,7 @@ function NewSessionDialog({ open, onClose, batches, onCreated }: { open: boolean
                 submit();
               }}
               data-lenis-prevent
-              className="pointer-events-auto max-h-[calc(100dvh-2rem)] w-full max-w-lg overflow-y-auto rounded-[28px] bg-surface p-6 shadow-2xl sm:p-8"
+              className="pointer-events-auto max-h-[calc(100dvh-2rem)] w-full max-w-lg overflow-y-auto rounded-xl bg-surface p-6 shadow-2xl sm:p-8"
             >
               <div className="flex items-center justify-between">
                 <h2 className="font-display text-2xl font-semibold text-fg">New class</h2>
@@ -311,7 +311,7 @@ function NewSessionDialog({ open, onClose, batches, onCreated }: { open: boolean
                     <input type="number" min={15} max={480} step={15} value={duration} onChange={(e) => setDuration(Number(e.target.value))} className={`${input} mt-1.5`} />
                   </label>
                 </div>
-                <div className="flex items-center gap-3 rounded-2xl border border-line bg-surface-2/50 p-4">
+                <div className="flex items-center gap-3 rounded-lg border border-line bg-surface-2/50 p-4">
                   <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#0b5cff] text-white">
                     <Video className="size-5" />
                   </span>

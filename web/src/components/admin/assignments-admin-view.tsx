@@ -44,10 +44,10 @@ export function AssignmentsAdminView({ initial, serverNow }: { initial: Assignme
           const pct = Math.round((a.submissions.length / a.enrolled) * 100);
           const past = +new Date(a.dueAt) < serverNow;
           return (
-            <motion.button key={a.id} variants={fadeUp} onClick={() => setSel(a.id)} className="group flex flex-col rounded-[22px] border border-line bg-surface p-5 text-left transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_18px_36px_-22px_rgb(0_0_0/0.3)]">
+            <motion.button key={a.id} variants={fadeUp} onClick={() => setSel(a.id)} className="group flex flex-col rounded-xl border border-line bg-surface p-5 text-left transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_18px_36px_-22px_rgb(0_0_0/0.3)]">
               <div className="flex items-center gap-2 text-xs text-fg-muted">
                 <ClipboardList className="size-4 text-bean-600" /> {a.moduleTitle ?? "General"}
-                {toReview > 0 && <span className="ml-auto rounded-full bg-amber-100 px-2 py-0.5 font-semibold text-amber-800">{toReview} to review</span>}
+                {toReview > 0 && <span className="ml-auto rounded-md bg-amber-100 px-2 py-0.5 font-semibold text-amber-800">{toReview} to review</span>}
               </div>
               <h3 className="mt-3 font-semibold text-fg">{a.title}</h3>
               <div className={cn("mt-1 inline-flex items-center gap-1.5 text-xs", past ? "text-fg-muted" : "text-bean-600")}>
@@ -144,7 +144,7 @@ function SubmissionCard({ s, a, onReviewed }: { s: Sub; a: AssignmentAdmin; onRe
       toast.success(`Reviewed ${s.studentName}`, { description: "The student can see the score and feedback now." });
     });
   return (
-    <li className="rounded-2xl border border-line p-4">
+    <li className="rounded-lg border border-line p-4">
       <div className="flex items-center gap-3">
         <Avatar name={s.studentName} />
         <div className="min-w-0 flex-1">
@@ -155,11 +155,11 @@ function SubmissionCard({ s, a, onReviewed }: { s: Sub; a: AssignmentAdmin; onRe
           </div>
         </div>
         {s.score !== null && !editing ? (
-          <button onClick={() => setEditing(true)} className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">
+          <button onClick={() => setEditing(true)} className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">
             <CheckCircle2 className="size-3.5" /> {s.score}/{a.maxScore}
           </button>
         ) : (
-          <span className="rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800">To review</span>
+          <span className="rounded-md bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800">To review</span>
         )}
       </div>
       <p className="mt-3 text-sm text-fg">{s.text}</p>
@@ -232,7 +232,7 @@ function CreateDialog({ open, onClose, onCreated }: { open: boolean; onClose: ()
                 e.preventDefault();
                 submit();
               }}
-              className="pointer-events-auto w-full max-w-lg rounded-[28px] bg-surface p-6 shadow-2xl sm:p-8"
+              className="pointer-events-auto w-full max-w-lg rounded-xl bg-surface p-6 shadow-2xl sm:p-8"
             >
               <div className="flex items-center justify-between">
                 <h2 className="font-display text-2xl font-semibold text-fg">New assignment</h2>

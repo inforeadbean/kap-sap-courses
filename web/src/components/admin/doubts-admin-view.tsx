@@ -24,7 +24,7 @@ export function DoubtsAdminView({ initial }: { initial: Doubt[] }) {
 
   return (
     <Page>
-      <PageHeader title="Doubts" sub="Questions from students. Answer within 24 hours; they get a WhatsApp ping when you reply." />
+      <PageHeader title="Questions" sub="Questions from students. Answer within 24 hours; they get a WhatsApp message when you reply." />
       <motion.div variants={fadeUp}>
         <Tabs id="doubts" value={f} onChange={setF} options={(["open", "answered", "all"] as F[]).map((v) => ({ value: v, label: v[0]!.toUpperCase() + v.slice(1), count: count(v) }))} />
       </motion.div>
@@ -34,7 +34,7 @@ export function DoubtsAdminView({ initial }: { initial: Doubt[] }) {
             <DoubtCard key={d.id} d={d} onDelete={() => setRemoving(d)} onAnswered={(answer) => setDoubts((xs) => xs.map((x) => (x.id === d.id ? { ...x, status: "answered", answer } : x)))} />
           ))}
         </AnimatePresence>
-        {shown.length === 0 && <Empty>Inbox zero. Nice.</Empty>}
+        {shown.length === 0 && <Empty>{f === "open" ? "No questions waiting. All answered." : "No questions here yet."}</Empty>}
       </motion.ul>
       <ConfirmDelete
         open={!!removing}
@@ -73,7 +73,7 @@ function DoubtCard({ d, onAnswered, onDelete }: { d: Doubt; onAnswered: (a: NonN
     });
 
   return (
-    <motion.li layout initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: 30 }} className="rounded-[22px] border border-line bg-surface p-5">
+    <motion.li layout initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: 30 }} className="rounded-xl border border-line bg-surface p-5">
       <div className="flex flex-wrap items-center gap-3">
         <Avatar name={d.studentName} />
         <div className="min-w-0 flex-1">
@@ -83,7 +83,7 @@ function DoubtCard({ d, onAnswered, onDelete }: { d: Doubt; onAnswered: (a: NonN
             {d.sessionTitle ? ` · ${d.sessionTitle}` : ""} · {fmtDate(d.createdAt)}, {fmtTime(d.createdAt)}
           </div>
         </div>
-        <span className={cn("inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold", d.status === "answered" ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-800")}>
+        <span className={cn("inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold", d.status === "answered" ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-800")}>
           {d.status === "answered" ? <CheckCircle2 className="size-3" /> : <Clock className="size-3" />}
           {d.status === "answered" ? "Answered" : "Open"}
         </span>
@@ -105,11 +105,11 @@ function DoubtCard({ d, onAnswered, onDelete }: { d: Doubt; onAnswered: (a: NonN
       </div>
       <p className="mt-1 text-sm text-fg-muted">{d.body}</p>
       {d.answer && !editingAnswer ? (
-        <div className="mt-4 rounded-2xl bg-ink-950 p-4 text-white">
-          <div className="text-xs text-bean-300">
+        <div className="mt-4 rounded-lg border-l-2 border-emerald-600 bg-surface-2 p-4">
+          <div className="text-xs font-medium text-fg-muted">
             {d.answer.by} · {fmtDate(d.answer.at)}
           </div>
-          <p className="mt-1.5 text-sm text-white/85">{d.answer.body}</p>
+          <p className="mt-1.5 text-sm text-fg">{d.answer.body}</p>
         </div>
       ) : (
         <form
@@ -119,7 +119,7 @@ function DoubtCard({ d, onAnswered, onDelete }: { d: Doubt; onAnswered: (a: NonN
           }}
           className="mt-4 flex flex-col gap-2 sm:flex-row"
         >
-          <textarea value={reply} onChange={(e) => setReply(e.target.value)} rows={2} placeholder="Write your answer…" aria-label={`Answer to ${d.subject}`} className="min-w-0 flex-1 resize-none rounded-2xl border border-line bg-surface p-3 text-sm outline-none transition focus:border-ink-900 focus:ring-4 focus:ring-ink-900/5" />
+          <textarea value={reply} onChange={(e) => setReply(e.target.value)} rows={2} placeholder="Write your answer…" aria-label={`Answer to ${d.subject}`} className="min-w-0 flex-1 resize-none rounded-lg border border-line bg-surface p-3 text-sm outline-none transition focus:border-ink-900 focus:ring-4 focus:ring-ink-900/5" />
           <Button type="submit" variant="dark" disabled={pending || reply.trim().length < 5} className="sm:self-end">
             {pending ? <Loader2 className="animate-spin" /> : <Send />} {editingAnswer ? "Update" : "Reply"}
           </Button>
