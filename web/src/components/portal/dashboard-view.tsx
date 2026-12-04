@@ -11,7 +11,8 @@ import { cn, durationLabel, formatINR } from "@/lib/utils";
 import { Greeting, useNow } from "./shell";
 import { useT, useFmt } from "@/components/i18n";
 import { AddToCalendar, Countdown, SessionAction, TypeChip, dayHeading } from "./session-ui";
-import { Bar, PageHeader, Section, btnPrimary, btnSecondary, card, labelCls, panel } from "@/components/portal/ui";
+import { Bar, PageHeader, Section, ShowMore, btnPrimary, btnSecondary, card, labelCls, panel } from "@/components/portal/ui";
+import { useState } from "react";
 import { kapCurriculum as curriculum } from "@/content/site";
 import { FEATURES } from "@/lib/features";
 
@@ -99,6 +100,10 @@ export function DashboardView({
   const later = upcoming.slice(1, 5);
   const js = next && now ? getJoinState(next, now) : null;
   const weekLabel = H.week(enrollment.currentWeek, enrollment.program.durationWeeks);
+  // Long notice lists open 4 at a time; pinned ones always come first.
+  const NOTICE_STEP = 4;
+  const [noticesShown, setNoticesShown] = useState(NOTICE_STEP);
+  const notices = [...announcements].sort((a, b) => Number(b.pinned) - Number(a.pinned));
 
   return (
     <motion.div initial="hidden" animate="show" variants={{ show: { transition: { staggerChildren: 0.05 } } }} className="space-y-6 lg:space-y-7">
@@ -236,12 +241,13 @@ export function DashboardView({
           )}
 
           <motion.div variants={item}>
-            <Section title={H.announcements}>
+            <Section title={H.announcements} action={notices.length > NOTICE_STEP ? <span className="text-sm text-fg-muted tabular-nums">{notices.length}</span> : undefined}>
               {announcements.length === 0 ? (
                 <p className="py-4 text-base text-fg-muted">{H.noNotices}</p>
               ) : (
+                <>
                 <ul className="-my-1 divide-y divide-line">
-                  {announcements.map((a) => (
+                  {notices.slice(0, noticesShown).map((a) => (
                     <li key={a.id} className="py-4">
                       <div className="flex flex-col gap-1 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
                         <div className="min-w-0">
@@ -258,6 +264,12 @@ export function DashboardView({
                     </li>
                   ))}
                 </ul>
+                {notices.length > NOTICE_STEP && (
+                  <div className="mt-3 border-t border-line pt-4">
+                    <ShowMore shown={noticesShown} total={notices.length} step={NOTICE_STEP} onChange={setNoticesShown} moreLabel={t.common.showMore} lessLabel={t.common.showLess} />
+                  </div>
+                )}
+                </>
               )}
             </Section>
           </motion.div>

@@ -1,6 +1,6 @@
 "use client";
 
-import { PageHeader, btnPrimary, card } from "./ui";
+import { PageHeader, SearchBox, Segmented, ShowMore, btnPrimary, card, matches } from "./ui";
 import { AnimatePresence, motion } from "motion/react";
 import { useState, useTransition } from "react";
 import { BookOpen, Briefcase, CheckCircle2, Clock, IndianRupee, Loader2, Send, Smartphone, Video, MessageCircleQuestion } from "lucide-react";
@@ -31,6 +31,13 @@ export function DoubtsView({ initial, recentClasses }: { initial: Doubt[]; recen
   const [body, setBody] = useState("");
   const [sessionTitle, setSessionTitle] = useState<string>("");
   const [pending, start] = useTransition();
+  // My questions: filter by status, search, 5 at a time.
+  const [filter, setFilter] = useState<"all" | "open" | "answered">("all");
+  const [q, setQ] = useState("");
+  const STEP = 5;
+  const [limit, setLimit] = useState(STEP);
+  const count = (f: "all" | "open" | "answered") => (f === "all" ? doubts.length : doubts.filter((d) => d.status === f).length);
+  const listed = doubts.filter((d) => (filter === "all" || d.status === filter) && matches(q, d.subject, d.body, d.answer?.body));
 
   const submit = () =>
     start(async () => {
@@ -113,9 +120,37 @@ export function DoubtsView({ initial, recentClasses }: { initial: Doubt[]; recen
 
         <motion.section initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.08, ease: EASE }}>
           <h2 className="mb-3 text-[1.05rem] font-semibold text-fg">{T.mine}</h2>
+          {doubts.length > 3 && (
+            <div className="mb-4 flex flex-col gap-3">
+              <Segmented
+                id="doubt-filter"
+                value={filter}
+                onChange={(f) => {
+                  setFilter(f);
+                  setLimit(STEP);
+                }}
+                items={[
+                  { key: "all", label: T.filters.all, count: count("all") },
+                  { key: "open", label: T.filters.open, count: count("open") },
+                  { key: "answered", label: T.filters.answered, count: count("answered") },
+                ]}
+              />
+              {doubts.length > 5 && (
+                <SearchBox
+                  value={q}
+                  onChange={(v) => {
+                    setQ(v);
+                    setLimit(STEP);
+                  }}
+                  placeholder={T.searchPh}
+                  className="w-full"
+                />
+              )}
+            </div>
+          )}
           <ul className="space-y-3">
             <AnimatePresence initial={false} mode="popLayout">
-              {doubts.map((d) => (
+              {listed.slice(0, limit).map((d) => (
                 <motion.li key={d.id} layout initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className={cn(card, "p-5")}>
                   <div className="flex flex-wrap items-center gap-2">
                     <span className={cn("inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-[13px] font-medium ring-1 ring-inset", d.status === "answered" ? "bg-emerald-50 text-emerald-800 ring-emerald-700/15" : "bg-amber-50 text-amber-900 ring-amber-700/15")}>
@@ -142,7 +177,11 @@ export function DoubtsView({ initial, recentClasses }: { initial: Doubt[]; recen
               ))}
             </AnimatePresence>
             {doubts.length === 0 && <li className="rounded-xl border border-dashed border-line-strong py-10 text-center text-base text-fg-muted">{T.none}</li>}
+            {doubts.length > 0 && listed.length === 0 && <li className="rounded-xl border border-dashed border-line-strong py-10 text-center text-base text-fg-muted">{t.common.noMatch}</li>}
           </ul>
+          <div className="mt-4">
+            <ShowMore shown={limit} total={listed.length} step={STEP} onChange={setLimit} moreLabel={t.common.showMore} lessLabel={t.common.showLess} />
+          </div>
         </motion.section>
       </div>
     </div>

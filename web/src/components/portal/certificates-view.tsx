@@ -1,19 +1,23 @@
 "use client";
 
 import Image from "next/image";
-import { Award, Check, Copy, Download, GraduationCap, Printer } from "lucide-react";
+import Link from "next/link";
+import { useState } from "react";
+import { ArrowRight, Award, Check, Copy, Download, GraduationCap, Printer } from "lucide-react";
 import { toast } from "sonner";
 import { useT } from "@/components/i18n";
 import { dictionaries } from "@/lib/i18n/dict";
 import type { CertificateEntry, CertificateStep } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import { Bar, EmptyState, PageHeader, Section, StatusPill, btnPrimary, btnSecondary, card } from "./ui";
+import { Bar, EmptyState, PageHeader, ShowMore, StatusPill, btnPrimary, btnSecondary, card } from "./ui";
 
 export function CertificatesView({ entries, studentName }: { entries: CertificateEntry[]; studentName: string }) {
   const { t } = useT();
   const T = t.certificates;
   const earned = entries.filter((e) => e.status === "earned" && e.certificate);
   const pending = entries.filter((e) => e.status !== "earned");
+  const [earnedShown, setEarnedShown] = useState(2);
+  const [pendingShown, setPendingShown] = useState(6);
 
   return (
     <div className="space-y-6">
@@ -25,21 +29,24 @@ export function CertificatesView({ entries, studentName }: { entries: Certificat
         <section className="space-y-4">
           <h2 className="font-display text-[1.05rem] font-semibold text-fg">{T.earned}</h2>
           <div className="grid grid-cols-1 gap-5">
-            {earned.map((e) => (
+            {earned.slice(0, earnedShown).map((e) => (
               <EarnedCard key={e.course.slug} entry={e} fallbackName={studentName} />
             ))}
           </div>
+          <ShowMore shown={earnedShown} total={earned.length} step={2} onChange={setEarnedShown} moreLabel={t.common.showMore} lessLabel={t.common.showLess} />
         </section>
       )}
 
       {pending.length > 0 && (
         <section className="space-y-4">
           <h2 className="font-display text-[1.05rem] font-semibold text-fg">{T.pending}</h2>
-          <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-            {pending.map((e) => (
-              <PendingCard key={e.course.slug} entry={e} />
+          {/* One row per course, so many unfinished courses stay easy to scan */}
+          <ul className={cn(card, "divide-y divide-line overflow-hidden")}>
+            {pending.slice(0, pendingShown).map((e) => (
+              <PendingRow key={e.course.slug} entry={e} />
             ))}
-          </div>
+          </ul>
+          <ShowMore shown={pendingShown} total={pending.length} step={6} onChange={setPendingShown} moreLabel={t.common.showMore} lessLabel={t.common.showLess} />
         </section>
       )}
     </div>
@@ -181,35 +188,50 @@ function Signature({ name, role }: { name: string; role: string }) {
   );
 }
 
-function PendingCard({ entry }: { entry: CertificateEntry }) {
+/** An unfinished course: its steps in one line each, a progress bar and a way back to the course. */
+function PendingRow({ entry }: { entry: CertificateEntry }) {
   const { t } = useT();
   const T = t.certificates;
   const total = entry.steps.length;
+  // Lessons are the step that moves most; the bar follows them when there is a count, else the steps.
+  const lessons = entry.steps.find((s) => s.key === "lessons" && s.total > 0);
+  const pct = lessons ? (lessons.current / lessons.total) * 100 : (entry.stepsDone / Math.max(1, total)) * 100;
   return (
-    <Section title={entry.course.title} action={<span className="text-sm font-medium text-fg-muted">{T.stepsDone(entry.stepsDone, total)}</span>}>
-      <Bar pct={(entry.stepsDone / total) * 100} tone="good" className="mb-4" />
-      <ol className="divide-y divide-line rounded-lg border border-line">
-        {entry.steps.map((s) => (
-          <StepRow key={s.key} step={s} />
-        ))}
-      </ol>
-    </Section>
+    <li className="flex flex-col gap-4 p-5 md:flex-row md:items-center md:gap-6">
+      <div className="min-w-0 flex-1">
+        <div className="text-base font-semibold leading-snug text-fg">{entry.course.title}</div>
+        <ul className="mt-1.5 space-y-1">
+          {entry.steps.map((s) => (
+            <StepLine key={s.key} step={s} />
+          ))}
+        </ul>
+      </div>
+      <div className="flex items-center gap-4 md:w-[22rem] md:shrink-0">
+        <div className="min-w-0 flex-1">
+          <Bar pct={pct} tone="good" />
+          <div className="mt-1.5 text-sm text-fg-muted tabular-nums">{lessons ? `${Math.round(pct)}%` : T.stepsDone(entry.stepsDone, total)}</div>
+        </div>
+        <Link href={`/student/learn?course=${entry.course.slug}`} className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg border border-line px-3.5 text-sm font-semibold text-fg transition-colors hover:bg-surface-2">
+          {t.learn.resume} <ArrowRight className="size-4" />
+        </Link>
+      </div>
+    </li>
   );
 }
 
-function StepRow({ step: s }: { step: CertificateStep }) {
+function StepLine({ step: s }: { step: CertificateStep }) {
   const { t } = useT();
   const T = t.certificates;
   const count = s.key === "final" ? null : s.unit === "%" ? T.now(s.current) : s.total > 0 ? T.of(s.current, s.total) : null;
   const hint = !s.done && s.key === "final" ? T.finalHint : null;
   return (
-    <li className="flex items-start gap-3 p-3.5">
-      <span className={cn("mt-0.5 grid size-6 shrink-0 place-items-center rounded-full", s.done ? "bg-emerald-600 text-white" : "border border-line-strong")}>
-        {s.done && <Check className="size-3.5" strokeWidth={3} />}
+    <li className="flex items-start gap-2 text-sm">
+      <span className={cn("mt-0.5 grid size-4 shrink-0 place-items-center rounded-full", s.done ? "bg-emerald-600 text-white" : "border border-line-strong")}>
+        {s.done && <Check className="size-2.5" strokeWidth={3.5} />}
       </span>
-      <span className="min-w-0">
-        <span className={cn("block text-[15px]", s.done ? "text-fg-muted line-through decoration-line-strong" : "text-fg")}>{T.steps[s.key] ?? s.label}</span>
-        {(count || hint) && <span className="text-sm text-fg-muted">{[count, hint].filter(Boolean).join(" · ")}</span>}
+      <span className={cn(s.done ? "text-fg-muted line-through decoration-line-strong" : "text-fg")}>
+        {T.steps[s.key] ?? s.label}
+        {(count || hint) && <span className="text-fg-muted">{" · "}{[count, hint].filter(Boolean).join(" · ")}</span>}
       </span>
     </li>
   );
