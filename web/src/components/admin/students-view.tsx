@@ -3,13 +3,13 @@
 import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
 import { useMemo, useState } from "react";
-import { Mail, MessageCircle, Pencil, Trash2, X } from "lucide-react";
+import { Mail, MessageCircle, Pencil, Trash2, X, ChevronRight } from "lucide-react";
 import { deleteStudent, saveStudent, type StudentInput } from "@/lib/actions/admin-crud";
 import { AddButton, ConfirmDelete, FormError, FormFooter, Modal, NumberInput, Select, TextInput, useAdminAction } from "./crud";
 import type { StudentRow } from "@/lib/types";
 import { FEATURES } from "@/lib/features";
 import { cn, fmtDate, formatINR } from "@/lib/utils";
-import { Avatar, Bar, Empty, Page, PageHeader, SearchInput, Tabs, fadeUp } from "./ui";
+import { Avatar, Bar, Empty, Page, PageHeader, SearchInput, Tabs, fadeUp, MoreRows } from "./ui";
 
 type BatchOption = { name: string; price: number };
 
@@ -21,6 +21,8 @@ export function StudentsView({ students, batchOptions, serverNow }: { students: 
   const [batch, setBatch] = useState<string>("all");
   const [q, setQ] = useState("");
   const [sel, setSel] = useState<StudentRow | null>(null);
+  const STEP = 25;
+  const [limit, setLimit] = useState(STEP);
 
   const shown = students.filter((s) => (batch === "all" || s.batchName === batch) && (!q || `${s.name} ${s.email} ${s.phone}`.toLowerCase().includes(q.toLowerCase())));
 
@@ -34,11 +36,34 @@ export function StudentsView({ students, batchOptions, serverNow }: { students: 
     <Page>
       <PageHeader title="Students" sub={`${students.length} enrolled across ${batches.length} batches`} actions={<AddButton onClick={() => setEditing("new")}>Add student</AddButton>} />
       <motion.div variants={fadeUp} className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <Tabs id="batch" value={batch} onChange={setBatch} options={[{ value: "all", label: "All batches", count: students.length }, ...batches.map((b) => ({ value: b, label: b.split(" · ")[0]!, count: students.filter((s) => s.batchName === b).length }))]} />
-        <SearchInput value={q} onChange={setQ} placeholder="Search students…" />
+        <Tabs id="batch" value={batch} onChange={(v) => { setBatch(v); setLimit(STEP); }} options={[{ value: "all", label: "All batches", count: students.length }, ...batches.map((b) => ({ value: b, label: b.split(" · ")[0]!, count: students.filter((s) => s.batchName === b).length }))]} />
+        <SearchInput value={q} onChange={(v) => { setQ(v); setLimit(STEP); }} placeholder="Search students…" />
       </motion.div>
 
-      <motion.div variants={fadeUp} className="overflow-x-auto rounded-[24px] border border-line bg-surface">
+      {/* Phones: one simple row per student (tap to open). From tablet width up: the full table. */}
+      {shown.length > 0 && (
+        <motion.ul variants={fadeUp} className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface md:hidden">
+          {shown.slice(0, limit).map((s) => (
+            <li key={s.id}>
+              <button onClick={() => setSel(s)} className={cn("flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-surface-2/60", s.status === "cancelled" && "opacity-50")}>
+                <Avatar name={s.name} />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-medium text-fg">{s.name}</span>
+                  <span className="block truncate text-xs capitalize text-fg-muted">
+                    {s.batchName.split(" · ")[0]} · {s.status}
+                  </span>
+                  <span className="mt-1.5 flex items-center gap-2">
+                    <Bar value={s.progressPct} />
+                    <span className="w-9 shrink-0 text-right text-xs tabular-nums text-fg-muted">{s.progressPct}%</span>
+                  </span>
+                </span>
+                <ChevronRight className="size-4 shrink-0 text-fg-muted" />
+              </button>
+            </li>
+          ))}
+        </motion.ul>
+      )}
+      <motion.div variants={fadeUp} className={cn("overflow-x-auto rounded-xl border border-line bg-surface", shown.length > 0 && "hidden md:block")}>
         {shown.length === 0 ? (
           <div className="p-5">
             <Empty>No students match.</Empty>
@@ -56,7 +81,7 @@ export function StudentsView({ students, batchOptions, serverNow }: { students: 
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
-              {shown.map((s, i) => {
+              {shown.slice(0, limit).map((s, i) => {
                 const pay = payState(s);
                 return (
                   <motion.tr
@@ -112,24 +137,22 @@ export function StudentsView({ students, batchOptions, serverNow }: { students: 
           </table>
         )}
       </motion.div>
+      <MoreRows shown={limit} total={shown.length} step={STEP} onChange={setLimit} />
 
       <AnimatePresence>
         {sel && (
           <>
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setSel(null)} className="fixed inset-0 z-50 bg-ink-950/40 backdrop-blur-sm" />
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setSel(null)} className="fixed inset-0 z-50 bg-ink-950/30" />
             <motion.aside role="dialog" aria-modal aria-label={sel.name} initial={{ x: "100%" }} animate={{ x: 0 }} exit={{ x: "100%" }} transition={{ type: "spring", stiffness: 300, damping: 34 }} className="fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col bg-surface shadow-2xl">
-              <div className="relative overflow-hidden bg-ink-950 p-6 text-white">
-                <div aria-hidden className="absolute -right-16 -top-16 size-56 rounded-full bg-bean-600/40 blur-3xl" />
-                <button onClick={() => setSel(null)} className="relative ml-auto grid size-9 place-items-center rounded-full bg-white/10 hover:bg-white/20" aria-label="Close">
+              <div className="flex items-start gap-4 border-b border-line p-6">
+                <Avatar name={sel.name} className="size-12 text-base" />
+                <div className="min-w-0 flex-1">
+                  <h2 className="font-display truncate text-xl font-semibold text-fg">{sel.name}</h2>
+                  <p className="text-sm text-fg-muted">{sel.batchName}</p>
+                </div>
+                <button onClick={() => setSel(null)} className="grid size-9 shrink-0 place-items-center rounded-lg text-fg-muted hover:bg-surface-2 hover:text-fg" aria-label="Close">
                   <X className="size-4" />
                 </button>
-                <div className="relative flex items-center gap-4">
-                  <Avatar name={sel.name} className="size-14 rounded-2xl from-bean-400 to-bean-700 text-lg" />
-                  <div>
-                    <h2 className="font-display text-2xl font-semibold">{sel.name}</h2>
-                    <p className="text-sm text-white/55">{sel.batchName}</p>
-                  </div>
-                </div>
               </div>
               <div className="flex-1 space-y-5 overflow-y-auto p-6 text-sm" data-lenis-prevent>
                 <div className="grid grid-cols-2 gap-3">
@@ -138,9 +161,9 @@ export function StudentsView({ students, batchOptions, serverNow }: { students: 
                     ...(FEATURES.attendance ? [["Attendance", `${sel.attendancePct}%`]] : []),
                     ...(FEATURES.fees ? [["Paid", formatINR(sel.paid)], ["Balance", formatINR(sel.total - sel.paid)]] : []),
                   ].map(([k, v]) => (
-                    <div key={k} className="rounded-2xl bg-surface-2 p-4">
+                    <div key={k} className="rounded-lg bg-surface-2 p-4">
                       <div className="text-xs text-fg-muted">{k}</div>
-                      <div className="font-display mt-1 text-xl font-bold text-fg">{v}</div>
+                      <div className="font-display mt-1 text-xl font-semibold text-fg">{v}</div>
                     </div>
                   ))}
                 </div>
@@ -159,13 +182,13 @@ export function StudentsView({ students, batchOptions, serverNow }: { students: 
                 </dl>
               </div>
               <div className="flex flex-wrap gap-2 border-t border-line p-5">
-                <Link href={`/admin/students/${sel.id}`} className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-ink-900 text-sm font-semibold text-white hover:bg-ink-700">
+                <Link href={`/admin/students/${sel.id}`} className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-ink-900 text-sm font-semibold text-white hover:bg-ink-700">
                   View full profile & analytics
                 </Link>
-                <a href={`https://wa.me/${sel.phone.replace(/\D/g, "")}`} target="_blank" rel="noreferrer" className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-full bg-emerald-600 text-sm font-medium text-white hover:bg-emerald-500">
+                <a href={`https://wa.me/${sel.phone.replace(/\D/g, "")}`} target="_blank" rel="noreferrer" className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-lg bg-emerald-600 text-sm font-medium text-white hover:bg-emerald-700">
                   <MessageCircle className="size-4" /> WhatsApp
                 </a>
-                <a href={`mailto:${sel.email}`} className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-full border border-line text-sm font-medium text-fg hover:bg-surface-2">
+                <a href={`mailto:${sel.email}`} className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-lg border border-line-strong text-sm font-medium text-fg hover:bg-surface-2">
                   <Mail className="size-4" /> Email
                 </a>
                 <button
@@ -173,7 +196,7 @@ export function StudentsView({ students, batchOptions, serverNow }: { students: 
                     setEditing(sel);
                     setSel(null);
                   }}
-                  className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-full border border-line text-sm font-medium text-fg hover:bg-surface-2"
+                  className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-lg border border-line-strong text-sm font-medium text-fg hover:bg-surface-2"
                 >
                   <Pencil className="size-4" /> Edit
                 </button>
@@ -182,7 +205,7 @@ export function StudentsView({ students, batchOptions, serverNow }: { students: 
                     setRemoving(sel);
                     setSel(null);
                   }}
-                  className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-full border border-line text-sm font-medium text-fg-muted hover:border-bean-200 hover:bg-bean-50 hover:text-bean-700"
+                  className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-lg border border-line-strong text-sm font-medium text-fg-muted hover:border-bean-200 hover:bg-bean-50 hover:text-bean-700"
                 >
                   <Trash2 className="size-4" /> Remove
                 </button>

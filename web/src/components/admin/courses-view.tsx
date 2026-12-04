@@ -68,7 +68,7 @@ export function CoursesView({ initial, embedded = false }: { initial: ProgramMod
           e.target.value = "";
         }}
       />
-      <motion.p variants={fadeUp} className="rounded-2xl border border-line bg-surface px-4 py-3 text-sm text-fg-muted">
+      <motion.p variants={fadeUp} className="rounded-lg border border-line bg-surface px-4 py-3 text-sm text-fg-muted">
         Zoom class recordings are added automatically under <span className="font-medium text-fg">Learn → Class recordings</span>. Upload edited or pre-recorded lessons here.
       </motion.p>
       <div className="space-y-3">
@@ -76,20 +76,20 @@ export function CoursesView({ initial, embedded = false }: { initial: ProgramMod
           const isOpen = open === m.id;
           const ups = uploads.filter((u) => u.moduleId === m.id);
           return (
-            <motion.section key={m.id} variants={fadeUp} className="overflow-hidden rounded-[22px] border border-line bg-surface">
+            <motion.section key={m.id} variants={fadeUp} className="overflow-hidden rounded-xl border border-line bg-surface">
               <div className="flex items-center gap-4 p-5">
                 <button onClick={() => setOpen(isOpen ? null : m.id)} aria-expanded={isOpen} className="flex min-w-0 flex-1 items-center gap-4 text-left">
-                  <span className="font-display grid size-11 shrink-0 place-items-center rounded-2xl bg-ink-900 text-sm font-bold text-white">0{mi + 1}</span>
+                  <span className="grid size-9 shrink-0 place-items-center rounded-full border border-line-strong text-sm font-semibold text-fg-muted">{mi + 1}</span>
                   <span className="min-w-0">
-                    <span className="block truncate font-display text-lg font-semibold text-fg">{m.title}</span>
+                    <span className="block truncate font-display text-base font-semibold text-fg">{m.title}</span>
                     <span className="block truncate text-xs text-fg-muted">
                       {mi === 4 ? "Ongoing" : m.weekFrom === m.weekTo ? `Week ${m.weekFrom}` : `Weeks ${m.weekFrom}–${m.weekTo}`} · {m.lessons.length} lessons
                     </span>
                   </span>
                   <ChevronDown className={cn("ml-auto size-5 shrink-0 text-fg-muted transition-transform", isOpen && "rotate-180")} />
                 </button>
-                <button onClick={() => pick(m.id)} className="hidden items-center gap-1.5 rounded-full border border-line px-3.5 py-2 text-sm font-medium text-fg hover:bg-surface-2 sm:inline-flex">
-                  <UploadCloud className="size-4 text-bean-600" /> Upload
+                <button onClick={() => pick(m.id)} className="hidden items-center gap-1.5 rounded-lg border border-line px-3.5 py-2 text-sm font-medium text-fg hover:bg-surface-2 sm:inline-flex">
+                  <UploadCloud className="size-4 text-fg-muted" /> Upload
                 </button>
               </div>
               <AnimatePresence initial={false}>
@@ -129,7 +129,7 @@ export function CoursesView({ initial, embedded = false }: { initial: ProgramMod
 function LessonRow({ l }: { l: Lesson }) {
   return (
     <li className="flex items-center gap-4 px-5 py-3">
-      <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-bean-50 text-bean-600">{l.type === "pdf" ? <FileText className="size-4" /> : <PlayCircle className="size-4" />}</span>
+      <span className="grid size-9 shrink-0 place-items-center rounded-lg border border-line text-fg-muted">{l.type === "pdf" ? <FileText className="size-4" /> : <PlayCircle className="size-4" />}</span>
       <div className="min-w-0 flex-1">
         <div className="truncate text-sm font-medium text-fg">
           {l.order > 99 ? "New" : `${l.order}.`} {l.title}
@@ -137,11 +137,11 @@ function LessonRow({ l }: { l: Lesson }) {
         <div className="text-xs text-fg-muted">{l.type === "pdf" ? "PDF" : secondsLabel(l.durationSec)}</div>
       </div>
       {l.isPreview && (
-        <span className="inline-flex items-center gap-1 rounded-full bg-gold-400/25 px-2 py-0.5 text-[10px] font-medium text-amber-800">
+        <span className="inline-flex items-center gap-1 rounded-lg bg-gold-400/25 px-2 py-0.5 text-[10px] font-medium text-amber-800">
           <Eye className="size-3" /> Free preview
         </span>
       )}
-      <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-semibold", l.locked ? "bg-surface-2 text-fg-muted" : "bg-emerald-50 text-emerald-700")}>{l.locked ? "Unlocks later" : "Live"}</span>
+      <span className={cn("rounded-md px-2 py-0.5 text-[10px] font-semibold", l.locked ? "bg-surface-2 text-fg-muted" : "bg-emerald-50 text-emerald-700")}>{l.locked ? "Unlocks later" : "Live"}</span>
     </li>
   );
 }

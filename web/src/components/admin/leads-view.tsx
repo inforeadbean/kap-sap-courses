@@ -11,7 +11,7 @@ import { deleteLead, saveLead, type LeadInput } from "@/lib/actions/admin-crud";
 import { AddButton, ConfirmDelete, FormError, FormFooter, Modal, RowActions, Select, TextArea, TextInput, useAdminAction } from "./crud";
 import type { Lead, LeadStatus } from "@/lib/types";
 import { cn, fmtDate } from "@/lib/utils";
-import { Avatar, Empty, LeadPill, Page, PageHeader, SearchInput, Tabs, fadeUp, leadStatusLabel } from "./ui";
+import { Avatar, Empty, LeadPill, Page, PageHeader, SearchInput, Tabs, fadeUp, leadStatusLabel, MoreRows } from "./ui";
 
 type Filter = "all" | LeadStatus;
 
@@ -20,6 +20,8 @@ export function LeadsView({ initial }: { initial: Lead[] }) {
   const [filter, setFilter] = useState<Filter>("new");
   const [q, setQ] = useState("");
   const [open, setOpen] = useState<number | null>(null);
+  const STEP = 25;
+  const [limit, setLimit] = useState(STEP);
   const [, start] = useTransition();
   const [editing, setEditing] = useState<Lead | "new" | null>(null);
   const [removing, setRemoving] = useState<Lead | null>(null);
@@ -65,13 +67,13 @@ export function LeadsView({ initial }: { initial: Lead[] }) {
         <Tabs
           id="leads"
           value={filter}
-          onChange={setFilter}
+          onChange={(v) => { setFilter(v); setLimit(STEP); }}
           options={(["new", "contacted", "approved", "rejected", "all"] as Filter[]).map((v) => ({ value: v, label: v === "all" ? "All" : leadStatusLabel(v), count: counts[v] }))}
         />
-        <SearchInput value={q} onChange={setQ} placeholder="Search name, phone, city…" />
+        <SearchInput value={q} onChange={(v) => { setQ(v); setLimit(STEP); }} placeholder="Search name, phone, city…" />
       </motion.div>
 
-      <motion.div variants={fadeUp} className="overflow-hidden rounded-[24px] border border-line bg-surface">
+      <motion.div variants={fadeUp} className="overflow-hidden rounded-xl border border-line bg-surface">
         <div className="hidden grid-cols-[1.4fr_1fr_0.8fr_0.8fr_auto] gap-4 border-b border-line px-5 py-3 text-xs font-medium uppercase tracking-wider text-fg-muted md:grid">
           <span>Lead</span>
           <span>Contact</span>
@@ -86,7 +88,7 @@ export function LeadsView({ initial }: { initial: Lead[] }) {
         ) : (
           <ul className="divide-y divide-line">
             <AnimatePresence initial={false} mode="popLayout">
-              {shown.map((l) => {
+              {shown.slice(0, limit).map((l) => {
                 const isOpen = open === l.id;
                 return (
                   <motion.li key={l.id} layout initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 24, transition: { duration: 0.2 } }} transition={{ duration: 0.35 }}>
@@ -124,10 +126,10 @@ export function LeadsView({ initial }: { initial: Lead[] }) {
                               <div className="mt-3 text-xs text-fg-muted">Assigned to: {l.assignedTo ?? "Unassigned"}</div>
                             </div>
                             <div className="flex flex-wrap content-start gap-2 md:justify-end">
-                              <a href={`https://wa.me/${l.phone.replace(/\D/g, "")}`} target="_blank" rel="noreferrer" className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line bg-surface px-3.5 text-sm text-fg hover:bg-surface-2">
+                              <a href={`https://wa.me/${l.phone.replace(/\D/g, "")}`} target="_blank" rel="noreferrer" className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-line bg-surface px-3.5 text-sm text-fg hover:bg-surface-2">
                                 <MessageCircle className="size-4 text-emerald-600" /> WhatsApp
                               </a>
-                              <a href={`mailto:${l.email}`} className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line bg-surface px-3.5 text-sm text-fg hover:bg-surface-2">
+                              <a href={`mailto:${l.email}`} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-line bg-surface px-3.5 text-sm text-fg hover:bg-surface-2">
                                 <Mail className="size-4" /> Email
                               </a>
                               {l.status === "new" && (
@@ -168,6 +170,7 @@ export function LeadsView({ initial }: { initial: Lead[] }) {
           </ul>
         )}
       </motion.div>
+      <MoreRows shown={limit} total={shown.length} step={STEP} onChange={setLimit} />
 
       <LeadForm
         key={editing === "new" ? "new" : (editing?.id ?? "none")}

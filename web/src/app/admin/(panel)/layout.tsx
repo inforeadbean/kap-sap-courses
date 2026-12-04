@@ -6,7 +6,7 @@ import { getAllDoubts, getLeads } from "@/lib/api/data-admin";
 
 export const metadata: Metadata = { title: { default: "Admin console", template: "%s · Kitchen Auto Pilot admin" }, robots: { index: false } };
 
-const Count = ({ n }: { n: number }) => (n ? <span className="relative ml-auto rounded-full bg-[var(--nav-chip)] px-2 py-0.5 text-[11px] tabular-nums">{n}</span> : null);
+const Count = ({ n }: { n: number }) => (n ? <span className="relative ml-auto rounded-md bg-bean-600 px-1.5 py-px text-[11px] font-semibold tabular-nums text-white">{n}</span> : null);
 async function NewLeadsBadge() {
   return <Count n={(await getLeads()).filter((l) => l.status === "new").length} />;
 }
@@ -21,11 +21,11 @@ export default function AdminPanelLayout({ children }: LayoutProps<"/admin">) {
     </Suspense>
   );
   return (
-    <div className="rb-themed min-h-dvh bg-bg lg:grid lg:grid-cols-[272px_minmax(0,1fr)]">
+    <div className="admin-ui rb-themed min-h-dvh bg-bg lg:grid lg:grid-cols-[248px_minmax(0,1fr)]">
       <AdminSidebar user={chip({ dark: true })} badges={{ "/admin/leads": <Suspense><NewLeadsBadge /></Suspense>, "/admin/doubts": <Suspense><OpenDoubtsBadge /></Suspense> }} />
       <div className="rb-canvas min-w-0">
         <AdminTopbar user={chip({})} mobileUser={chip({ dark: true })} />
-        <main className="mx-auto w-full max-w-[2000px] px-4 pb-16 pt-6 sm:px-8 lg:px-10">{children}</main>
+        <main className="mx-auto w-full max-w-[1600px] px-4 pb-16 pt-6 sm:px-6 lg:px-8 lg:pt-8">{children}</main>
       </div>
     </div>
   );
