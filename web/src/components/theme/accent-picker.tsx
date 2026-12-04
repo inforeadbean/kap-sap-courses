@@ -33,14 +33,14 @@ const EN_LABELS: AccentLabels = {
   selected: "Selected",
   names: Object.fromEntries(ACCENTS.map((a) => [a.id, a.en])) as Record<AccentId, string>,
   navStyle: "Menu style",
-  navRedBlack: "Red-Black",
-  navDark: "Dark",
+  navRedBlack: "Default",
+  navDark: "Default",
   navWhite: "White",
   navSoft: "Soft",
   navColour: "Colour",
   bgVivid: "Bright",
   looks: "Ready looks",
-  lookNames: { classic: "Classic", clean: "Clean", warm: "Warm", bold: "Bold" },
+  lookNames: { classic: "Default", clean: "Clean", warm: "Warm", bold: "Bold" },
   background: "Background",
   bgSoft: "Soft colour",
   bgPlain: "Plain",
@@ -220,7 +220,7 @@ export function AccentPicker({
               value={nav}
               cols={2}
               options={[
-                { value: "dark", label: current === "red" ? labels.navRedBlack : labels.navDark, preview: { nav: "bg-ink-950", body: "bg-cream-100" } },
+                { value: "dark", label: current === "red" ? labels.navRedBlack : labels.navDark, preview: { nav: "bg-white ring-1 ring-inset ring-ink-200", body: "bg-cream-100" } },
                 { value: "light", label: labels.navWhite, preview: { nav: "bg-white", body: "bg-cream-100" } },
                 { value: "soft", label: labels.navSoft, preview: { nav: "bg-bean-100", body: "bg-cream-100" } },
                 { value: "colour", label: labels.navColour, preview: { nav: "bg-gradient-to-b from-bean-700 to-bean-950", body: "bg-cream-100" } },
@@ -245,7 +245,7 @@ export function AccentPicker({
   );
 }
 
-const NAV_PREVIEW: Record<NavStyle, string> = { dark: "bg-ink-950", light: "bg-white", soft: "bg-bean-100", colour: "bg-gradient-to-b from-bean-700 to-bean-950" };
+const NAV_PREVIEW: Record<NavStyle, string> = { dark: "bg-white ring-1 ring-inset ring-ink-200", light: "bg-white", soft: "bg-bean-100", colour: "bg-gradient-to-b from-bean-700 to-bean-950" };
 const BG_PREVIEW: Record<BgStyle, string> = {
   soft: "bg-gradient-to-br from-cream-50 via-cream-50 to-bean-100",
   vivid: "bg-gradient-to-br from-gold-400/50 via-cream-50 to-bean-300",
