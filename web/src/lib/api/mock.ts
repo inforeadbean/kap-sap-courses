@@ -114,7 +114,8 @@ export function mockModules(now = new Date()): ProgramModule[] {
  * Short self-paced demo courses shown next to the program in Learn. Everything is unlocked;
  * lesson ids start at 9001 so they never collide with program lessons or admin uploads (50 000+).
  */
-const shortCourseSeeds: { slug: string; title: string; tagline: string; cover: string; level: Course["level"]; coach: Coach; modules: { title: string; lessons: string[] }[] }[] = [
+/** `done` = lessons finished from the start; `partial` = the next one is part-watched. Gives the demo every state: new, started, finished. */
+const shortCourseSeeds: { slug: string; title: string; tagline: string; cover: string; level: Course["level"]; coach: Coach; done: number; partial?: boolean; modules: { title: string; lessons: string[] }[] }[] = [
   {
     slug: COURSE_SAP.slug,
     title: COURSE_SAP.title,
@@ -122,10 +123,79 @@ const shortCourseSeeds: { slug: string; title: string; tagline: string; cover: s
     cover: "/photos/sector-corporate.webp",
     level: "Intermediate",
     coach: bobby,
+    done: 1,
+    partial: true,
     modules: [
       { title: "Finding clients", lessons: ["Welcome to Sales Auto Pilot", "Who buys contract food services", "Building your lead list", "The first call and the first meeting"] },
       { title: "Proposals and closing", lessons: ["Reading a tender", "Proposals that get signed", "Pricing a cost-plus proposal", "Negotiation and closing"] },
       { title: "Sales on auto pilot", lessons: ["A follow-up system that runs itself", "Using a CRM every day", "Referrals and repeat business"] },
+    ],
+  },
+  // Demo-only courses (mock mode): enough of them to see how the lists behave with more data.
+  {
+    slug: "food-costing-made-simple",
+    title: "Food Costing Made Simple",
+    tagline: "Know the cost of every plate and keep your margin safe, month after month.",
+    cover: "/photos/sector-industries.webp",
+    level: "Beginner",
+    coach: bobby,
+    done: 99,
+    modules: [
+      { title: "Cost basics", lessons: ["What food cost really means", "Recipe cost cards that work", "Yield and wastage"] },
+      { title: "Every day, every month", lessons: ["Daily cost tracking", "A monthly P&L for one site"] },
+    ],
+  },
+  {
+    slug: "hiring-training-kitchen-staff",
+    title: "Hiring and Training Kitchen Staff",
+    tagline: "Find good cooks, train them fast and keep them with you.",
+    cover: "/photos/sector-institutions.webp",
+    level: "Beginner",
+    coach: coachA,
+    done: 3,
+    partial: true,
+    modules: [
+      { title: "Hiring", lessons: ["Who to hire first", "Interviews that work", "Trial shifts"] },
+      { title: "Training and keeping people", lessons: ["The first 30 days", "Daily briefings", "Keeping good cooks"] },
+    ],
+  },
+  {
+    slug: "running-a-corporate-cafeteria",
+    title: "Running a Corporate Cafeteria",
+    tagline: "Menus, counters and payments for office cafeterias that employees like.",
+    cover: "/photos/canteens-collage.webp",
+    level: "Intermediate",
+    coach: bobby,
+    done: 1,
+    modules: [
+      { title: "Daily service", lessons: ["Menu cycles for offices", "Counters and queues", "Card and app payments"] },
+      { title: "Keeping the client happy", lessons: ["Feedback that improves the menu", "Events and special days"] },
+    ],
+  },
+  {
+    slug: "hospital-diet-kitchen-basics",
+    title: "Hospital Diet Kitchen Basics",
+    tagline: "Therapeutic diets, diet orders and tray service, explained simply.",
+    cover: "/photos/sector-hospitals.webp",
+    level: "Intermediate",
+    coach: coachA,
+    done: 0,
+    modules: [
+      { title: "Diets in plain words", lessons: ["Therapeutic diets made simple", "Diet orders and the ward round", "Diabetic and renal meals"] },
+      { title: "Serving patients", lessons: ["Tray service and timing", "NABH points for the diet kitchen"] },
+    ],
+  },
+  {
+    slug: "winning-government-canteen-tenders",
+    title: "Winning Government Canteen Tenders",
+    tagline: "Read a tender, price the bid and send the right papers the first time.",
+    cover: "/photos/community-group.webp",
+    level: "Advanced",
+    coach: bobby,
+    done: 0,
+    modules: [
+      { title: "Finding and reading tenders", lessons: ["Where tenders are posted", "Reading the eligibility rules", "Documents checklist"] },
+      { title: "Bidding", lessons: ["Pricing the bid", "EMD and bank guarantees", "After you win"] },
     ],
   },
 ];
@@ -133,7 +203,9 @@ const shortCourseSeeds: { slug: string; title: string; tagline: string; cover: s
 export function mockShortCourses(): Course[] {
   let lessonId = 9001;
   let moduleId = 901;
-  return shortCourseSeeds.map((c, ci) => ({
+  return shortCourseSeeds.map((c, ci) => {
+    let k = 0; // lesson number inside this course, from 0
+    return {
     id: 100 + ci,
     slug: c.slug,
     title: c.title,
@@ -153,9 +225,9 @@ export function mockShortCourses(): Course[] {
         weekTo: 1,
         lessons: m.lessons.map((title, j) => {
           const demo = mi === 0 && j === 0 ? DEMO_VIDEOS.welcome : DEMO_VIDEOS.lesson;
-          // first course is part-watched so "Continue watching" has something to show
-          const completed = ci === 0 && mi === 0 && j === 0;
-          const watched = completed ? demo.durationSec : ci === 0 && mi === 0 && j === 1 ? 95 : 0;
+          const n = k++;
+          const completed = n < c.done;
+          const watched = completed ? demo.durationSec : c.partial && n === c.done ? 95 : 0;
           return {
             id: lessonId++,
             moduleId: id,
@@ -173,7 +245,8 @@ export function mockShortCourses(): Course[] {
         }),
       };
     }),
-  }));
+    };
+  });
 }
 
 export function mockEnrollment(now = new Date()): Enrollment {
@@ -359,5 +432,14 @@ export function mockAnnouncements(now = new Date()): Announcement[] {
     { id: 1, title: "Hygiene audit checklist uploaded", body: "Download the 62-point kitchen checklist from Resources before Thursday's audit practice.", createdAt: ago(5), pinned: true },
     { id: 2, title: "Offline meet-up · Delhi", body: "Batch 07 meet-up on the 14th. Register from the Events tab.", createdAt: ago(30), pinned: false },
     { id: 3, title: "Recording added", body: "\"FSSAI licences and renewals\" is now available in Learn.", createdAt: ago(52), pinned: false },
+    { id: 4, title: "New course: Hospital Diet Kitchen Basics", body: "Five short lessons on therapeutic diets and tray service. Open it from Courses.", createdAt: ago(76), pinned: false },
+    { id: 5, title: "Mega Contract Kitchen Event 2026", body: "18 December, Lemon Tree Hotel, Lucknow. Students get a reserved seat; tell our team if you are coming.", createdAt: ago(98), pinned: false },
+    { id: 6, title: "Costing template updated", body: "The recipe cost card now works out GST on its own. Download the new file from the lesson.", createdAt: ago(130), pinned: false },
+    { id: 7, title: "Holiday on Monday", body: "The help line is closed on Monday. Questions sent that day are answered on Tuesday.", createdAt: ago(170), pinned: false },
+    { id: 8, title: "Week 6 lessons are open", body: "Part 2 \"SOPs & Food Safety\" now has every lesson unlocked.", createdAt: ago(200), pinned: false },
+    { id: 9, title: "Watch on your phone", body: "Lessons play on any phone with internet. Your place is saved on its own.", createdAt: ago(260), pinned: false },
+    { id: 10, title: "Certificate steps explained", body: "Finish every lesson of a course to get its certificate. See My profile for what is left.", createdAt: ago(330), pinned: false },
+    { id: 11, title: "Hindi subtitles coming", body: "We are adding Hindi subtitles to all lessons over the next month.", createdAt: ago(420), pinned: false },
+    { id: 12, title: "Welcome to Batch 07", body: "Start with Part 1 \"Kitchen Setup\". Ask a question any time from the menu.", createdAt: ago(980), pinned: false },
   ];
 }

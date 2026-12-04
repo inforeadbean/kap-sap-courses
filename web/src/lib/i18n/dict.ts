@@ -67,6 +67,12 @@ const en = {
     tomorrow: "Tomorrow",
     yesterday: "Yesterday",
     minutes: "min",
+    showMore: (n: number) => `Show ${n} more`,
+    showLess: "Show less",
+    showAll: (n: number) => `Show all ${n}`,
+    search: "Search",
+    noMatch: "Nothing matches. Try another word.",
+    all: "All",
   },
   home: {
     week: (n: number, total: number) => `Week ${n} of ${total}`,
@@ -136,6 +142,10 @@ const en = {
     addCalendar: "Add to calendar",
   },
   learn: {
+    filterInProgress: "In progress",
+    filterNotStarted: "Not started",
+    filterFinished: "Finished",
+    searchPh: "Search my courses",
     title: "My learning",
     sub: "Pick a course and carry on. Your place is saved on its own.",
     continue: "Continue where you stopped",
@@ -185,6 +195,7 @@ const en = {
     incCert: "Certificate when you finish",
   },
   courses: {
+    searchPh: "Search courses",
     title: "Courses",
     sub: "See every course of Kitchen Auto Pilot. Open yours, or look at a new one.",
     explore: "Explore",
@@ -415,6 +426,7 @@ const en = {
     usually: "Usually answered within 24 hours.",
     none: "You haven't asked anything yet.",
     filters: { all: "All", open: "Waiting", answered: "Answered" },
+    searchPh: "Search my questions",
   },
   attendance: {
     title: "Attendance",
@@ -559,6 +571,12 @@ const hi: Dict = {
     tomorrow: "कल",
     yesterday: "बीता कल",
     minutes: "मिनट",
+    showMore: (n) => `${n} और दिखाएँ`,
+    showLess: "कम दिखाएँ",
+    showAll: (n) => `सभी ${n} दिखाएँ`,
+    search: "खोजें",
+    noMatch: "कुछ नहीं मिला। कोई और शब्द लिखकर देखें।",
+    all: "सभी",
   },
   home: {
     week: (n, total) => `हफ़्ता ${n} / ${total}`,
@@ -628,6 +646,10 @@ const hi: Dict = {
     addCalendar: "कैलेंडर में जोड़ें",
   },
   learn: {
+    filterInProgress: "चल रहे",
+    filterNotStarted: "शुरू नहीं किए",
+    filterFinished: "पूरे हुए",
+    searchPh: "अपने कोर्स खोजें",
     title: "मेरी पढ़ाई",
     sub: "पाठ एक-एक करके देखें। आप जहाँ रुके, वह अपने-आप सेव हो जाता है।",
     continue: "जहाँ छोड़ा था, वहीं से देखें",
@@ -677,6 +699,7 @@ const hi: Dict = {
     incCert: "पूरा करने पर सर्टिफ़िकेट",
   },
   courses: {
+    searchPh: "कोर्स खोजें",
     title: "कोर्स",
     sub: "Kitchen Auto Pilot के सारे कोर्स देखें। अपना कोर्स खोलें, या कोई नया देखें।",
     explore: "खोजें",
@@ -907,6 +930,7 @@ const hi: Dict = {
     usually: "आमतौर पर 24 घंटे में जवाब आता है।",
     none: "आपने अभी तक कुछ नहीं पूछा।",
     filters: { all: "सब", open: "इंतज़ार", answered: "जवाब मिला" },
+    searchPh: "अपने सवाल खोजें",
   },
   attendance: {
     title: "हाज़िरी",

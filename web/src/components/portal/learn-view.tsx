@@ -1,6 +1,6 @@
 "use client";
 
-import { Bar, PageHeader, btnPrimary, card, labelCls, panel } from "./ui";
+import { Bar, PageHeader, SearchBox, Segmented, ShowMore, btnPrimary, card, labelCls, matches, panel } from "./ui";
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 import Link from "next/link";
@@ -84,6 +84,20 @@ export function LearnView({
   const slug = params.get("course");
   const active = mine.find((m) => m.course.slug === slug) ?? (mine.length === 1 ? mine[0] : undefined);
 
+  // Long lists: a filter by state, a search box and 5 at a time.
+  type Filter = "all" | "progress" | "new" | "finished";
+  const stateOf = (m: Mine): Exclude<Filter, "all"> => (m.pct >= 100 ? "finished" : m.done > 0 || m.all.some((l) => l.watchedSec > 0) ? "progress" : "new");
+  const [filter, setFilter] = useState<Filter>("all");
+  const [q, setQ] = useState("");
+  const STEP = 5;
+  const [limit, setLimit] = useState(STEP);
+  const count = (f: Filter) => (f === "all" ? mine.length : mine.filter((m) => stateOf(m) === f).length);
+  const order: Record<Exclude<Filter, "all">, number> = { progress: 0, new: 1, finished: 2 };
+  const listed = mine
+    .filter((m) => (filter === "all" || stateOf(m) === filter) && matches(q, m.course.title, m.course.tagline))
+    .sort((a, b) => order[stateOf(a)] - order[stateOf(b)]);
+  const reset = () => setLimit(STEP);
+
   return (
     <div className="space-y-6">
       {active ? (
@@ -116,14 +130,48 @@ export function LearnView({
           {FEATURES.live && tab === "recordings" ? (
             <Recordings items={recordings} highlight={highlight} />
           ) : (
-            <ul className="space-y-4">
-              {[...mine].sort((a, b) => Number(b.done > 0 && b.pct < 100) - Number(a.done > 0 && a.pct < 100)).map((m, i) => (
-                <motion.li key={m.course.slug} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.06, duration: 0.5, ease: EASE }}>
-                  <CourseCard mine={m} onOpen={() => router.push(`/student/learn?course=${m.course.slug}`)} />
-                </motion.li>
-              ))}
-              {mine.length === 0 && <li className="col-span-full rounded-xl border border-dashed border-line-strong p-10 text-center text-base text-fg-muted">{t.learn.noCourses}</li>}
-            </ul>
+            <div className="space-y-4">
+              {mine.length > 3 && (
+                <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+                  <Segmented
+                    id="learn-filter"
+                    value={filter}
+                    onChange={(f) => {
+                      setFilter(f);
+                      reset();
+                    }}
+                    className="overflow-x-auto"
+                    items={[
+                      { key: "all", label: t.common.all, count: count("all") },
+                      { key: "progress", label: t.learn.filterInProgress, count: count("progress") },
+                      { key: "new", label: t.learn.filterNotStarted, count: count("new") },
+                      { key: "finished", label: t.learn.filterFinished, count: count("finished") },
+                    ]}
+                  />
+                  {mine.length > 5 && (
+                    <SearchBox
+                      value={q}
+                      onChange={(v) => {
+                        setQ(v);
+                        reset();
+                      }}
+                      placeholder={t.learn.searchPh}
+                      className="w-full lg:max-w-xs"
+                    />
+                  )}
+                </div>
+              )}
+              <ul className="space-y-4">
+                {listed.slice(0, limit).map((m, i) => (
+                  <motion.li key={m.course.slug} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i, 4) * 0.05, duration: 0.45, ease: EASE }}>
+                    <CourseCard mine={m} onOpen={() => router.push(`/student/learn?course=${m.course.slug}`)} />
+                  </motion.li>
+                ))}
+                {mine.length === 0 && <li className="col-span-full rounded-xl border border-dashed border-line-strong p-10 text-center text-base text-fg-muted">{t.learn.noCourses}</li>}
+                {mine.length > 0 && listed.length === 0 && <li className="rounded-xl border border-dashed border-line-strong p-10 text-center text-base text-fg-muted">{t.common.noMatch}</li>}
+              </ul>
+              <ShowMore shown={limit} total={listed.length} step={STEP} onChange={setLimit} moreLabel={t.common.showMore} lessLabel={t.common.showLess} />
+            </div>
           )}
         </>
       )}

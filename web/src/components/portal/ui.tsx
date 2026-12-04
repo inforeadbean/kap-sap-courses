@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "motion/react";
-import type { LucideIcon } from "lucide-react";
+import { ChevronDown, Search, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
@@ -34,7 +34,7 @@ export function Segmented<K extends string>({ items, value, onChange, id, classN
       {items.map((it) => {
         const on = it.key === value;
         return (
-          <button key={it.key} type="button" role="tab" aria-selected={on} onClick={() => onChange(it.key)} className={cn("relative flex min-h-11 items-center justify-center gap-2 rounded-md px-4 text-[15px] font-medium transition-colors", on ? "text-fg" : "text-fg-muted hover:text-fg")}>
+          <button key={it.key} type="button" role="tab" aria-selected={on} onClick={() => onChange(it.key)} className={cn("relative flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-md px-4 text-[15px] font-medium transition-colors", on ? "text-fg" : "text-fg-muted hover:text-fg")}>
             {on && <motion.span layoutId={`seg-${id}`} transition={{ type: "spring", stiffness: 420, damping: 34 }} className="absolute inset-0 rounded-md bg-surface shadow-sm ring-1 ring-line" />}
             <span className="relative">{it.label}</span>
             {it.count !== undefined && <span className="relative text-sm tabular-nums text-fg-muted">{it.count}</span>}
@@ -44,6 +44,43 @@ export function Segmented<K extends string>({ items, value, onChange, id, classN
     </div>
   );
 }
+
+/** Search field for long lists. Shown only when a list is long enough to need it. */
+export function SearchBox({ value, onChange, placeholder, className }: { value: string; onChange: (v: string) => void; placeholder: string; className?: string }) {
+  return (
+    <label className={cn("relative block", className)}>
+      <span className="sr-only">{placeholder}</span>
+      <Search aria-hidden className="pointer-events-none absolute left-3.5 top-1/2 size-[18px] -translate-y-1/2 text-fg-muted" strokeWidth={1.75} />
+      <input
+        type="search"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={placeholder}
+        className="h-12 w-full rounded-lg border border-line-strong bg-surface pl-11 pr-3.5 text-base text-fg outline-none transition placeholder:text-fg-muted/80 focus:border-ink-900 focus:ring-2 focus:ring-ink-900/10"
+      />
+    </label>
+  );
+}
+
+/** "Show 6 more" / "Show less" under a long list. Renders nothing when everything already fits. */
+export function ShowMore({ shown, total, step, onChange, moreLabel, lessLabel }: { shown: number; total: number; step: number; onChange: (n: number) => void; moreLabel: (n: number) => string; lessLabel: string }) {
+  if (total <= step) return null;
+  const left = total - shown;
+  return (
+    <div className="flex justify-center pt-1">
+      <button type="button" onClick={() => onChange(left > 0 ? shown + step : step)} className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-surface px-4 text-[15px] font-medium text-fg transition-colors hover:bg-surface-2">
+        {left > 0 ? moreLabel(Math.min(step, left)) : lessLabel}
+        <ChevronDown className={cn("size-4 text-fg-muted transition-transform", left <= 0 && "rotate-180")} />
+      </button>
+    </div>
+  );
+}
+
+/** Case-insensitive "does any of these texts contain the query" for list search. */
+export const matches = (q: string, ...texts: (string | null | undefined)[]) => {
+  const n = q.trim().toLowerCase();
+  return !n || texts.some((t) => t?.toLowerCase().includes(n));
+};
 
 /** Thin progress bar: red fill on a grey track. */
 export function Bar({ pct, className, tone = "brand" }: { pct: number; className?: string; tone?: "brand" | "good" }) {

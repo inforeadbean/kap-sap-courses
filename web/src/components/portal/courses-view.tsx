@@ -11,7 +11,7 @@ import { buyCourse } from "@/lib/actions/student";
 import { DEFAULT_COVER } from "@/lib/course-covers";
 import type { CatalogCourse, CatalogDetails } from "@/lib/types";
 import { cn, formatINR, secondsLabel } from "@/lib/utils";
-import { PageHeader, Segmented, btnPrimary, btnSecondary, card, panel } from "./ui";
+import { PageHeader, Segmented, SearchBox, ShowMore, btnPrimary, btnSecondary, card, matches, panel } from "./ui";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 const clock = (sec: number) => (sec >= 3600 ? secondsLabel(sec) : `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, "0")}`);
@@ -22,8 +22,16 @@ export function CoursesView({ courses }: { courses: CatalogCourse[] }) {
   const { t } = useT();
   const T = t.courses;
   const [pane, setPane] = useState<"explore" | "mine">("explore");
-  const shown = pane === "mine" ? courses.filter((c) => c.owned) : courses;
+  const [q, setQ] = useState("");
+  const STEP = 6;
+  const [limit, setLimit] = useState(STEP);
+  const inPane = pane === "mine" ? courses.filter((c) => c.owned) : courses;
+  const shown = inPane.filter((c) => matches(q, c.title, c.tagline));
   const counts = { explore: courses.length, mine: courses.filter((c) => c.owned).length };
+  const pick = (p: "explore" | "mine") => {
+    setPane(p);
+    setLimit(STEP);
+  };
   return (
     <div className="space-y-6">
       <PageHeader
@@ -34,7 +42,7 @@ export function CoursesView({ courses }: { courses: CatalogCourse[] }) {
           <Segmented
             id="courses-pane"
             value={pane}
-            onChange={setPane}
+            onChange={pick}
             items={[
               { key: "explore", label: T.explore, count: counts.explore },
               { key: "mine", label: T.mine, count: counts.mine },
@@ -42,14 +50,27 @@ export function CoursesView({ courses }: { courses: CatalogCourse[] }) {
           />
         }
       />
-      <ul className="grid grid-cols-1 gap-5 md:grid-cols-2">
-        {shown.map((c, i) => (
-          <motion.li key={c.slug} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.06, duration: 0.5, ease: EASE }}>
+      {/* Search appears once there are enough courses to need it */}
+      {inPane.length > 4 && (
+        <SearchBox
+          value={q}
+          onChange={(v) => {
+            setQ(v);
+            setLimit(STEP);
+          }}
+          placeholder={T.searchPh}
+          className="max-w-md"
+        />
+      )}
+      <ul className="grid grid-cols-1 gap-5 md:grid-cols-2 2xl:grid-cols-3">
+        {shown.slice(0, limit).map((c, i) => (
+          <motion.li key={c.slug} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i, 5) * 0.05, duration: 0.45, ease: EASE }}>
             <CourseCard c={c} />
           </motion.li>
         ))}
-        {shown.length === 0 && <li className="col-span-full rounded-xl border border-dashed border-line-strong p-10 text-center text-base text-fg-muted">{T.noMine}</li>}
+        {shown.length === 0 && <li className="col-span-full rounded-xl border border-dashed border-line-strong p-10 text-center text-base text-fg-muted">{q ? t.common.noMatch : T.noMine}</li>}
       </ul>
+      <ShowMore shown={limit} total={shown.length} step={STEP} onChange={setLimit} moreLabel={t.common.showMore} lessLabel={t.common.showLess} />
     </div>
   );
 }
