@@ -520,6 +520,14 @@ const en = {
     of: (a: number, b: number) => `${a} of ${b}`,
     finalHint: "The final test is in the last week.",
     profileLink: "See my certificates",
+    downloadPdf: "Download PDF",
+    downloadImg: "Download image",
+    preparing: "Making your file…",
+    saved: "Saved to your downloads",
+    failed: "Could not make the file. Please use Print and choose Save as PDF.",
+    verifyOnline: "Open the verify page",
+    verifyHint: "Anyone can scan the QR code or open the link to check it is real.",
+    earnedOn: (d: string) => `Earned on ${d}`,
   },
 };
 
@@ -1038,6 +1046,14 @@ const hi: Dict = {
     of: (a, b) => `${b} में से ${a}`,
     finalHint: "आख़िरी टेस्ट आख़िरी हफ़्ते में होगा।",
     profileLink: "मेरे सर्टिफ़िकेट देखें",
+    downloadPdf: "PDF डाउनलोड करें",
+    downloadImg: "फ़ोटो डाउनलोड करें",
+    preparing: "फ़ाइल बन रही है…",
+    saved: "डाउनलोड हो गया",
+    failed: "फ़ाइल नहीं बन पाई। कृपया Print दबाकर Save as PDF चुनें।",
+    verifyOnline: "जाँच वाला पेज खोलें",
+    verifyHint: "कोई भी QR कोड स्कैन करके या लिंक खोलकर जाँच सकता है कि यह असली है।",
+    earnedOn: (d) => `${d} को मिला`,
   },
 };
 
