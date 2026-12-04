@@ -41,7 +41,7 @@ export function AdminPaymentsView({ payments, students, canDelete }: { payments:
           options={(["all", "captured", "pending", "failed", "refunded"] as F[]).map((v) => ({ value: v, label: v === "all" ? "All" : v === "captured" ? "Paid" : v[0]!.toUpperCase() + v.slice(1), count: count(v) }))}
         />
       </motion.div>
-      <motion.div variants={fadeUp} className="overflow-x-auto rounded-[24px] border border-line bg-surface">
+      <motion.div variants={fadeUp} className="overflow-x-auto rounded-xl border border-line bg-surface">
         {shown.length === 0 ? (
           <div className="p-5">
             <Empty>No payments here.</Empty>

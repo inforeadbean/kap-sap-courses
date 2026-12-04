@@ -41,13 +41,12 @@ export function StudentProfileView({ p, serverNow }: { p: StudentProfile; server
       </motion.div>
 
       {/* Header */}
-      <motion.section variants={fadeUp} className="relative overflow-hidden rounded-[28px] bg-ink-950 p-6 text-white grain sm:p-8">
-        <div aria-hidden className="absolute -right-20 -top-20 size-72 rounded-full bg-bean-600/40 blur-3xl" />
-        <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center">
-          <Avatar name={s.name} className="size-16 rounded-2xl from-bean-400 to-bean-700 text-xl" />
+      <motion.section variants={fadeUp} className="rounded-xl border border-line bg-surface p-5 sm:p-6">
+        <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
+          <Avatar name={s.name} className="size-14 text-lg" />
           <div className="min-w-0 flex-1">
-            <h1 className="font-display text-2xl font-bold sm:text-3xl">{s.name}</h1>
-            <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-sm text-white/65">
+            <h1 className="font-display text-2xl font-semibold tracking-tight text-fg">{s.name}</h1>
+            <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-sm text-fg-muted">
               <span className="inline-flex items-center gap-1.5">
                 <Briefcase className="size-4" /> {p.businessType}
               </span>
@@ -58,15 +57,15 @@ export function StudentProfileView({ p, serverNow }: { p: StudentProfile; server
                 {s.batchName} · joined {fmtDate(s.joinedAt)}
               </span>
             </div>
-            <div className="mt-2 text-xs text-white/50">
+            <div className="mt-2 text-xs text-fg-muted">
               Last active {hoursAgo < 1 ? "just now" : hoursAgo < 24 ? `${hoursAgo}h ago` : `${Math.round(hoursAgo / 24)}d ago`} · {p.loginsLast7d} logins this week
             </div>
           </div>
           <div className="flex gap-2">
-            <a href={`https://wa.me/${phone}`} target="_blank" rel="noreferrer" className="inline-flex h-11 items-center gap-2 rounded-full bg-emerald-500 px-4 text-sm font-semibold text-white hover:bg-emerald-400">
+            <a href={`https://wa.me/${phone}`} target="_blank" rel="noreferrer" className="inline-flex h-10 items-center gap-2 rounded-lg bg-emerald-600 px-4 text-sm font-semibold text-white hover:bg-emerald-700">
               <MessageCircle className="size-4" /> WhatsApp
             </a>
-            <a href={`mailto:${s.email}`} className="inline-flex h-11 items-center gap-2 rounded-full border border-white/15 px-4 text-sm font-medium hover:bg-white/10">
+            <a href={`mailto:${s.email}`} className="inline-flex h-10 items-center gap-2 rounded-lg border border-line-strong px-4 text-sm font-medium text-fg hover:bg-surface-2">
               <Mail className="size-4" /> Email
             </a>
           </div>
@@ -133,7 +132,7 @@ export function StudentProfileView({ p, serverNow }: { p: StudentProfile; server
                     {h.score}/{h.maxScore}
                   </span>
                 )}
-                <span className={cn("rounded-full px-2.5 py-1 text-[11px] font-semibold", hwUi[h.status].cls)}>{hwUi[h.status].label}</span>
+                <span className={cn("rounded-md px-2.5 py-1 text-[11px] font-semibold", hwUi[h.status].cls)}>{hwUi[h.status].label}</span>
               </li>
             ))}
           </ul>
@@ -149,7 +148,7 @@ export function StudentProfileView({ p, serverNow }: { p: StudentProfile; server
                   <span className="min-w-0 flex-1 text-fg">{x.label}</span>
                   <span className="text-xs text-fg-muted">{fmtDate(x.date)}</span>
                   <span className="w-20 text-right font-medium tabular-nums text-fg">{formatINR(x.amount)}</span>
-                  <span className={cn("w-16 rounded-full px-2 py-1 text-center text-[11px] font-semibold", payUi[x.status].cls)}>{payUi[x.status].label}</span>
+                  <span className={cn("w-16 rounded-md px-2 py-1 text-center text-[11px] font-semibold", payUi[x.status].cls)}>{payUi[x.status].label}</span>
                 </li>
               ))}
             </ul>
@@ -163,7 +162,7 @@ export function StudentProfileView({ p, serverNow }: { p: StudentProfile; server
                 {p.doubts.map((d) => (
                   <li key={d.subject} className="flex items-center gap-3 py-2.5 text-sm">
                     <span className="min-w-0 flex-1 truncate text-fg">{d.subject}</span>
-                    <span className={cn("rounded-full px-2.5 py-1 text-[11px] font-semibold", d.status === "answered" ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-800")}>{d.status === "answered" ? "Answered" : "Open"}</span>
+                    <span className={cn("rounded-md px-2.5 py-1 text-[11px] font-semibold", d.status === "answered" ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-800")}>{d.status === "answered" ? "Answered" : "Open"}</span>
                   </li>
                 ))}
               </ul>

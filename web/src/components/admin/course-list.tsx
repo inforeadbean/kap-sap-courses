@@ -62,7 +62,7 @@ export function CourseList({ courses, serverNow, highlight }: { courses: Course[
           return (
             <li
               key={c.slug}
-              className={cn("flex flex-col overflow-hidden rounded-[20px] border bg-surface", highlight === c.slug ? "border-bean-400 ring-4 ring-bean-500/10" : "border-line")}
+              className={cn("flex flex-col overflow-hidden rounded-xl border bg-surface", highlight === c.slug ? "border-bean-400 ring-4 ring-bean-500/10" : "border-line")}
             >
               <div className="relative aspect-[16/8] bg-surface-2">
                 <Image src={c.cover || DEFAULT_COVER} alt="" fill sizes="(min-width: 1280px) 30vw, (min-width: 768px) 45vw, 100vw" className={cn("object-cover", c.status === "draft" && "grayscale")} />
@@ -70,7 +70,7 @@ export function CourseList({ courses, serverNow, highlight }: { courses: Course[
               <div className="flex flex-1 flex-col p-5">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[11px] font-semibold uppercase tracking-wider text-fg-muted">{c.kind === "program" ? "Cohort program" : "Course"}</span>
-                <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-medium", phaseUi[phase].cls)}>{phaseUi[phase].label}</span>
+                <span className={cn("rounded-md px-2.5 py-0.5 text-xs font-medium", phaseUi[phase].cls)}>{phaseUi[phase].label}</span>
               </div>
               <h3 className="font-display mt-2 text-lg font-semibold leading-snug text-fg">{c.title}</h3>
               <p className="mt-1 line-clamp-2 text-sm text-fg-muted">{c.tagline}</p>
@@ -101,17 +101,17 @@ export function CourseList({ courses, serverNow, highlight }: { courses: Course[
                 </div>
               </dl>
               <div className="mt-auto flex flex-wrap gap-1.5 pt-5">
-                <Link href={`/admin/courses/${c.slug}/edit`} className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line bg-surface px-3 text-xs font-medium text-fg hover:bg-surface-2">
+                <Link href={`/admin/courses/${c.slug}/edit`} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-line bg-surface px-3 text-xs font-medium text-fg hover:bg-surface-2">
                   <Pencil className="size-3.5" /> Edit
                 </Link>
                 {c.slug !== COURSE_KAP.slug && (
-                  <button onClick={() => togglePublish(c)} disabled={pub.pending} className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line bg-surface px-3 text-xs font-medium text-fg hover:bg-surface-2 disabled:opacity-50">
+                  <button onClick={() => togglePublish(c)} disabled={pub.pending} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-line bg-surface px-3 text-xs font-medium text-fg hover:bg-surface-2 disabled:opacity-50">
                     {busy === c.slug && pub.pending ? <Loader2 className="size-3.5 animate-spin" /> : c.status === "draft" ? <Eye className="size-3.5" /> : <EyeOff className="size-3.5" />}
                     {c.status === "draft" ? "Publish" : "Unpublish"}
                   </button>
                 )}
                 {c.slug !== COURSE_KAP.slug && (
-                  <button onClick={() => setRemoving(c)} className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line bg-surface px-3 text-xs font-medium text-fg-muted hover:border-bean-200 hover:bg-bean-50 hover:text-bean-700">
+                  <button onClick={() => setRemoving(c)} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-line bg-surface px-3 text-xs font-medium text-fg-muted hover:border-bean-200 hover:bg-bean-50 hover:text-bean-700">
                     <Trash2 className="size-3.5" /> Delete
                   </button>
                 )}
