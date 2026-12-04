@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { CalendarDays, GraduationCap, Users, Video } from "lucide-react";
 import { Reveal, SplitWords, Stagger } from "@/components/motion/primitives";
 import { MkButton } from "@/components/marketing/mk-button";
+import { SITE_ONLY } from "@/lib/site-only";
 import { Curriculum, Pillars, SectionLabel } from "@/components/marketing/sections-program";
 import { Benefits } from "@/components/marketing/sections-academy";
 import { ApplySection, Faq, StickyApplyBar } from "@/components/marketing/sections-close";
@@ -84,7 +85,7 @@ export default function ProgramPage() {
             </div>
             <div className="mt-10 flex flex-wrap gap-3">
               <MkButton href="#apply">Get investment details</MkButton>
-              <MkButton href="/login" variant="outline">Already enrolled? Log in</MkButton>
+              {!SITE_ONLY && <MkButton href="/login" variant="outline">Already enrolled? Log in</MkButton>}
             </div>
           </Reveal>
         </div>

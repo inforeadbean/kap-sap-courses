@@ -6,6 +6,7 @@ import { Check, ChevronDown, Mail, MessageCircle, PhoneCall, Send, X } from "luc
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { sendPaymentLink, updateLeadStatus } from "@/lib/actions/admin";
+import { FEATURES } from "@/lib/features";
 import { deleteLead, saveLead, type LeadInput } from "@/lib/actions/admin-crud";
 import { AddButton, ConfirmDelete, FormError, FormFooter, Modal, RowActions, Select, TextArea, TextInput, useAdminAction } from "./crud";
 import type { Lead, LeadStatus } from "@/lib/types";
@@ -144,7 +145,7 @@ export function LeadsView({ initial }: { initial: Lead[] }) {
                                   </Button>
                                 </>
                               )}
-                              {l.status === "approved" && (
+                              {l.status === "approved" && FEATURES.fees && (
                                 <Button size="sm" onClick={() => payLink(l)}>
                                   <Send /> Send payment link
                                 </Button>

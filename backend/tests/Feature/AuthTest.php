@@ -210,13 +210,25 @@ class AuthTest extends TestCase
             ->assertJsonPath('data.user.role', 'super_admin');
     }
 
+    public function test_admin_logs_in_with_username_too(): void
+    {
+        User::factory()->team(Role::SuperAdmin, 'S3cret-pass')->create(['email' => 'boss@example.com', 'username' => 'redbean']);
+        User::factory()->create(['username' => 'student1', 'password' => 'S3cret-pass']);
+
+        $this->postJson('/api/v1/auth/admin/login', ['email' => 'RedBean', 'password' => 'S3cret-pass'])
+            ->assertOk()->assertJsonPath('data.user.role', 'super_admin');
+        $this->postJson('/api/v1/auth/admin/login', ['email' => 'redbean', 'password' => 'wrong'])->assertStatus(422);
+        // A student's username still cannot open the admin door.
+        $this->postJson('/api/v1/auth/admin/login', ['email' => 'student1', 'password' => 'S3cret-pass'])->assertStatus(422);
+    }
+
     public function test_admin_login_rejects_wrong_password_and_students(): void
     {
         User::factory()->team(Role::Admin, 'S3cret-pass')->create(['email' => 'a@example.com']);
         User::factory()->create(['email' => 's@example.com', 'password' => 'S3cret-pass']);
 
         $this->postJson('/api/v1/auth/admin/login', ['email' => 'a@example.com', 'password' => 'wrong'])
-            ->assertStatus(422)->assertJsonPath('message', 'Incorrect email or password.');
+            ->assertStatus(422)->assertJsonPath('message', 'Incorrect email/username or password.');
         // A student with a password still cannot use the admin door.
         $this->postJson('/api/v1/auth/admin/login', ['email' => 's@example.com', 'password' => 'S3cret-pass'])
             ->assertStatus(422);

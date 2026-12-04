@@ -160,10 +160,10 @@ export function CourseDetailsView({ c }: { c: CatalogDetails }) {
           <h1 className="font-display mt-4 text-3xl font-extrabold leading-[1.1] tracking-[-0.02em] sm:text-[2.6rem]">{c.title}</h1>
           {c.tagline && <p className="mt-3 max-w-xl text-base leading-relaxed text-fg-muted sm:text-lg">{c.tagline}</p>}
           <div className="mt-6 flex items-center gap-3">
-            <span className="grid size-10 place-items-center rounded-full bg-ink-950 text-sm font-bold text-white">{c.coach.name.split(" ").map((w) => w[0]).join("").slice(0, 2)}</span>
+            <span className="grid size-10 place-items-center rounded-full bg-ink-950 text-sm font-bold text-white">{(c.coach?.name ?? "Bobby Singh").split(" ").map((w) => w[0]).join("").slice(0, 2)}</span>
             <span className="text-sm leading-tight">
-              <span className="block font-semibold">{c.coach.name}</span>
-              <span className="block text-fg-muted">{c.coach.title}</span>
+              <span className="block font-semibold">{c.coach?.name ?? "Bobby Singh"}</span>
+              <span className="block text-fg-muted">{c.coach?.title ?? "MD, Red Bean Hospitality"}</span>
             </span>
           </div>
           <ul className="mt-6 flex flex-wrap gap-x-5 gap-y-2 border-t border-bean-100 pt-5 text-sm text-fg-muted">

@@ -6,7 +6,7 @@ import type { Role } from "@/lib/types";
 const roleLabel: Record<Role, string> = { super_admin: "Super admin", admin: "Admin", coach: "Coach", student: "Student" };
 
 /** Avatar + name. Pass `href` to make it a link (the student portal links it to My profile). */
-export async function UserChip({ compact = false, dark = false, href }: { compact?: boolean; dark?: boolean; href?: string }) {
+export async function UserChip({ compact = false, dark = false, href, showEmail = true, firstName = false }: { compact?: boolean; dark?: boolean; href?: string; showEmail?: boolean; firstName?: boolean }) {
   const user = await getCurrentUser();
   if (!user) return null;
   const body = (
@@ -17,14 +17,14 @@ export async function UserChip({ compact = false, dark = false, href }: { compac
       {!compact && (
         <span className="min-w-0 text-sm leading-tight">
           <span className={cn("flex items-center gap-1.5 truncate font-medium", dark ? "text-[var(--nav-fg)]" : "text-fg")}>
-            <span className="truncate">{user.name}</span>
+            <span className="truncate">{firstName ? user.name.split(" ")[0] : user.name}</span>
             {user.role !== "student" && (
               <span className={cn("shrink-0 rounded px-1 py-px text-[9px] font-semibold", dark ? "bg-bean-600 text-white" : "bg-bean-50 text-bean-700")}>
                 {roleLabel[user.role]}
               </span>
             )}
           </span>
-          <span className={cn("block truncate text-xs", dark ? "text-[var(--nav-faint)]" : "text-fg-muted")}>{user.email ?? user.phone}</span>
+          {showEmail && <span title={user.email ?? user.phone ?? undefined} className={cn("block truncate text-xs", dark ? "text-[var(--nav-faint)]" : "text-fg-muted")}>{user.email ?? user.phone}</span>}
         </span>
       )}
     </>
