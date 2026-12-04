@@ -83,7 +83,7 @@ export function LeadsView({ initial }: { initial: Lead[] }) {
         </div>
         {shown.length === 0 ? (
           <div className="p-5">
-            <Empty>No leads in this view.</Empty>
+            <Empty>{leads.length === 0 ? "No leads yet. Enquiries from the website and the app show here." : "No leads in this view."}</Empty>
           </div>
         ) : (
           <ul className="divide-y divide-line">

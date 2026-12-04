@@ -34,7 +34,7 @@ export function DoubtsAdminView({ initial }: { initial: Doubt[] }) {
             <DoubtCard key={d.id} d={d} onDelete={() => setRemoving(d)} onAnswered={(answer) => setDoubts((xs) => xs.map((x) => (x.id === d.id ? { ...x, status: "answered", answer } : x)))} />
           ))}
         </AnimatePresence>
-        {shown.length === 0 && <Empty>Inbox zero. Nice.</Empty>}
+        {shown.length === 0 && <Empty>{f === "open" ? "No questions waiting. All answered." : "No questions here yet."}</Empty>}
       </motion.ul>
       <ConfirmDelete
         open={!!removing}
