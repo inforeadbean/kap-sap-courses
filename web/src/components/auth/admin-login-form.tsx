@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { AnimatePresence, motion, useAnimate } from "motion/react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useLayoutEffect, useState, useTransition } from "react";
 import { ArrowRight, Eye, EyeOff, Loader2, Lock, Mail, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SuccessCheck } from "@/components/marketing/apply-form";
@@ -22,6 +22,18 @@ export function AdminLoginForm() {
   const [done, setDone] = useState<string | null>(null);
   const [scope, animate] = useAnimate<HTMLFormElement>();
   const [pending, start] = useTransition();
+
+  // Next keeps a visited page alive but hidden (Activity). When it is hidden (after sign-in, or on leaving
+  // it), clear the password and the "Welcome" screen, so after logging out the form shows again.
+  useLayoutEffect(
+    () => () => {
+      setPassword("");
+      setShow(false);
+      setError(null);
+      setDone(null);
+    },
+    [],
+  );
 
   const submit = () =>
     start(async () => {

@@ -12,7 +12,7 @@ export const brand = {
   coachTitle: "MD, Red Bean Hospitality · Contract Food Business Coach",
   tagline: "India's academy for contract food entrepreneurs",
   whatsapp: "+91 00000 00000", // TODO: real number
-  email: "hello@redbean.academy", // TODO: real address
+  email: "info@redbeanhospitality.com",
 };
 
 export const nav = [
