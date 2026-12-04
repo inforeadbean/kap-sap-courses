@@ -35,7 +35,7 @@ export function Footer() {
             <li><Link href="/programs/cgr-mastery" className="text-white/70 hover:text-white">CGR Mastery Program</Link></li>
             <li><Link href="/apply" className="text-white/70 hover:text-white">Apply for workshop</Link></li>
             {!SITE_ONLY && <li><Link href="/login" className="text-white/70 hover:text-white">Student login</Link></li>}
-            <li><a href={`mailto:${brand.email}`} className="text-white/70 hover:text-white">{brand.email}</a></li>
+            <li><a href={`mailto:${brand.email}`} className="break-all text-white/70 hover:text-white">{brand.email}</a></li>
           </ul>
         </div>
       </div>
@@ -43,7 +43,11 @@ export function Footer() {
       <div className="mt-14 border-t border-white/10 sm:mt-16">
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-2 px-5 sm:px-8 py-6 text-xs text-white/40 sm:flex-row">
           <span>© <Year /> {brand.company}. All rights reserved.</span>
-          <span>Made in India · Built for food entrepreneurs</span>
+          <span className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1">
+            <Link href="/privacy" className="hover:text-white">Privacy Policy</Link>
+            <Link href="/terms" className="hover:text-white">Terms of Service</Link>
+            <span>Made in India</span>
+          </span>
         </div>
       </div>
     </footer>
