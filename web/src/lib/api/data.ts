@@ -58,12 +58,13 @@ export async function requireRole(roles: Role[] = ADMIN_ROLES): Promise<User> {
 
 export const isAdminRole = (role: Role) => ADMIN_ROLES.includes(role);
 
-export async function getEnrollment(): Promise<Enrollment> {
+/** cache(): one /my/enrollments call per page render, however many helpers ask for it. */
+export const getEnrollment = cache(async (): Promise<Enrollment> => {
   await requireUser();
   if (isMock) return mock.mockEnrollment(new Date());
   const list = await apiFetch<Enrollment[]>("/my/enrollments");
   return list[0]!;
-}
+});
 
 export async function getSchedule(range?: { from?: string; to?: string }): Promise<ClassSession[]> {
   await requireUser();
@@ -82,12 +83,12 @@ export async function getSessionById(id: number): Promise<ClassSession | null> {
   }
 }
 
-export async function getModules(): Promise<ProgramModule[]> {
+export const getModules = cache(async (): Promise<ProgramModule[]> => {
   await requireUser();
   if (isMock) return mock.mockModules(new Date()).map((m) => ({ ...m, lessons: [...m.lessons, ...(mstore.store.lessonsAdded.get(m.id) ?? [])] }));
   const e = await getEnrollment();
   return apiFetch<ProgramModule[]>(`/programs/${e.program.slug}/modules`);
-}
+});
 
 /** Everything the student can watch: their enrolled program first, then short self-paced courses. */
 export async function getCourses(): Promise<Course[]> {

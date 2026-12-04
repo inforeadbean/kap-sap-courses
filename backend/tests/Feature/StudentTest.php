@@ -227,6 +227,9 @@ class StudentTest extends TestCase
         $url = $this->actingAs($this->student)->getJson("/api/v1/lessons/{$lesson->id}/stream")->assertOk()
             ->assertJsonPath('data.durationSec', 1800)->json('data.url');
         $this->assertStringContainsString('signature=', $url);
+        // The link outlives the lesson: 1800 s = 30 min, so at least 2 x 30 + 30 = 90 minutes, not the old 30.
+        parse_str((string) parse_url($url, PHP_URL_QUERY), $q);
+        $this->assertGreaterThanOrEqual(now()->addMinutes(89)->timestamp, (int) $q['expires']);
 
         // The signed URL works without a login token, because the signature is the authority.
         $this->app['auth']->forgetGuards();
