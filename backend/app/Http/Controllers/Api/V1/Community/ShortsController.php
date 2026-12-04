@@ -100,12 +100,12 @@ class ShortsController extends Controller
     }
 
     /** GET /shorts/{id}/video?signature=: the file, with Range support. */
-    public function video(int $id): BinaryFileResponse
+    public function video(Request $request, int $id): \Symfony\Component\HttpFoundation\Response
     {
         $short = Short::findOrFail($id);
         abort_unless(Storage::disk('videos')->exists($short->video_path), 404);
 
-        return response()->file(Storage::disk('videos')->path($short->video_path), ['Content-Type' => 'video/mp4', 'Cache-Control' => 'private, max-age=0']);
+        return \App\Support\RangedFile::respond($request, Storage::disk('videos')->path($short->video_path));
     }
 
     /** @return list<array<string, mixed>> */

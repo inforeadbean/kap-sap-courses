@@ -11,7 +11,8 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
-use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use App\Support\RangedFile;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Watch progress with the "no skipping ahead" rule enforced on the server:
@@ -93,23 +94,25 @@ class LessonController extends Controller
         $lesson = $this->accessibleLesson($request, $id);
         abort_unless($lesson->video_path && Storage::disk('videos')->exists($lesson->video_path), 404, 'This video has not been uploaded yet.');
 
+        // The player asks for the video slice by slice (see RangedFile), so the link must outlive the lesson:
+        // twice its length plus 30 minutes for pauses (a 2h25m lesson = about 5 hours), never under 30 minutes.
+        $minutes = max(30, (int) ceil($lesson->duration_sec / 60 * 2) + 30);
+
         return response()->json(['data' => [
-            'url' => URL::temporarySignedRoute('lessons.video', now()->addMinutes(30), ['id' => $lesson->id]),
+            'url' => URL::temporarySignedRoute('lessons.video', now()->addMinutes($minutes), ['id' => $lesson->id]),
             'durationSec' => $lesson->duration_sec,
             'watchedSec' => (int) LessonProgress::where('user_id', $request->user()->id)->where('lesson_id', $lesson->id)->value('watched_sec'),
         ]]);
     }
 
     /** GET /lessons/{id}/video?signature=...: the file itself, with Range support so players can buffer and seek. */
-    public function video(int $id): BinaryFileResponse
+    public function video(Request $request, int $id): Response
     {
         $lesson = Lesson::findOrFail($id);
         abort_unless($lesson->video_path && Storage::disk('videos')->exists($lesson->video_path), 404);
 
-        return response()->file(Storage::disk('videos')->path($lesson->video_path), [
-            'Content-Type' => 'video/mp4',
-            'Cache-Control' => 'private, max-age=0',
-        ]);
+        // Short slices, so a long video never holds the server (see RangedFile).
+        return RangedFile::respond($request, Storage::disk('videos')->path($lesson->video_path));
     }
 
     private function state(LessonProgress $row, Lesson $lesson): array
