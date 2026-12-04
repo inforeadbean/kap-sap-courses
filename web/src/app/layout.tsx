@@ -21,12 +21,12 @@ const instrument = Instrument_Serif({ variable: "--font-instrument", subsets: ["
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
   title: {
-    default: "Redbean Academy · CGR Food Contract Mastery Program",
-    template: "%s · Redbean Academy",
+    default: "Kitchen Auto Pilot · Contract food business courses with Bobby Singh",
+    template: "%s · Kitchen Auto Pilot",
   },
   description:
     "Learn to build a profitable contract food business with Bobby Singh. The 4-month CGR Mastery Program covers corporate, hospital, institutional and industrial catering.",
-  openGraph: { type: "website", siteName: "Redbean Academy", locale: "en_IN" },
+  openGraph: { type: "website", siteName: "Kitchen Auto Pilot", locale: "en_IN" },
 };
 
 export const viewport: Viewport = {
