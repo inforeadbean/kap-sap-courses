@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useTransition } from "react";
 import { Loader2 } from "lucide-react";
 import { googleLogin } from "@/lib/actions/auth";
 
@@ -40,16 +40,19 @@ export function GoogleButton({ clientId, redirectTo, onDone, onError }: { client
   const [pending, start] = useTransition();
   const cb = useRef<(r: Credential) => void>(() => {});
 
-  cb.current = (r) => {
-    if (!r.credential) return onError("Google sign-in was cancelled.");
-    const credential = r.credential;
-    start(async () => {
-      onError(null);
-      const res = await googleLogin({ credential, redirectTo });
-      if (!res.ok) return onError(res.error);
-      onDone(res.data.redirectTo, res.data.firstName);
-    });
-  };
+  // Google calls the callback given at initialize(); keep it pointing at the latest props (set after render).
+  useLayoutEffect(() => {
+    cb.current = (r) => {
+      if (!r.credential) return onError("Google sign-in was cancelled.");
+      const credential = r.credential;
+      start(async () => {
+        onError(null);
+        const res = await googleLogin({ credential, redirectTo });
+        if (!res.ok) return onError(res.error);
+        onDone(res.data.redirectTo, res.data.firstName);
+      });
+    };
+  });
 
   useEffect(() => {
     if (!clientId || !holder.current) return;
