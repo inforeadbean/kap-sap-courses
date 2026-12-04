@@ -43,6 +43,13 @@ XML;
         $this->assertSame(0, $data['featured'][1]['learners']);
         $this->assertSame($data['featured'][1]['lessons'] * 45, $data['featured'][1]['durationSec']); // every seeded lesson is the 45 s demo clip
         $this->assertNull($data['featured'][1]['nextBatch']);
+        $this->assertFalse($data['featured'][0]['owned']); // not in a batch of the program
+        $this->assertTrue($data['featured'][1]['owned']); // self-paced and open to everyone while fees are off
+
+        // With fees on, a self-paced course has to be bought.
+        config(['features.fees' => true]);
+        $this->assertFalse($this->actingAs($user)->getJson('/api/v1/home')->json('data.featured.1.owned'));
+        config(['features.fees' => false]);
 
         $this->assertSame(['AAAAAAAAAAA', 'BBBBBBBBBBB'], array_column($data['videos'], 'youtubeId'));
         $this->assertSame('Contract Food Business & You', $data['videos'][0]['title']);
