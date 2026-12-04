@@ -1,15 +1,14 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
-import { useState } from "react";
-import { ArrowRight, Award, Check, Copy, Download, GraduationCap, Printer } from "lucide-react";
+import { useRef, useState, useSyncExternalStore } from "react";
+import { ArrowRight, Award, Check, Copy, Download, ExternalLink, GraduationCap, ImageIcon, Loader2, Printer, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
-import { useT } from "@/components/i18n";
-import { dictionaries } from "@/lib/i18n/dict";
+import { useFmt, useT } from "@/components/i18n";
 import type { CertificateEntry, CertificateStep } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { Bar, EmptyState, PageHeader, ShowMore, StatusPill, btnPrimary, btnSecondary, card } from "./ui";
+import { CertificateSheet, downloadCertificate } from "./certificate-sheet";
 
 export function CertificatesView({ entries, studentName }: { entries: CertificateEntry[]; studentName: string }) {
   const { t } = useT();
@@ -55,9 +54,35 @@ export function CertificatesView({ entries, studentName }: { entries: Certificat
 
 function EarnedCard({ entry, fallbackName }: { entry: CertificateEntry; fallbackName: string }) {
   const { t } = useT();
+  const { fmtDate } = useFmt();
   const T = t.certificates;
   const c = entry.certificate!;
   const id = `cert-${c.code}`;
+  const sheet = useRef<HTMLDivElement>(null);
+  const [busy, setBusy] = useState<"pdf" | "png" | null>(null);
+  // Live: Laravel's public verify page. Mock: this site's /certificates/{code} (the same path on the live site).
+  const origin = useSyncExternalStore(
+    () => () => {},
+    () => window.location.origin,
+    () => "https://kitchenfoodconsultant.in",
+  );
+  const verifyUrl = c.url ?? `${origin}/certificates/${c.code}`;
+  const name = c.studentName || fallbackName;
+  const fileName = `Certificate-${c.courseTitle.replace(/[^a-z0-9]+/gi, "-")}-${c.code}`;
+
+  const download = async (kind: "pdf" | "png") => {
+    if (!sheet.current || busy) return;
+    setBusy(kind);
+    const tid = toast.loading(T.preparing);
+    try {
+      await downloadCertificate(sheet.current, fileName, kind);
+      toast.success(T.saved, { id: tid });
+    } catch {
+      toast.error(T.failed, { id: tid });
+    } finally {
+      setBusy(null);
+    }
+  };
 
   /** Prints only this certificate (A4 landscape): see .rb-printing in globals.css. */
   const print = () => {
@@ -83,108 +108,69 @@ function EarnedCard({ entry, fallbackName }: { entry: CertificateEntry; fallback
     }
   };
 
-  const issued = new Date(c.issuedAt).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kolkata" });
   return (
     <article className={cn(card, "@container overflow-hidden")}>
-      <div className="grid grid-cols-1 @3xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
-        <div className="border-b border-line bg-surface-2 p-5 sm:p-8 @3xl:border-b-0 @3xl:border-r">
-          <CertificateSheet id={id} name={c.studentName || fallbackName} course={c.courseTitle} batch={entry.course.batchName} issuedAt={c.issuedAt} code={c.code} />
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4 sm:px-6">
+        <div className="min-w-0">
+          <h3 className="font-display text-[1.05rem] font-semibold leading-snug text-fg">{c.courseTitle}</h3>
+          <p className="text-sm text-fg-muted">{T.earnedOn(fmtDate(c.issuedAt))}</p>
         </div>
-        <div className="flex flex-col p-6 sm:p-7">
-          <StatusPill tone="good" icon={Check} className="w-fit">{T.earnedPill}</StatusPill>
-          <h3 className="font-display mt-3 text-xl font-semibold leading-tight tracking-[-0.015em] text-fg">{c.courseTitle}</h3>
-          <p className="mt-1 text-base text-fg-muted">{T.kicker}</p>
-          <dl className="mt-6 divide-y divide-line border-y border-line">
-            <div className="flex items-center justify-between gap-4 py-3">
-              <dt className="text-[15px] text-fg-muted">{T.code}</dt>
-              <dd className="font-mono text-[15px] font-medium text-fg">{c.code}</dd>
+        <StatusPill tone="good" icon={Check}>
+          {T.earnedPill}
+        </StatusPill>
+      </header>
+
+      <div className="grid grid-cols-1 @4xl:grid-cols-[minmax(0,1fr)_19rem]">
+        {/* The certificate, on a quiet grey stage */}
+        <div className="bg-surface-2 p-4 sm:p-8 @4xl:border-r @4xl:border-line">
+          <div className="mx-auto max-w-[58rem] shadow-[0_1px_2px_rgb(0_0_0/0.06),0_18px_40px_-20px_rgb(0_0_0/0.35)]">
+            <CertificateSheet ref={sheet} id={id} name={name} course={c.courseTitle} batch={entry.course.batchName} issuedAt={c.issuedAt} code={c.code} verifyUrl={verifyUrl} />
+          </div>
+        </div>
+
+        {/* What you can do with it */}
+        <div className="flex flex-col gap-5 p-5 sm:p-6">
+          <div className="grid grid-cols-1 gap-2.5 @lg:grid-cols-3 @4xl:grid-cols-1">
+            <button onClick={() => download("pdf")} disabled={!!busy} className={cn(btnPrimary, "disabled:opacity-60")}>
+              {busy === "pdf" ? <Loader2 className="size-[18px] animate-spin" /> : <Download className="size-[18px]" />} {T.downloadPdf}
+            </button>
+            <button onClick={() => download("png")} disabled={!!busy} className={cn(btnSecondary, "disabled:opacity-60")}>
+              {busy === "png" ? <Loader2 className="size-[18px] animate-spin" /> : <ImageIcon className="size-[18px]" />} {T.downloadImg}
+            </button>
+            <button onClick={print} className={btnSecondary}>
+              <Printer className="size-[18px]" /> {T.print}
+            </button>
+          </div>
+
+          <dl className="divide-y divide-line rounded-lg border border-line text-[15px]">
+            <div className="flex items-center justify-between gap-3 px-3.5 py-3">
+              <dt className="text-fg-muted">{T.code}</dt>
+              <dd className="whitespace-nowrap font-mono font-medium text-fg">{c.code}</dd>
             </div>
-            <div className="flex items-center justify-between gap-4 py-3">
-              <dt className="text-[15px] text-fg-muted">{T.issuedOn}</dt>
-              <dd className="text-[15px] font-medium text-fg">{issued}</dd>
+            <div className="flex items-center justify-between gap-3 px-3.5 py-3">
+              <dt className="text-fg-muted">{T.issuedOn}</dt>
+              <dd className="font-medium text-fg">{fmtDate(c.issuedAt)}</dd>
             </div>
           </dl>
-          <div className="mt-6 grid grid-cols-1 gap-3 @lg:grid-cols-2 @3xl:mt-auto @3xl:grid-cols-1 @3xl:pt-6">
-            {c.url ? (
-              <button onClick={() => window.open(c.url!, "_blank", "noopener")} className={btnPrimary}>
-                <Download className="size-[18px]" /> {T.download}
+
+          <div className="rounded-lg bg-surface-2 p-4">
+            <p className="flex items-start gap-2 text-sm leading-snug text-fg-muted">
+              <ShieldCheck className="mt-0.5 size-4 shrink-0 text-emerald-600" /> {T.verifyHint}
+            </p>
+            <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1">
+              {c.url && (
+                <a href={c.url} target="_blank" rel="noreferrer" className="inline-flex min-h-10 items-center gap-1.5 text-[15px] font-medium text-fg underline-offset-4 hover:underline">
+                  <ExternalLink className="size-4" /> {T.verifyOnline}
+                </a>
+              )}
+              <button onClick={() => (c.url ? copy(c.url, T.copied) : copy(c.code, T.codeCopied))} className="inline-flex min-h-10 items-center gap-1.5 text-[15px] font-medium text-fg underline-offset-4 hover:underline">
+                <Copy className="size-4" /> {c.url ? T.copy : T.copyCode}
               </button>
-            ) : (
-              <button onClick={print} className={btnPrimary}>
-                <Printer className="size-[18px]" /> {T.print}
-              </button>
-            )}
-            <button onClick={() => (c.url ? copy(c.url, T.copied) : copy(c.code, T.codeCopied))} className={btnSecondary}>
-              <Copy className="size-[18px]" /> {c.url ? T.copy : T.copyCode}
-            </button>
+            </div>
           </div>
         </div>
       </div>
     </article>
-  );
-}
-
-/**
- * The certificate itself, always in English like the official one served by Laravel. Keeps A4 landscape
- * proportions; text scales with its width (container units).
- */
-function CertificateSheet({ id, name, course, batch, issuedAt, code }: { id: string; name: string; course: string; batch: string | null; issuedAt: string; code: string }) {
-  const T = dictionaries.en.certificates;
-  const issued = new Date(issuedAt).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kolkata" });
-  return (
-    <div id={id} className="rb-cert rb-brand-red relative aspect-[297/210] w-full overflow-hidden rounded-lg bg-[#fdfbf8] text-ink-950 shadow-[0_18px_40px_-24px_rgb(0_0_0/0.35)] [container-type:inline-size]" aria-label={`${T.kicker}: ${name}, ${course}`}>
-      <Image src="/brand/redbean-mark.png" alt="" aria-hidden width={240} height={240} className="pointer-events-none absolute -bottom-[8cqw] -right-[6cqw] w-[34cqw] rotate-[-24deg] opacity-[0.06]" />
-      <Image src="/brand/redbean-mark.png" alt="" aria-hidden width={160} height={160} className="pointer-events-none absolute -left-[4cqw] -top-[5cqw] w-[20cqw] rotate-[30deg] opacity-[0.06]" />
-      <div className="absolute inset-[2.2cqw] border-[0.35cqw] border-bean-600">
-        <div className="absolute inset-[0.8cqw] border-[0.12cqw] border-[#b8862f]" />
-      </div>
-      <div className="absolute inset-[5cqw_7cqw] flex flex-col items-center text-center">
-        <Image src="/brand/redbean-logo.png" alt="Red Bean Hospitality" width={240} height={240} className="h-auto w-[13cqw]" />
-        <div className="mt-[1.4cqw] font-bold uppercase text-[#b8862f]" style={{ fontSize: "1.35cqw", letterSpacing: "0.5cqw" }}>
-          Kitchen Auto Pilot
-        </div>
-        <div className="mt-[0.5cqw] font-serif font-bold" style={{ fontSize: "4.2cqw" }}>
-          {T.kicker}
-        </div>
-        <div className="mt-[1.6cqw] text-ink-500" style={{ fontSize: "1.55cqw" }}>
-          {T.certify}
-        </div>
-        <div className="mt-[0.5cqw] border-b-[0.12cqw] border-[#d9d2c5] px-[3cqw] pb-[0.8cqw] font-serif italic leading-tight text-bean-700" style={{ fontSize: "5cqw" }}>
-          {name}
-        </div>
-        <div className="mt-[1.4cqw] text-ink-500" style={{ fontSize: "1.55cqw" }}>
-          {T.completed}
-        </div>
-        <div className="mt-[0.4cqw] font-bold" style={{ fontSize: "2.3cqw" }}>
-          {course}
-        </div>
-        <div className="text-ink-500" style={{ fontSize: "1.45cqw" }}>
-          {batch ? `${batch} · ` : ""}
-          {T.issued(issued)}
-        </div>
-        <div className="mt-auto grid w-full grid-cols-[1fr_auto_1fr] items-end gap-[3cqw]">
-          <Signature name="Bobby Singh" role={T.md} />
-          <div className="text-center font-mono text-ink-500" style={{ fontSize: "1.2cqw", letterSpacing: "0.1cqw" }}>
-            <div className="mx-auto mb-[0.6cqw] grid size-[6cqw] place-items-center rounded-full border-[0.2cqw] border-[#b8862f] text-[#b8862f]">
-              <Award className="size-[3.4cqw]" strokeWidth={1.5} />
-            </div>
-            {code}
-          </div>
-          <Signature name="Kitchen Auto Pilot" role="Academic team" />
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function Signature({ name, role }: { name: string; role: string }) {
-  return (
-    <div className="text-center text-ink-500" style={{ fontSize: "1.25cqw" }}>
-      <div className="mx-auto mb-[0.6cqw] w-[20cqw] border-t-[0.12cqw] border-ink-900 pt-[0.6cqw] font-serif italic text-ink-950" style={{ fontSize: "1.9cqw" }}>
-        {name}
-      </div>
-      {role}
-    </div>
   );
 }
 
