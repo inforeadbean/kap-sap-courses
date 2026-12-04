@@ -43,4 +43,10 @@ return [
         'coach_daily_limit' => (int) env('COACH_DAILY_LIMIT', 30),
     ],
 
+
+    // "Continue with Google" on the web sign in and create account screens. Off until GOOGLE_CLIENT_ID is set.
+    'google' => [
+        'client_id' => env('GOOGLE_CLIENT_ID'),
+    ],
+
 ];

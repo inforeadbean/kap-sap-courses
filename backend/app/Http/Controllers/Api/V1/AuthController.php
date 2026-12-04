@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Enums\Role;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\AdminLoginRequest;
+use App\Http\Requests\Auth\GoogleLoginRequest;
 use App\Http\Requests\Auth\OtpRequestRequest;
 use App\Http\Requests\Auth\PasswordLoginRequest;
 use App\Http\Requests\Auth\RegisterOtpRequest;
@@ -12,6 +13,7 @@ use App\Http\Requests\Auth\RegisterVerifyRequest;
 use App\Http\Requests\Auth\VerifyOtpRequest;
 use App\Http\Resources\UserResource;
 use App\Models\User;
+use App\Services\GoogleIdentity;
 use App\Services\Otp\Identifier;
 use App\Services\Otp\OtpException;
 use App\Services\Otp\OtpService;
@@ -146,6 +148,41 @@ class AuthController extends Controller
         $this->assertActive($user);
 
         return $this->tokenResponse($user, $request->validated('device_name') ?? 'web');
+    }
+
+    /**
+     * POST /auth/google { credential }: "Continue with Google" for students, both to sign in and to create an account.
+     * Google confirms the email; an existing student with that email signs in, otherwise a new student is made
+     * (no phone yet, the team or the student can add it later). Team accounts use the admin login.
+     */
+    public function google(GoogleLoginRequest $request, GoogleIdentity $google): JsonResponse
+    {
+        if (! $google->configured()) {
+            return response()->json(['message' => 'Google sign-in is not set up yet. Please use your WhatsApp number.'], 503);
+        }
+        $profile = $google->verify($request->validated('credential'));
+        if (! $profile) {
+            return response()->json(['message' => 'Google sign-in could not be verified. Please try again.'], 422);
+        }
+
+        $user = User::where('email', $profile['email'])->first();
+        if ($user) {
+            if ($user->isTeam()) {
+                return response()->json(['message' => 'Team members sign in from the admin login.'], 422);
+            }
+            $this->assertActive($user);
+        } else {
+            try {
+                $user = User::create(['name' => $profile['name'], 'email' => $profile['email'], 'role' => Role::Student]);
+            } catch (UniqueConstraintViolationException) {
+                $user = User::where('email', $profile['email'])->firstOrFail();
+            }
+        }
+        if (! $user->email_verified_at) {
+            $user->forceFill(['email_verified_at' => now()])->save();
+        }
+
+        return $this->tokenResponse($user, $request->validated('device_name') ?? 'web', $user->wasRecentlyCreated ? 201 : 200);
     }
 
     /** POST /auth/logout: revoke the token used for this request. */

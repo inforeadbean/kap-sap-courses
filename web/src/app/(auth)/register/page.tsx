@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "Create account", robots: { index: fa
 export default function RegisterPage() {
   return (
     <AuthLayout>
-      <AuthForm mode="register" />
+      <AuthForm mode="register" googleClientId={process.env.GOOGLE_CLIENT_ID || undefined} />
     </AuthLayout>
   );
 }
