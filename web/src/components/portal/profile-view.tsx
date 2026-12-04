@@ -3,7 +3,7 @@
 import { motion } from "motion/react";
 import { useState, useTransition } from "react";
 import Link from "next/link";
-import { ArrowRight, Award, Bell, Check, Eye, Info, Languages, LogOut, Mail, Palette, Phone, UserRound, Users } from "lucide-react";
+import { ArrowRight, Award, Check, Info, Languages, LogOut, Mail, Palette, Phone, UserRound, Users } from "lucide-react";
 import { toast } from "sonner";
 import { LangToggle, TextSizePicker, useT, useFmt } from "@/components/i18n";
 import { logout } from "@/lib/actions/auth";
@@ -12,7 +12,7 @@ import type { TextSize } from "@/lib/i18n/dict";
 import type { ReminderPrefs, User } from "@/lib/types";
 import { FEATURES } from "@/lib/features";
 import { cn, initials } from "@/lib/utils";
-import { PageHeader, Section, ToggleRow, btnSecondary, heroSoft } from "./ui";
+import { Bar, PageHeader, Section, ToggleRow, btnSecondary, card, labelCls, panel } from "./ui";
 import { StudentAccentPicker } from "@/components/theme/student-accent-picker";
 
 type Cert = { attendancePct: number; lessonsDone: number; lessonsTotal: number; homeworkSent: number; homeworkTotal: number };
@@ -63,28 +63,28 @@ export function ProfileView({ user, batchName, since, textSize, prefs: initialPr
   ];
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <PageHeader icon={UserRound} title={T.title} sub={T.sub} />
 
       {/* Who you are, and your progress at a glance */}
-      <motion.section initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }} className={cn(heroSoft, "@container p-6 sm:p-8")}>
-        <div className="flex flex-col gap-7 @4xl:flex-row @4xl:items-center @4xl:justify-between">
-          <div className="flex min-w-0 items-center gap-5">
-            <span className="font-display grid size-20 shrink-0 place-items-center rounded-full bg-bean-600 text-3xl font-extrabold text-white shadow-[var(--btn-glow)] sm:size-24">{initials(user.name)}</span>
+      <motion.section initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }} className={cn(card, "@container p-5 sm:p-6")}>
+        <div className="flex flex-col gap-6 @4xl:flex-row @4xl:items-center @4xl:justify-between">
+          <div className="flex min-w-0 items-center gap-4">
+            <span className="font-display grid size-16 shrink-0 place-items-center rounded-full bg-ink-900 text-xl font-semibold text-white">{initials(user.name)}</span>
             <div className="min-w-0">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">
-                <span aria-hidden className="size-1.5 rounded-full bg-emerald-500" /> {T.active}
-              </span>
-              <h2 className="font-display mt-1.5 truncate text-2xl font-extrabold tracking-[-0.02em] text-fg sm:text-[2rem]">{user.name}</h2>
-              <p className="mt-0.5 text-base text-fg-muted">
+              <h2 className="font-display truncate text-xl font-semibold tracking-[-0.015em] text-fg sm:text-[1.4rem]">{user.name}</h2>
+              <p className="mt-0.5 text-[15px] text-fg-muted">
                 {batchName} · {T.since(fmtDate(since))}
               </p>
+              <span className="mt-1.5 inline-flex items-center gap-1.5 text-sm font-medium text-emerald-700">
+                <span aria-hidden className="size-1.5 rounded-full bg-emerald-500" /> {T.active}
+              </span>
             </div>
           </div>
-          <dl className="grid grid-cols-3 gap-2.5 @4xl:w-[27rem] @4xl:shrink-0">
+          <dl className="grid grid-cols-3 divide-x divide-line rounded-lg border border-line @4xl:w-[26rem] @4xl:shrink-0">
             {stats.map((st) => (
-              <div key={st.label} className="rounded-2xl bg-white/80 px-3 py-3.5 text-center ring-1 ring-bean-100">
-                <dd className="font-display text-2xl font-extrabold tracking-tight text-fg tabular-nums">{st.value}</dd>
+              <div key={st.label} className="px-3 py-3 text-center">
+                <dd className="font-display text-xl font-semibold tracking-tight text-fg tabular-nums">{st.value}</dd>
                 <dt className="mt-0.5 text-xs leading-tight text-fg-muted">{st.label}</dt>
               </div>
             ))}
@@ -92,18 +92,16 @@ export function ProfileView({ user, batchName, since, textSize, prefs: initialPr
         </div>
       </motion.section>
 
-      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
-        <div className="space-y-6 lg:col-span-7">
-          <Section title={T.details} icon={UserRound}>
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
+        <div className="space-y-5 lg:col-span-7">
+          <Section title={T.details}>
             <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {details.map(({ icon: Icon, label, value }) => (
-                <div key={label} className="flex min-w-0 items-center gap-3 rounded-2xl bg-surface-2 p-3.5">
-                  <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-white text-bean-700 shadow-sm">
-                    <Icon className="size-[18px]" />
-                  </span>
+                <div key={label} className="flex min-w-0 items-center gap-3 rounded-lg border border-line p-3.5">
+                  <Icon className="size-[18px] shrink-0 text-fg-muted" strokeWidth={1.75} />
                   <span className="min-w-0">
-                    <dt className="text-xs text-fg-muted">{label}</dt>
-                    <dd className="truncate text-base font-semibold text-fg" title={value}>{value}</dd>
+                    <dt className={labelCls}>{label}</dt>
+                    <dd className="truncate text-[15px] font-medium text-fg" title={value}>{value}</dd>
                   </span>
                 </div>
               ))}
@@ -113,25 +111,25 @@ export function ProfileView({ user, batchName, since, textSize, prefs: initialPr
             </p>
           </Section>
 
-          <Section title={T.comfort} icon={Eye}>
-            <div className="text-base font-semibold text-fg">{T.textSize}</div>
+          <Section title={T.comfort}>
+            <div className="text-[15px] font-medium text-fg">{T.textSize}</div>
             <div className="mt-3">
               <TextSizePicker initial={textSize} />
             </div>
-            <p className="mt-3 rounded-2xl bg-surface-2 px-4 py-3 text-base text-fg">{T.preview}</p>
+            <p className={cn(panel, "mt-3 px-4 py-3 text-base text-fg")}>{T.preview}</p>
             <div className="mt-5 divide-y divide-line border-t border-line">
               <div className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
                 <span className="flex items-center gap-3">
-                  <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-sky-100 text-sky-700"><Languages className="size-[18px]" /></span>
-                  <span className="text-base font-semibold text-fg">{T.language}</span>
+                  <Languages className="size-[18px] shrink-0 text-fg-muted" strokeWidth={1.75} />
+                  <span className="text-[15px] font-medium text-fg">{T.language}</span>
                 </span>
                 <LangToggle />
               </div>
               <div className="flex flex-col gap-3 pt-4 sm:flex-row sm:items-center sm:justify-between">
                 <span className="flex items-center gap-3">
-                  <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-amber-100 text-amber-700"><Palette className="size-[18px]" /></span>
+                  <Palette className="size-[18px] shrink-0 text-fg-muted" strokeWidth={1.75} />
                   <span className="min-w-0">
-                    <span className="block text-base font-semibold text-fg">{t.shell.colourTitle}</span>
+                    <span className="block text-[15px] font-medium text-fg">{t.shell.colourTitle}</span>
                     <span className="block text-sm text-fg-muted">{t.shell.colourHint}</span>
                   </span>
                 </span>
@@ -141,37 +139,30 @@ export function ProfileView({ user, batchName, since, textSize, prefs: initialPr
           </Section>
         </div>
 
-        <div className="space-y-6 lg:col-span-5">
-          <Section title={T.certificate} icon={Award} action={<span className="rounded-full bg-surface-2 px-2.5 py-1 text-sm font-semibold text-fg-muted">{T.certCount(doneSteps, steps.length)}</span>}>
-            <div className="flex items-center gap-4 rounded-2xl bg-[linear-gradient(120deg,#fff7e6,#ffffff)] p-4 ring-1 ring-amber-100">
-              <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-amber-100 text-amber-700">
-                <Award className="size-7" />
-              </span>
-              <p className="text-base leading-snug text-fg">{T.certSub}</p>
-            </div>
-            <div className="mt-4 h-2.5 overflow-hidden rounded-full bg-surface-2" role="progressbar" aria-valuenow={doneSteps} aria-valuemin={0} aria-valuemax={steps.length}>
-              <motion.div initial={{ width: 0 }} animate={{ width: `${(doneSteps / Math.max(1, steps.length)) * 100}%` }} transition={{ duration: 1, ease: [0.16, 1, 0.3, 1] }} className="h-full rounded-full bg-emerald-600" />
-            </div>
-            <ol className="mt-4 space-y-2">
+        <div className="space-y-5 lg:col-span-5">
+          <Section title={T.certificate} action={<span className="text-sm font-medium text-fg-muted">{T.certCount(doneSteps, steps.length)}</span>}>
+            <p className="text-[15px] leading-snug text-fg-muted">{T.certSub}</p>
+            <Bar pct={(doneSteps / Math.max(1, steps.length)) * 100} tone="good" className="mt-4" />
+            <ol className="mt-4 divide-y divide-line rounded-lg border border-line">
               {steps.map((st, i) => (
-                <li key={i} className={cn("flex items-start gap-3 rounded-2xl p-3.5", st.done ? "bg-emerald-50" : "bg-surface-2")}>
-                  <span className={cn("mt-0.5 grid size-7 shrink-0 place-items-center rounded-full", st.done ? "bg-emerald-600 text-white" : "border-2 border-line-strong bg-white text-fg-muted")}>
-                    {st.done ? <Check className="size-4" strokeWidth={3} /> : <span className="text-xs font-bold">{i + 1}</span>}
+                <li key={i} className="flex items-start gap-3 p-3.5">
+                  <span className={cn("mt-0.5 grid size-6 shrink-0 place-items-center rounded-full", st.done ? "bg-emerald-600 text-white" : "border border-line-strong text-fg-muted")}>
+                    {st.done ? <Check className="size-3.5" strokeWidth={3} /> : <span className="text-xs font-medium">{i + 1}</span>}
                   </span>
                   <span className="min-w-0">
-                    <span className={cn("block text-base", st.done ? "font-medium text-emerald-900" : "text-fg")}>{st.label}</span>
+                    <span className={cn("block text-[15px]", st.done ? "text-fg-muted line-through decoration-line-strong" : "text-fg")}>{st.label}</span>
                     {st.hint && <span className="text-sm text-fg-muted">{st.hint}</span>}
                   </span>
                 </li>
               ))}
             </ol>
             <Link href="/student/certificate" className={cn(btnSecondary, "mt-5 w-full")}>
-              <Award className="size-5 text-bean-600" /> {T.seeCert} <ArrowRight className="size-4" />
+              <Award className="size-[18px] text-fg-muted" strokeWidth={1.75} /> {T.seeCert} <ArrowRight className="size-4" />
             </Link>
           </Section>
 
           {FEATURES.live && (
-            <Section title={T.reminders} icon={Bell}>
+            <Section title={T.reminders}>
               <p className="-mt-2 mb-2 text-base text-fg-muted">{T.remindersSub}</p>
               <div className="divide-y divide-line">
                 <ToggleRow label={T.whatsapp} on={prefs.whatsapp} onChange={toggle("whatsapp")} />
@@ -182,17 +173,14 @@ export function ProfileView({ user, batchName, since, textSize, prefs: initialPr
             </Section>
           )}
 
-          <Section title={T.account} icon={UserRound}>
-            <div className="flex items-center gap-3 rounded-2xl bg-surface-2 p-3.5">
-              <span className="grid size-10 shrink-0 place-items-center rounded-full bg-bean-600 text-sm font-bold text-white">{initials(user.name)}</span>
-              <span className="min-w-0">
-                <span className="block text-xs text-fg-muted">{T.signedInAs}</span>
-                <span className="block truncate text-base font-semibold text-fg" title={user.email ?? user.phone ?? ""}>{user.email ?? user.phone}</span>
-              </span>
+          <Section title={T.account}>
+            <div className="min-w-0">
+              <span className={cn(labelCls, "block")}>{T.signedInAs}</span>
+              <span className="block truncate text-[15px] font-medium text-fg" title={user.email ?? user.phone ?? ""}>{user.email ?? user.phone}</span>
             </div>
             <form action={logout} className="mt-4">
-              <button className="flex min-h-12 w-full items-center justify-center gap-2 rounded-full border border-bean-200 bg-white text-base font-semibold text-bean-700 transition-colors hover:bg-bean-50">
-                <LogOut className="size-5" /> {t.shell.logout}
+              <button className={cn(btnSecondary, "w-full text-bean-700")}>
+                <LogOut className="size-[18px]" strokeWidth={1.75} /> {t.shell.logout}
               </button>
             </form>
           </Section>

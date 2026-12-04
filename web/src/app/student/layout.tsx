@@ -31,7 +31,7 @@ async function StudentShell({ children }: { children: React.ReactNode }) {
   );
   return (
     <LangProvider lang={lang}>
-      <div lang={lang === "hi" ? "hi" : "en-IN"} className={cn("portal-easy rb-themed min-h-dvh bg-bg lg:grid lg:grid-cols-[292px_minmax(0,1fr)]", textSizeClass[size])}>
+      <div lang={lang === "hi" ? "hi" : "en-IN"} className={cn("portal-easy rb-themed min-h-dvh bg-bg lg:grid lg:grid-cols-[264px_minmax(0,1fr)]", textSizeClass[size])}>
         <Sidebar user={chip(false, true)} extra={<Suspense><AdminSwitch /></Suspense>} />
         <div className="rb-canvas min-w-0">
           {/* No avatar in the top bar: the sidebar card (desktop) and the My profile tab (phones) cover it. */}

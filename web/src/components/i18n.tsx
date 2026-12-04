@@ -43,8 +43,8 @@ export const useT = () => useContext(LangContext);
 export function LangToggle({ className, dark = false }: { className?: string; dark?: boolean }) {
   const { lang, setLang, t } = useT();
   return (
-    <div role="radiogroup" aria-label={t.shell.language} className={cn("inline-flex items-center rounded-full border p-1", dark ? "border-white/15 bg-white/5" : "border-line bg-surface-2", className)}>
-      <Globe aria-hidden className={cn("mx-2 size-4 shrink-0", dark ? "text-white/50" : "text-fg-muted")} />
+    <div role="radiogroup" aria-label={t.shell.language} className={cn("inline-flex items-center rounded-lg border p-0.5", dark ? "border-white/15 bg-white/5" : "border-line bg-surface-2", className)}>
+      <Globe aria-hidden className={cn("mx-2 size-4 shrink-0", dark ? "text-white/50" : "text-fg-muted")} strokeWidth={1.75} />
       {(
         [
           ["en", "English"],
@@ -59,9 +59,9 @@ export function LangToggle({ className, dark = false }: { className?: string; da
             aria-checked={on}
             lang={l === "hi" ? "hi" : "en"}
             onClick={() => !on && setLang(l)}
-            className={cn("relative min-h-10 rounded-full px-3.5 text-sm font-semibold transition-colors", on ? (dark ? "text-white" : "text-bean-700") : dark ? "text-white/60 hover:text-white" : "text-fg-muted hover:text-fg")}
+            className={cn("relative min-h-10 rounded-md px-3 text-sm font-medium transition-colors", on ? (dark ? "text-white" : "text-fg") : dark ? "text-white/60 hover:text-white" : "text-fg-muted hover:text-fg")}
           >
-            {on && <motion.span layoutId={`lang-pill-${dark ? "d" : "l"}`} transition={{ type: "spring", stiffness: 400, damping: 32 }} className={cn("absolute inset-0 rounded-full", dark ? "bg-bean-600" : "bg-white shadow-[0_2px_8px_-3px_rgb(21_23_28/0.25)] ring-1 ring-line")} />}
+            {on && <motion.span layoutId={`lang-pill-${dark ? "d" : "l"}`} transition={{ type: "spring", stiffness: 400, damping: 32 }} className={cn("absolute inset-0 rounded-md", dark ? "bg-bean-600" : "bg-white shadow-sm ring-1 ring-line")} />}
             <span className="relative">{label}</span>
           </button>
         );
@@ -93,10 +93,10 @@ export function TextSizePicker({ initial }: { initial: TextSize }) {
             role="radio"
             aria-checked={on}
             onClick={() => pick(s)}
-            className={cn("flex min-h-24 flex-col items-center justify-center gap-1 rounded-2xl border-2 px-2 transition-colors", on ? "border-bean-600 bg-bean-50 text-bean-800" : "border-line text-fg hover:border-line-strong")}
+            className={cn("flex min-h-20 flex-col items-center justify-center gap-1 rounded-lg border px-2 transition-colors", on ? "border-ink-900 bg-surface text-fg ring-1 ring-ink-900" : "border-line text-fg-muted hover:border-line-strong hover:text-fg")}
           >
-            <span className={cn("font-display font-bold leading-none", demo[s])}>Aa</span>
-            <span className="text-sm font-semibold">{t.profile.sizes[s]}</span>
+            <span className={cn("font-display font-semibold leading-none", demo[s])}>Aa</span>
+            <span className="text-sm font-medium">{t.profile.sizes[s]}</span>
           </button>
         );
       })}

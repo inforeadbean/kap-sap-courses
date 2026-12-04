@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Bar } from "./ui";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
@@ -32,7 +33,7 @@ type Props = { course: Course; lesson: Lesson; prev: Lesson | null; next: Lesson
 
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
-const bigBtn = "inline-flex min-h-14 items-center justify-center gap-2 rounded-2xl px-6 text-base font-semibold transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-bean-500/30";
+const bigBtn = "inline-flex min-h-12 items-center justify-center gap-2 rounded-lg px-5 text-base font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bean-600 focus-visible:ring-offset-2";
 const ctrlBtn = "inline-flex min-h-12 items-center gap-2 rounded-xl px-3.5 text-sm font-semibold text-white transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60";
 
 export function LessonPlayer({ course, lesson, prev, next, questions = [] }: Props) {
@@ -227,11 +228,11 @@ export function LessonPlayer({ course, lesson, prev, next, questions = [] }: Pro
             <div className="text-sm font-semibold text-bean-600">
               {course.title} · {t.learn.lessonOf(position, all.length)}
             </div>
-            <h1 className="mt-1 text-2xl font-bold leading-tight tracking-tight text-fg sm:text-3xl">{lesson.title}</h1>
+            <h1 className="font-display mt-1 text-[1.45rem] font-semibold leading-tight tracking-[-0.02em] text-fg sm:text-[1.7rem]">{lesson.title}</h1>
           </div>
 
           {/* Player */}
-          <div ref={frame} className={cn("relative overflow-hidden bg-ink-950 shadow-sm", full ? "flex h-full flex-col" : "rounded-2xl sm:rounded-2xl")}>
+          <div ref={frame} className={cn("relative overflow-hidden bg-ink-950", full ? "flex h-full flex-col" : "rounded-xl")}>
             {lesson.locked ? (
               <Placeholder icon={<Lock className="size-7" />} title={P.notOpenTitle} body={P.notOpenBody} />
             ) : lesson.type === "pdf" ? (
@@ -278,8 +279,8 @@ export function LessonPlayer({ course, lesson, prev, next, questions = [] }: Pro
                   {!started && (
                     <div className="absolute inset-0 grid place-items-center bg-gradient-to-t from-ink-950/80 via-ink-950/30 to-ink-950/10 p-4">
                       <div className="flex flex-col items-center gap-3">
-                        <button onClick={() => start()} className={cn(bigBtn, "min-h-16 bg-bean-600 px-8 text-lg text-white shadow-sm hover:bg-bean-500")}>
-                          <Play className="size-6 fill-current" /> {resumeAt ? P.continueFrom(mmss(resumeAt)) : P.play}
+                        <button onClick={() => start()} className={cn(bigBtn, "min-h-14 bg-bean-600 px-7 text-lg text-white hover:bg-bean-700")}>
+                          <Play className="size-5 fill-current" /> {resumeAt ? P.continueFrom(mmss(resumeAt)) : P.play}
                         </button>
                         {resumeAt !== null && (
                           <button onClick={() => start(true)} className="min-h-11 rounded-xl px-4 text-base font-medium text-white/85 underline underline-offset-4 hover:text-white">
@@ -305,7 +306,7 @@ export function LessonPlayer({ course, lesson, prev, next, questions = [] }: Pro
                           )}
                           <div className="mt-3 flex flex-col gap-2 sm:mt-5 sm:flex-row sm:justify-center">
                             {nextOpen && (
-                              <Link href={`/student/learn/${nextOpen.id}`} className={cn(bigBtn, "min-h-12 bg-bean-600 text-white hover:bg-bean-500 sm:min-h-14")}>
+                              <Link href={`/student/learn/${nextOpen.id}`} className={cn(bigBtn, "bg-bean-600 text-white hover:bg-bean-700")}>
                                 {P.nextLesson} <ArrowRight className="size-5" />
                               </Link>
                             )}
@@ -418,16 +419,16 @@ export function LessonPlayer({ course, lesson, prev, next, questions = [] }: Pro
                 onClick={markDone}
                 disabled={current.completed}
                 aria-disabled={!canMark}
-                className={cn(bigBtn, current.completed ? "bg-emerald-50 text-emerald-700" : canMark ? "border-2 border-line-strong bg-surface text-fg hover:bg-surface-2" : "border-2 border-dashed border-line bg-surface text-fg-muted")}
+                className={cn(bigBtn, current.completed ? "bg-emerald-50 text-emerald-800 ring-1 ring-inset ring-emerald-700/15" : canMark ? "border border-line-strong bg-surface text-fg hover:bg-surface-2" : "border border-dashed border-line-strong bg-surface text-fg-muted")}
               >
                 <CheckCircle2 className="size-5" /> {current.completed ? P.done : P.markDone}
               </button>
               {nextOpen ? (
-                <Link href={`/student/learn/${nextOpen.id}`} className={cn(bigBtn, "bg-ink-900 text-white hover:bg-ink-700")}>
+                <Link href={`/student/learn/${nextOpen.id}`} className={cn(bigBtn, "bg-bean-600 text-white hover:bg-bean-700")}>
                   {P.nextLesson} <ArrowRight className="size-5" />
                 </Link>
               ) : (
-                <Link href={`/student/learn?course=${course.slug}`} className={cn(bigBtn, "bg-ink-900 text-white hover:bg-ink-700")}>
+                <Link href={`/student/learn?course=${course.slug}`} className={cn(bigBtn, "bg-bean-600 text-white hover:bg-bean-700")}>
                   {P.back}
                 </Link>
               )}
@@ -435,7 +436,7 @@ export function LessonPlayer({ course, lesson, prev, next, questions = [] }: Pro
             </div>
           )}
           {prev && !prev.locked && (
-            <Link href={`/student/learn/${prev.id}`} className="flex min-h-14 items-center gap-3 rounded-2xl border border-line bg-surface px-4 py-2 transition-colors hover:bg-surface-2">
+            <Link href={`/student/learn/${prev.id}`} className="flex min-h-14 items-center gap-3 rounded-xl border border-line bg-surface px-4 py-2 transition-colors hover:bg-surface-2">
               <ArrowLeft className="size-5 shrink-0 text-fg-muted" />
               <span className="min-w-0">
                 <span className="block text-sm text-fg-muted">{P.prevLesson}</span>
@@ -458,22 +459,20 @@ export function LessonPlayer({ course, lesson, prev, next, questions = [] }: Pro
 
         {/* Lesson list */}
         <aside className="min-w-0 xl:sticky xl:top-24 xl:h-fit">
-          <div className="overflow-hidden rounded-3xl border border-line bg-surface">
+          <div className="overflow-hidden rounded-xl border border-line bg-surface">
             <div className="border-b border-line p-5">
-              <h2 className="text-lg font-semibold text-fg">{P.listTitle}</h2>
+              <h2 className="text-base font-semibold text-fg">{P.listTitle}</h2>
               <div className="mt-1 flex items-center justify-between text-sm text-fg-muted">
                 <span>{P.doneOf(doneCount, all.length)}</span>
                 <span className="font-semibold tabular-nums text-fg">{all.length ? Math.round((doneCount / all.length) * 100) : 0}%</span>
               </div>
-              <div className="mt-2 h-2 overflow-hidden rounded-full bg-surface-2">
-                <div className="h-full rounded-full bg-bean-500 transition-[width] duration-700" style={{ width: `${all.length ? (doneCount / all.length) * 100 : 0}%` }} />
-              </div>
+              <Bar pct={all.length ? (doneCount / all.length) * 100 : 0} className="mt-2" />
             </div>
             <ol className="max-h-[70vh] overflow-y-auto overscroll-contain">
               {course.modules.map((m) => (
                 <li key={m.id}>
                   {course.modules.length > 1 && (
-                    <div className="flex items-baseline justify-between gap-3 bg-surface-2 px-5 py-2.5 text-sm">
+                    <div className="flex items-baseline justify-between gap-3 border-b border-line bg-surface-2/70 px-5 py-2.5 text-sm">
                       <span className="font-semibold text-fg">{m.title}</span>
                       <span className="shrink-0 text-fg-muted">{t.learn.partMeta(m.lessons.length, lengthLabel(m.lessons.reduce((a, l) => a + l.durationSec, 0)))}</span>
                     </div>
@@ -488,19 +487,19 @@ export function LessonPlayer({ course, lesson, prev, next, questions = [] }: Pro
                         <>
                           <span
                             className={cn(
-                              "grid size-10 shrink-0 place-items-center rounded-full text-base font-semibold",
-                              active ? "bg-bean-600 text-white" : l.completed ? "bg-emerald-100 text-emerald-700" : l.locked ? "bg-surface-2 text-fg-muted" : "bg-bean-50 text-bean-700",
+                              "grid size-7 shrink-0 place-items-center rounded-full text-xs font-medium",
+                              active ? "bg-bean-600 text-white" : l.completed ? "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-600/20" : l.locked ? "text-fg-muted" : "text-fg-muted ring-1 ring-line-strong",
                             )}
                           >
-                            {l.completed && !active ? <Check className="size-5" /> : l.locked ? <Lock className="size-4" /> : n}
+                            {l.completed && !active ? <Check className="size-3.5" strokeWidth={3} /> : l.locked ? <Lock className="size-3.5" /> : n}
                           </span>
                           <span className="min-w-0 flex-1">
-                            <span className={cn("block text-base leading-snug text-fg", active && "font-semibold")}>{l.title}</span>
-                            <span className={cn("mt-0.5 block text-sm", active ? "font-medium text-bean-600" : l.completed ? "text-emerald-700" : "text-fg-muted")}>{status}</span>
+                            <span className={cn("block text-[15px] leading-snug text-fg", active && "font-semibold")}>{l.title}</span>
+                            <span className={cn("mt-0.5 block text-sm", active ? "font-medium text-bean-700" : l.completed ? "text-emerald-700" : "text-fg-muted")}>{status}</span>
                           </span>
                         </>
                       );
-                      const cls = cn("flex w-full items-center gap-3 px-5 py-3.5 text-left", active ? "bg-bean-50" : "hover:bg-surface-2", l.locked && "opacity-60");
+                      const cls = cn("flex w-full items-center gap-3 px-5 py-3 text-left", active ? "bg-surface-2" : "hover:bg-surface-2/60", l.locked && "opacity-60");
                       return (
                         <li key={l.id} className="border-b border-line last:border-b-0">
                           {l.locked ? (

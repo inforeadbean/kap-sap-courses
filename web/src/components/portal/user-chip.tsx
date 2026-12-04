@@ -11,7 +11,7 @@ export async function UserChip({ compact = false, dark = false, href, showEmail 
   if (!user) return null;
   const body = (
     <>
-      <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-bean-600 text-xs font-semibold text-white">
+      <span className="grid size-9 shrink-0 place-items-center rounded-full bg-ink-900 text-xs font-semibold text-white">
         {initials(user.name)}
       </span>
       {!compact && (
