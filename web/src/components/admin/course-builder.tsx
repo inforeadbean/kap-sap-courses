@@ -252,7 +252,7 @@ export function CourseBuilder({ coaches, serverNow, initial, detailsOnly = false
                   key={w}
                   type="button"
                   onClick={() => setLength(w)}
-                  className={cn("min-h-9 rounded-full border px-3.5 font-medium transition-colors", weeks === w ? "border-ink-900 bg-ink-900 text-white" : "border-line text-fg hover:bg-surface-2")}
+                  className={cn("min-h-9 rounded-lg border px-3.5 font-medium transition-colors", weeks === w ? "border-ink-900 bg-ink-900 text-white" : "border-line text-fg hover:bg-surface-2")}
                 >
                   {w} weeks
                 </button>
@@ -267,7 +267,7 @@ export function CourseBuilder({ coaches, serverNow, initial, detailsOnly = false
 
           {/* 3. Lessons */}
           <Section step={3} title="Modules and lessons" sub="Group lessons into modules. A lesson stays locked for students until its date.">
-            <div className="mb-4 flex flex-col gap-3 rounded-2xl border border-dashed border-line-strong bg-surface-2/50 p-4 sm:flex-row sm:items-center">
+            <div className="mb-4 flex flex-col gap-3 rounded-lg border border-dashed border-line-strong bg-surface-2/50 p-4 sm:flex-row sm:items-center">
               <Wand2 className="hidden size-5 shrink-0 text-bean-600 sm:block" />
               <p className="flex-1 text-sm text-fg">
                 Fill all dates automatically: one lesson every{" "}
@@ -287,7 +287,7 @@ export function CourseBuilder({ coaches, serverNow, initial, detailsOnly = false
 
             <div className="space-y-4">
               {modules.map((m, mi) => (
-                <div key={m.key} className="rounded-2xl border border-line">
+                <div key={m.key} className="rounded-lg border border-line">
                   <div className="flex items-center gap-2 border-b border-line bg-surface-2/60 p-3 sm:p-4">
                     <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-ink-900 text-sm font-semibold text-white">{mi + 1}</span>
                     <input value={m.title} onChange={(e) => patchModule(m.key, { title: e.target.value })} aria-label={`Module ${mi + 1} name`} placeholder="Module name" className="h-10 min-w-0 flex-1 rounded-lg border border-transparent bg-transparent px-2 text-[15px] font-semibold text-fg outline-none hover:border-line focus:border-ink-900 focus:bg-surface" />
@@ -327,7 +327,7 @@ export function CourseBuilder({ coaches, serverNow, initial, detailsOnly = false
 
         {/* Summary + save */}
         <aside className="min-w-0 xl:sticky xl:top-24 xl:h-fit">
-          <div className="rounded-[20px] border border-line bg-surface p-5">
+          <div className="rounded-xl border border-line bg-surface p-5">
             {cover && (
               <div className="relative -mx-5 -mt-5 mb-4 aspect-[16/9] overflow-hidden rounded-t-[20px]">
                 <Image src={cover} alt="" fill sizes="340px" className="object-cover" />
@@ -383,7 +383,7 @@ export function CourseBuilder({ coaches, serverNow, initial, detailsOnly = false
 
 function Section({ step, title, sub, children }: { step: number; title: string; sub?: string; children: React.ReactNode }) {
   return (
-    <section className="rounded-[20px] border border-line bg-surface p-5 sm:p-6">
+    <section className="rounded-xl border border-line bg-surface p-5 sm:p-6">
       <div className="mb-4">
         <div className="text-xs font-semibold uppercase tracking-wider text-bean-600">Step {step}</div>
         <h2 className="font-display mt-0.5 text-xl font-semibold text-fg">{title}</h2>
@@ -449,21 +449,21 @@ function LessonEditor({
             e.target.value = "";
           }}
         />
-        <button type="button" onClick={() => file.current?.click()} className={cn("inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-full border px-3 text-sm font-medium", lesson.fileName ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-line text-fg hover:bg-surface-2")}>
+        <button type="button" onClick={() => file.current?.click()} className={cn("inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-lg border px-3 text-sm font-medium", lesson.fileName ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-line text-fg hover:bg-surface-2")}>
           <Paperclip className="size-4 shrink-0" />
           <span className="truncate">{lesson.fileName ?? "Attach video"}</span>
         </button>
         {lesson.fileName && (
-          <button type="button" onClick={() => onChange({ fileName: null })} className="min-h-9 rounded-full px-2 text-sm text-fg-muted hover:text-fg">
+          <button type="button" onClick={() => onChange({ fileName: null })} className="min-h-9 rounded-lg px-2 text-sm text-fg-muted hover:text-fg">
             Remove video
           </button>
         )}
-        <label className="inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-full px-2 text-sm text-fg">
+        <label className="inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-lg px-2 text-sm text-fg">
           <input type="checkbox" checked={lesson.isPreview} onChange={(e) => onChange({ isPreview: e.target.checked })} className="size-4 accent-bean-600" />
           Free preview
         </label>
         {canRemove && (
-          <button type="button" onClick={onRemove} className="ml-auto inline-flex min-h-9 items-center gap-1 rounded-full px-2 text-sm text-fg-muted hover:text-bean-600">
+          <button type="button" onClick={onRemove} className="ml-auto inline-flex min-h-9 items-center gap-1 rounded-lg px-2 text-sm text-fg-muted hover:text-bean-600">
             <Trash2 className="size-4" /> Remove
           </button>
         )}

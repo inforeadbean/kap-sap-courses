@@ -24,28 +24,27 @@ export function BatchesView({ batches, coaches }: { batches: BatchSummary[]; coa
         {batches.map((b) => {
           const pct = Math.round((b.seatsTaken / b.seats) * 100);
           return (
-            <motion.article key={b.id} variants={fadeUp} className={cn("relative overflow-hidden rounded-[24px] border p-6", b.status === "running" ? "border-ink-800 bg-ink-950 text-white grain" : "border-line bg-surface")}>
-              {b.status === "running" && <div aria-hidden className="absolute -right-12 -top-12 size-40 rounded-full bg-bean-600/40 blur-3xl" />}
+            <motion.article key={b.id} variants={fadeUp} className={cn("relative overflow-hidden rounded-xl border p-6", b.status === "running" ? "border-ink-900/60 bg-surface" : "border-line bg-surface")}>
               <div className="relative flex items-start justify-between">
                 <div>
-                  <span className={cn("rounded-full px-2.5 py-1 text-[11px] font-semibold capitalize", b.status === "running" ? "bg-emerald-400/15 text-emerald-300" : statusCls[b.status])}>{b.status}</span>
+                  <span className={cn("rounded-md px-2.5 py-1 text-[11px] font-semibold capitalize", b.status === "running" ? "bg-emerald-50 text-emerald-800" : statusCls[b.status])}>{b.status}</span>
                   <h2 className="font-display mt-3 text-xl font-semibold">{b.name}</h2>
-                  <p className={cn("text-sm", b.status === "running" ? "text-white/50" : "text-fg-muted")}>{b.programTitle}</p>
+                  <p className="text-sm text-fg-muted">{b.programTitle}</p>
                 </div>
-                <ProgressRing value={pct} size={72} stroke={7} trackClass={b.status === "running" ? "stroke-white/10" : "stroke-ink-100"}>
-                  <span className={cn("text-xs font-semibold", b.status === "running" ? "text-white" : "text-fg")}>
+                <ProgressRing value={pct} size={72} stroke={7} trackClass="stroke-ink-100">
+                  <span className="text-xs font-semibold text-fg">
                     {b.seatsTaken}/{b.seats}
                   </span>
                 </ProgressRing>
               </div>
-              <dl className={cn("relative mt-6 grid grid-cols-2 gap-3 text-sm", b.status === "running" ? "text-white/80" : "text-fg")}>
-                <Item icon={CalendarDays} label="Dates" value={`${fmtDate(b.startDate)} – ${fmtDate(b.endDate)}`} dark={b.status === "running"} wide />
-                <Item icon={User} label="Coach" value={b.coachName} dark={b.status === "running"} />
-                <Item icon={IndianRupee} label="Fee" value={formatINR(b.price)} dark={b.status === "running"} />
-                {b.status !== "upcoming" && <Item icon={Target} label="Attendance" value={`${b.attendancePct}%`} dark={b.status === "running"} />}
-                {b.status === "running" && <Item icon={CalendarDays} label="Progress" value={`Week ${b.currentWeek} of 16`} dark />}
+              <dl className="relative mt-6 grid grid-cols-2 gap-3 text-sm text-fg">
+                <Item icon={CalendarDays} label="Dates" value={`${fmtDate(b.startDate)} – ${fmtDate(b.endDate)}`} wide />
+                <Item icon={User} label="Coach" value={b.coachName} />
+                <Item icon={IndianRupee} label="Fee" value={formatINR(b.price)} />
+                {b.status !== "upcoming" && <Item icon={Target} label="Attendance" value={`${b.attendancePct}%`} />}
+                {b.status === "running" && <Item icon={CalendarDays} label="Progress" value={`Week ${b.currentWeek} of 16`} />}
               </dl>
-              <RowActions className="relative mt-5" dark={b.status === "running"} onEdit={() => setEditing(b)} onDelete={() => setRemoving(b)} />
+              <RowActions className="relative mt-5" onEdit={() => setEditing(b)} onDelete={() => setRemoving(b)} />
             </motion.article>
           );
         })}
@@ -54,9 +53,9 @@ export function BatchesView({ batches, coaches }: { batches: BatchSummary[]; coa
       <Card title="Curriculum">
         <ol className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {curriculum.map((c, i) => (
-            <li key={c.title} className="rounded-2xl border border-line p-4">
+            <li key={c.title} className="rounded-lg border border-line p-4">
               <div className="flex items-center gap-2 text-xs">
-                <span className="rounded-full bg-bean-600 px-2 py-0.5 font-semibold text-white">{c.tag}</span>
+                <span className="rounded-md bg-surface-2 px-2 py-0.5 font-medium text-fg">{c.tag}</span>
                 <span className="text-fg-muted">{c.weeks}</span>
                 <span className="ml-auto font-mono text-fg-muted">0{i + 1}</span>
               </div>

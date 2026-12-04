@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { motion } from "motion/react";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, BookOpenCheck, Clock, IndianRupee, MessageCircleQuestion, Percent, RotateCcw, Target, TrendingUp, Users, Wallet } from "lucide-react";
+import { AlertTriangle, BookOpenCheck, Clock, Inbox, IndianRupee, Layers, MessageCircleQuestion, Percent, RotateCcw, Target, TrendingUp, Users, Wallet } from "lucide-react";
 import type { BusinessAnalytics, LearningAnalytics } from "@/lib/types";
 import { FEATURES } from "@/lib/features";
 import { cn, fmtDate, formatINR } from "@/lib/utils";
@@ -37,7 +37,9 @@ function Business({ b }: { b: BusinessAnalytics }) {
     return (
       <>
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
-          <Kpi dark icon={Percent} label="Lead → student" hint="conversion" value={b.leadConversionPct} suffix="%" />
+          <Kpi icon={Inbox} label="Leads" hint="from every source" value={b.leadsBySource.reduce((a, x) => a + x.value, 0)} />
+          <Kpi icon={Percent} label="Lead → student" hint="conversion" value={b.leadConversionPct} suffix="%" />
+          <Kpi icon={Layers} label="Lead sources" hint={b.leadsBySource[0] ? `most from ${b.leadsBySource[0].label}` : undefined} value={b.leadsBySource.length} />
         </div>
         <BarList title="Leads by source" data={b.leadsBySource} valueLabel="Leads" footer="Referral leads convert best. Ask happy students for introductions." />
       </>
@@ -87,7 +89,7 @@ function Business({ b }: { b: BusinessAnalytics }) {
                     </td>
                     <td className="py-2.5 pr-2">
                       {d.daysOverdue > 0 ? (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-bean-50 px-2 py-0.5 text-xs font-semibold text-bean-700">
+                        <span className="inline-flex items-center gap-1 rounded-lg bg-bean-50 px-2 py-0.5 text-xs font-semibold text-bean-700">
                           <AlertTriangle className="size-3" /> {d.daysOverdue}d late
                         </span>
                       ) : (
@@ -135,7 +137,7 @@ function Learning({ l }: { l: LearningAnalytics }) {
           <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
             {l.atRisk.map((s) => (
               <li key={s.studentId}>
-                <Link href={`/admin/students/${s.studentId}`} className="flex items-center gap-3 rounded-2xl border border-line p-3.5 transition-colors hover:bg-surface-2">
+                <Link href={`/admin/students/${s.studentId}`} className="flex items-center gap-3 rounded-lg border border-line p-3.5 transition-colors hover:bg-surface-2">
                   <Avatar name={s.name} />
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-sm font-medium text-fg">{s.name}</div>

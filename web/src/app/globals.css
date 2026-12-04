@@ -539,7 +539,8 @@ html:not([data-look="ocean"]):not([data-accent]) .rb-themed {
    12px corners, a white menu with a grey active row, neutral grey icons. Red only for the main button,
    progress bars and the active menu icon. Scoped to .portal-easy (student portal only; admin keeps its
    look). A colour or menu style the student picks in the Colour menu still wins. */
-html:not([data-look="ocean"]) .portal-easy {
+html:not([data-look="ocean"]) .portal-easy,
+html:not([data-look="ocean"]) .admin-ui {
   --font-sans: var(--font-inter), var(--font-deva), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-inter), var(--font-deva), ui-sans-serif, sans-serif;
   font-family: var(--font-sans);
@@ -565,7 +566,8 @@ html:not([data-look="ocean"]) .portal-easy {
   --fg: #111113;
   --fg-muted: #63636b;
 }
-html:not([data-look="ocean"]):not([data-accent]) .portal-easy {
+html:not([data-look="ocean"]):not([data-accent]) .portal-easy,
+html:not([data-look="ocean"]):not([data-accent]) .admin-ui {
   --color-bean-50: #fef3f2;
   --color-bean-100: #fde4e2;
   --color-bean-200: #fbcdc9;
@@ -579,7 +581,8 @@ html:not([data-look="ocean"]):not([data-accent]) .portal-easy {
   --color-bean-950: #410809;
   --accent-rgb: 209 36 42;
 }
-html:not([data-look="ocean"]):not([data-nav]) .portal-easy {
+html:not([data-look="ocean"]):not([data-nav]) .portal-easy,
+html:not([data-look="ocean"]):not([data-nav]) .admin-ui {
   --nav-bg: #ffffff;
   --nav-bg-image: none;
   --nav-fg: #111113;
@@ -594,11 +597,17 @@ html:not([data-look="ocean"]):not([data-nav]) .portal-easy {
   --nav-active-icon: var(--color-bean-600);
   --nav-active-shadow: none;
 }
-html:not([data-nav]) .portal-easy .rb-nav-light-only { display: inline-flex; }
-html:not([data-nav]) .portal-easy .rb-nav-dark-only,
-html:not([data-nav]) .portal-easy .rb-nav-deco { display: none; }
+html:not([data-nav]) :is(.portal-easy, .admin-ui) .rb-nav-light-only { display: inline-flex; }
+html:not([data-nav]) :is(.portal-easy, .admin-ui) .rb-nav-dark-only,
+html:not([data-nav]) :is(.portal-easy, .admin-ui) .rb-nav-deco { display: none; }
 /* No glow on buttons in the minimal look; the token stays so old classes still resolve. */
-.portal-easy { --btn-glow: none; }
+:is(.portal-easy, .admin-ui) { --btn-glow: none; }
+/* The shared Button (components/ui/button) inside the portal and admin: calm 8px rectangles, no sheen, no glow. */
+:is(.portal-easy, .admin-ui) [data-variant] { border-radius: 0.5rem; }
+:is(.portal-easy, .admin-ui) [data-variant]:active { transform: none; }
+.admin-ui [data-sheen] { display: none; }
+.admin-ui [data-variant="primary"],
+.admin-ui [data-variant="primary"]:hover { box-shadow: none; }
 /* Active menu icon: red in the default white menu, otherwise the active text colour. */
 .rb-themed { --nav-active-icon: var(--nav-active-fg); }
-html:not([data-look="ocean"]):not([data-nav]) .rb-themed.portal-easy { --nav-active-icon: var(--color-bean-600); }
+html:not([data-look="ocean"]):not([data-nav]) .rb-themed:is(.portal-easy, .admin-ui) { --nav-active-icon: var(--color-bean-600); }
