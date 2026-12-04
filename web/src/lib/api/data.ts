@@ -144,6 +144,7 @@ export async function getCourses(): Promise<Course[]> {
   const programEdit = isMock ? mstore.store.courseOverrides.get(program.slug) : undefined;
   if (programEdit) Object.assign(program, { title: programEdit.title, tagline: programEdit.tagline, cover: programEdit.cover ?? program.cover });
   const shortCourses = mock.mockShortCourses()
+    .filter((c) => !(c.slug in mock.MOCK_FOR_SALE))
     .map(mstore.withCourseEdits)
     .filter((c): c is Course => c !== null && c.status !== "draft");
   const all = isMock
