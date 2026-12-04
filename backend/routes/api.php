@@ -40,7 +40,8 @@ Route::prefix('v1')->group(function () {
         Route::post('otp/verify', [AuthController::class, 'verifyOtp'])->middleware('throttle:otp-verify');
         Route::post('register/otp', [AuthController::class, 'registerOtp'])->middleware('throttle:otp-request');
         Route::post('register/verify', [AuthController::class, 'registerVerify'])->middleware('throttle:otp-verify');
-        Route::post('password/login', [AuthController::class, 'passwordLogin'])->middleware('throttle:password-login');
+        Route::post('google', [AuthController::class, 'google'])->middleware('throttle:google-login');
+        Route::post('password/login',[AuthController::class, 'passwordLogin'])->middleware('throttle:password-login');
         Route::post('admin/login',[AuthController::class, 'adminLogin'])->middleware('throttle:admin-login');
 
         Route::post('logout', [AuthController::class, 'logout'])->middleware('auth:sanctum');

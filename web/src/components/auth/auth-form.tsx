@@ -7,6 +7,7 @@ import { useEffect, useState, useTransition } from "react";
 import { ArrowLeft, ArrowRight, Loader2, Lock, Mail, MessageCircle, Phone, User as UserIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { OtpInput } from "./otp-input";
+import { GoogleButton } from "./google-button";
 import { SuccessCheck } from "@/components/marketing/apply-form";
 import { requestOtp, verifyOtp } from "@/lib/actions/auth";
 import { cn, parseIdentifier } from "@/lib/utils";
@@ -19,7 +20,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 /** Flat primary button (no glow, no sheen) to match the portal's calm style. */
 const CALM_BUTTON = "shadow-none hover:shadow-none [&_[data-sheen]]:hidden";
 
-export function AuthForm({ mode }: { mode: Mode }) {
+export function AuthForm({ mode, googleClientId }: { mode: Mode; googleClientId?: string }) {
   const router = useRouter();
   const params = useSearchParams();
   const redirectTo = params.get("redirect");
@@ -110,7 +111,16 @@ export function AuthForm({ mode }: { mode: Mode }) {
             <h1 className="font-display text-4xl font-bold tracking-tight text-ink-900">{isRegister ? "Create your account" : "Welcome back"}</h1>
             <p className="mt-2 text-ink-400">{isRegister ? "Join Kitchen Auto Pilot. We'll verify your WhatsApp number." : "Sign in with your email or WhatsApp number"}</p>
 
-            <div className="mt-10 space-y-4">
+            <div className="mt-8">
+              <GoogleButton clientId={googleClientId} redirectTo={redirectTo} onDone={finish} onError={setError} />
+              <div className="mt-6 flex items-center gap-3 text-xs font-medium uppercase tracking-wider text-ink-300">
+                <span className="h-px flex-1 bg-ink-100" />
+                {isRegister ? "or use your WhatsApp number" : "or"}
+                <span className="h-px flex-1 bg-ink-100" />
+              </div>
+            </div>
+
+            <div className="mt-6 space-y-4">
               {isRegister && (
                 <>
                   <IconField id="name" label="Full name" icon={<UserIcon className="size-5" />} value={name} onChange={(v) => { setName(v); setError(null); }} autoComplete="name" autoFocus placeholder="Your full name" />

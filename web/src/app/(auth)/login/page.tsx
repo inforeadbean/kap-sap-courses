@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "Sign in", robots: { index: false } }
 export default function LoginPage() {
   return (
     <AuthLayout>
-      <LoginPanel />
+      <LoginPanel googleClientId={process.env.GOOGLE_CLIENT_ID || undefined} />
     </AuthLayout>
   );
 }

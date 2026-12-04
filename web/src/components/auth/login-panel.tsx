@@ -13,7 +13,7 @@ const METHODS: { id: Method; label: string; icon: typeof Smartphone }[] = [
 ];
 
 /** The student sign-in: switch between a one-time code and the username + password the team created. */
-export function LoginPanel() {
+export function LoginPanel({ googleClientId }: { googleClientId?: string }) {
   const [method, setMethod] = useState<Method>("otp");
   return (
     <div className="w-full max-w-[420px]">
@@ -35,7 +35,7 @@ export function LoginPanel() {
           </button>
         ))}
       </div>
-      {method === "otp" ? <AuthForm mode="login" /> : <PasswordLoginForm />}
+      {method === "otp" ? <AuthForm mode="login" googleClientId={googleClientId} /> : <PasswordLoginForm />}
     </div>
   );
 }
