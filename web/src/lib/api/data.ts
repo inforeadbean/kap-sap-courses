@@ -58,12 +58,13 @@ export async function requireRole(roles: Role[] = ADMIN_ROLES): Promise<User> {
 
 export const isAdminRole = (role: Role) => ADMIN_ROLES.includes(role);
 
-export async function getEnrollment(): Promise<Enrollment> {
+/** cache(): one /my/enrollments call per page render, however many helpers ask for it. */
+export const getEnrollment = cache(async (): Promise<Enrollment> => {
   const user = await requireUser();
   if (isMock) return mock.mockEnrollment(new Date());
   const list = await apiFetch<Enrollment[]>("/my/enrollments");
   return list[0] ?? noBatchEnrollment(user);
-}
+});
 
 /** id of the stand-in enrollment below; pages can check `enrollment.id === NO_BATCH`. */
 export const NO_BATCH = 0;
@@ -116,14 +117,14 @@ export async function getSessionById(id: number): Promise<ClassSession | null> {
   }
 }
 
-export async function getModules(): Promise<ProgramModule[]> {
+export const getModules = cache(async (): Promise<ProgramModule[]> => {
   await requireUser();
   if (isMock) return mock.mockModules(new Date()).map((m) => ({ ...m, lessons: [...m.lessons, ...(mstore.store.lessonsAdded.get(m.id) ?? [])] }));
   const [user, e] = await Promise.all([requireUser(), getEnrollment()]);
   // A student without a batch has no program lessons yet (the API would refuse them).
   if (e.id === NO_BATCH && user.role === "student") return [];
   return apiFetch<ProgramModule[]>(`/programs/${e.program.slug}/modules`);
-}
+});
 
 /** Everything the student can watch: their enrolled program first, then short self-paced courses. */
 export async function getCourses(): Promise<Course[]> {
