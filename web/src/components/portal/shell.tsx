@@ -60,9 +60,9 @@ const digits = (n: string) => n.replace(/\D/g, "");
 export function Sidebar({ user, extra }: { user: ReactNode; extra?: ReactNode }) {
   const { t } = useT();
   const group = (label: string, items: typeof portalNav, path: string | null, first = false) => (
-    <div className={first ? "" : "mt-6"}>
-      <div className="px-3.5 text-xs font-semibold uppercase tracking-[0.16em] text-[var(--nav-faint)]">{label}</div>
-      <ul className="mt-2.5 space-y-1">
+    <div className={first ? "" : "mt-7"}>
+      <div className="px-3 text-xs font-medium text-[var(--nav-faint)]">{label}</div>
+      <ul className="mt-2 space-y-0.5">
         {items.map(({ href, key, icon: Icon }) => {
           const active = isActive(path, href);
           return (
@@ -70,10 +70,10 @@ export function Sidebar({ user, extra }: { user: ReactNode; extra?: ReactNode })
               <Link
                 href={href}
                 aria-current={active ? "page" : undefined}
-                className={cn("relative flex min-h-12 items-center gap-3.5 rounded-xl px-3.5 text-base transition-colors", active ? "font-semibold text-[var(--nav-active-fg)]" : "font-medium text-[var(--nav-muted)] hover:bg-[var(--nav-hover)] hover:text-[var(--nav-fg)]")}
+                className={cn("relative flex min-h-12 items-center gap-3 rounded-lg px-3 text-[15px] transition-colors", active ? "font-semibold text-[var(--nav-active-fg)]" : "font-medium text-[var(--nav-muted)] hover:bg-[var(--nav-hover)] hover:text-[var(--nav-fg)]")}
               >
-                {active && <motion.span layoutId="sidebar-pill" transition={{ type: "spring", stiffness: 400, damping: 32 }} className="rb-nav-pill absolute inset-0 rounded-xl" />}
-                <Icon className="relative size-5 shrink-0" />
+                {active && <motion.span layoutId="sidebar-pill" transition={{ type: "spring", stiffness: 400, damping: 34 }} className="rb-nav-pill absolute inset-0 rounded-lg" />}
+                <Icon className={cn("relative size-[19px] shrink-0", active && "text-[var(--nav-active-icon)]")} strokeWidth={active ? 2 : 1.75} />
                 <span className="relative truncate">{t.nav[key]}</span>
               </Link>
             </li>
@@ -83,15 +83,16 @@ export function Sidebar({ user, extra }: { user: ReactNode; extra?: ReactNode })
     </div>
   );
   return (
-    <aside className="rb-nav rb-nav-surface sticky top-0 hidden h-dvh flex-col overflow-hidden border-r border-[var(--nav-border)] bg-[var(--nav-bg)] px-4 py-5 lg:flex">
+    <div className="rb-nav rb-nav-surface hidden border-r border-[var(--nav-border)] bg-[var(--nav-bg)] lg:block">
+    <aside className="sticky top-0 flex h-dvh flex-col overflow-hidden px-3 py-4">
       <div className="relative z-10 flex h-full flex-col">
-        <Link href="/student" className="flex items-center gap-2.5 border-b border-[var(--nav-border)] px-2 pb-5">
+        <Link href="/student" className="flex h-12 items-center gap-2.5 px-2">
           <span className="rb-nav-dark-only"><Logo dark sub={false} /></span>
           <span className="rb-nav-light-only"><Logo sub={false} /></span>
           <AppName name={t.nav.appName} by={t.nav.appBy} />
         </Link>
 
-        <nav className="-mx-1 mt-5 min-h-0 flex-1 overflow-y-auto px-1 pb-2" aria-label="Menu" data-lenis-prevent>
+        <nav className="-mx-1 mt-6 min-h-0 flex-1 overflow-y-auto px-1 pb-2" aria-label="Menu" data-lenis-prevent>
           <WithPath>
             {(path) => (
               <>
@@ -106,35 +107,36 @@ export function Sidebar({ user, extra }: { user: ReactNode; extra?: ReactNode })
 
         <SidebarHelp />
 
-        <div className="mt-3 rounded-2xl bg-[var(--nav-card)] p-2 shadow-[0_6px_18px_-12px_rgb(21_23_28/0.25)]">
-          <div className="px-1.5 pt-1">{user}</div>
-          <form action={logout} className="mt-1.5">
-            <button className="flex min-h-10 w-full items-center justify-center gap-2 rounded-xl text-sm font-semibold text-[var(--nav-muted)] transition-colors hover:bg-bean-600/10 hover:text-bean-700">
-              <LogOut className="size-4" /> {t.shell.logout}
+        <div className="mt-3 border-t border-[var(--nav-border)] px-1 pt-3">
+          <div className="px-1.5">{user}</div>
+          <form action={logout} className="mt-2">
+            <button className="flex min-h-11 w-full items-center gap-3 rounded-lg px-2 text-sm font-medium text-[var(--nav-muted)] transition-colors hover:bg-[var(--nav-hover)] hover:text-[var(--nav-fg)]">
+              <LogOut className="size-[18px]" strokeWidth={1.75} /> {t.shell.logout}
             </button>
           </form>
         </div>
       </div>
     </aside>
+    </div>
   );
 }
 
-/** Red "Need help?" card at the bottom of the menu: big Call and WhatsApp buttons, always in reach. */
+/** Quiet "Need help?" box at the bottom of the menu: Call and WhatsApp, always in reach. */
 function SidebarHelp() {
   const { t } = useT();
   const phone = digits(brand.whatsapp);
-  const btn = "flex min-h-11 min-w-0 items-center justify-center gap-1 rounded-full px-1 text-sm font-semibold transition-colors";
+  const btn = "flex min-h-10 min-w-0 items-center gap-2.5 rounded-lg border border-[var(--nav-border)] bg-[var(--nav-bg)] px-3 text-sm font-medium text-[var(--nav-fg)] transition-colors hover:bg-[var(--nav-hover)]";
   return (
-    <div className="mt-4 rounded-3xl bg-bean-600 p-3 text-white shadow-[var(--btn-glow)]" title={t.shell.helpBody}>
-      <div className="flex items-center gap-2 px-1.5 pt-0.5 text-[15px] font-bold">
-        <Headset className="size-[18px] shrink-0" strokeWidth={2} /> {t.shell.help}
+    <div className="mt-4 rounded-xl border border-[var(--nav-border)] bg-[var(--nav-card)] p-3" title={t.shell.helpBody}>
+      <div className="flex items-center gap-2 px-0.5 text-sm font-semibold text-[var(--nav-fg)]">
+        <Headset className="size-4 shrink-0 text-[var(--nav-muted)]" strokeWidth={1.75} /> {t.shell.help}
       </div>
-      <div className="mt-2.5 grid grid-cols-2 gap-1.5">
-        <a href={`tel:+${phone}`} className={cn(btn, "bg-white text-bean-700 hover:bg-bean-50")}>
-          <Phone className="size-4 shrink-0" /> <span className="truncate">{t.shell.call}</span>
+      <div className="mt-2.5 grid gap-1.5">
+        <a href={`tel:+${phone}`} className={btn}>
+          <Phone className="size-4 shrink-0 text-[var(--nav-muted)]" strokeWidth={1.75} /> <span className="truncate">{t.shell.call}</span>
         </a>
-        <a href={`https://wa.me/${phone}`} target="_blank" rel="noreferrer" className={cn(btn, "bg-white/15 text-white ring-1 ring-inset ring-white/25 hover:bg-white/25")}>
-          <MessageCircle className="size-4 shrink-0" /> <span className="truncate">{t.shell.whatsapp}</span>
+        <a href={`https://wa.me/${phone}`} target="_blank" rel="noreferrer" className={btn}>
+          <MessageCircle className="size-4 shrink-0 text-emerald-600" strokeWidth={1.75} /> <span className="truncate">{t.shell.whatsapp}</span>
         </a>
       </div>
     </div>
@@ -184,34 +186,34 @@ export function HelpButton({ inline = false }: { inline?: boolean }) {
               exit={{ opacity: 0, y: inline ? -6 : 12, scale: 0.97 }}
               transition={{ type: "spring", stiffness: 420, damping: 32 }}
               className={cn(
-                "w-[min(21rem,calc(100vw-2rem))] overflow-hidden rounded-3xl border border-line bg-surface p-5 text-fg shadow-[0_24px_60px_-20px_rgb(21_23_28/0.35)]",
+                "w-[min(21rem,calc(100vw-2rem))] overflow-hidden rounded-xl border border-line bg-surface p-5 text-fg shadow-[0_16px_40px_-16px_rgb(17_17_19/0.25)]",
                 inline ? "absolute right-0 top-[calc(100%+10px)] z-[56] origin-top-right" : "relative origin-bottom-right",
               )}
               data-help-card
             >
               <div className="flex items-start gap-3">
-                <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-bean-50 text-bean-700">
-                  <Headset className="size-5" />
+                <span className="grid size-10 shrink-0 place-items-center rounded-lg border border-line text-fg-muted">
+                  <Headset className="size-5" strokeWidth={1.75} />
                 </span>
                 <div className="min-w-0">
-                  <div className="text-lg font-bold leading-tight">{t.shell.help}</div>
+                  <div className="text-base font-semibold leading-tight">{t.shell.help}</div>
                   <p className="mt-1 text-sm leading-snug text-fg-muted">{t.shell.helpBody}</p>
                 </div>
               </div>
               <div className="mt-4 grid gap-2">
-                <a href={`tel:+${phone}`} className="flex min-h-12 items-center justify-center gap-2 rounded-full bg-bean-600 text-base font-semibold text-white shadow-[var(--btn-glow)] transition-colors hover:bg-bean-700">
+                <a href={`tel:+${phone}`} className="flex min-h-12 items-center justify-center gap-2 rounded-lg bg-bean-600 text-base font-semibold text-white transition-colors hover:bg-bean-700">
                   <Phone className="size-5" /> {t.shell.call}
                 </a>
-                <a href={`https://wa.me/${phone}`} target="_blank" rel="noreferrer" className="flex min-h-12 items-center justify-center gap-2 rounded-full border border-line-strong text-base font-semibold text-fg transition-colors hover:bg-surface-2">
+                <a href={`https://wa.me/${phone}`} target="_blank" rel="noreferrer" className="flex min-h-12 items-center justify-center gap-2 rounded-lg border border-line-strong text-base font-semibold text-fg transition-colors hover:bg-surface-2">
                   <MessageCircle className="size-5 text-emerald-600" /> {t.shell.whatsapp}
                 </a>
               </div>
               <Link
                 href="/student/doubts"
                 onClick={() => setOpen(false)}
-                className="mt-3 flex min-h-14 items-center gap-3 rounded-2xl bg-surface-2 px-3.5 transition-colors hover:bg-bean-50"
+                className="mt-3 flex min-h-14 items-center gap-3 rounded-lg border border-line px-3.5 transition-colors hover:bg-surface-2"
               >
-                <MessageCircleQuestion className="size-5 shrink-0 text-bean-600" />
+                <MessageCircleQuestion className="size-5 shrink-0 text-fg-muted" strokeWidth={1.75} />
                 <span className="min-w-0 flex-1 leading-tight">
                   <span className="block text-[15px] font-semibold">{t.nav.doubts}</span>
                   <span className="block truncate text-xs text-fg-muted">{t.home.quick.doubts}</span>
@@ -229,13 +231,13 @@ export function HelpButton({ inline = false }: { inline?: boolean }) {
           className={cn(
             "flex items-center gap-2 rounded-full border font-semibold transition-[background-color,border-color,box-shadow]",
             inline
-              ? cn("h-12 pl-4 pr-3 text-[15px]", open ? "border-bean-300 bg-bean-50 text-bean-700 ring-4 ring-bean-100" : "border-line bg-surface text-fg hover:border-line-strong hover:bg-surface-2")
-              : cn("min-h-12 px-4 text-base shadow-[0_4px_14px_-4px_rgb(17_17_20/0.18)]", open ? "border-ink-900 bg-ink-900 text-white" : "border-line bg-surface text-fg hover:bg-surface-2"),
+              ? cn("h-11 rounded-lg pl-3.5 pr-3 text-[15px] font-medium", open ? "border-line-strong bg-surface-2 text-fg" : "border-line bg-surface text-fg hover:bg-surface-2")
+              : cn("min-h-12 px-4 text-base shadow-[0_4px_14px_-6px_rgb(17_17_19/0.25)]", open ? "border-ink-900 bg-ink-900 text-white" : "border-line bg-surface text-fg hover:bg-surface-2"),
           )}
         >
-          <Headset className={cn("size-5", !(open && !inline) && "text-bean-600")} strokeWidth={1.9} />
+          <Headset className={cn("size-[18px]", !(open && !inline) && "text-fg-muted")} strokeWidth={1.75} />
           {inline ? t.shell.helpBtn : open ? t.common.close : t.shell.helpBtn}
-          {inline && <ChevronDown className={cn("size-4 text-fg-muted transition-transform duration-200", open && "rotate-180 text-bean-600")} />}
+          {inline && <ChevronDown className={cn("size-4 text-fg-muted transition-transform duration-200", open && "rotate-180")} />}
         </motion.button>
       </div>
     </>
@@ -246,7 +248,7 @@ export function MobileTabBar() {
   const { t } = useT();
   const [more, setMore] = useState(false);
   // px-1 + centred, slightly smaller labels keep "My classes" / Hindi labels inside the pill on 360px phones
-  const item = "relative flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-1 py-2 text-[11px] font-medium leading-tight min-[400px]:text-xs";
+  const item = "relative flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-1 py-2 text-[11px] font-medium leading-tight min-[400px]:text-xs";
   return (
     <>
       <AnimatePresence>
@@ -263,7 +265,7 @@ export function MobileTabBar() {
               <WithPath>
                 {(path) =>
                   moreNav.map(({ href, key, icon: Icon }) => (
-                    <Link key={href} href={href} onClick={() => setMore(false)} className={cn("flex min-h-14 items-center gap-3 rounded-xl px-4 text-base", isActive(path, href) ? "bg-surface-2 font-semibold text-fg" : "font-medium text-fg hover:bg-surface-2")}>
+                    <Link key={href} href={href} onClick={() => setMore(false)} className={cn("flex min-h-14 items-center gap-3 rounded-lg px-4 text-base", isActive(path, href) ? "bg-surface-2 font-semibold text-fg" : "font-medium text-fg hover:bg-surface-2")}>
                       <Icon className={cn("size-5", isActive(path, href) ? "text-bean-600" : "text-fg-muted")} strokeWidth={1.75} /> {t.nav[key]}
                     </Link>
                   ))
@@ -288,8 +290,8 @@ export function MobileTabBar() {
                     return (
                       <li key={href}>
                         <Link href={href} onClick={() => setMore(false)} className={item}>
-                          {active && <motion.span layoutId="tab-pill" transition={{ type: "spring", stiffness: 500, damping: 40 }} className="rb-nav-pill absolute inset-0 rounded-xl" />}
-                          <Icon className={cn("relative size-[22px] transition-colors", active ? "text-[var(--nav-active-fg)]" : "text-[var(--nav-muted)]")} />
+                          {active && <motion.span layoutId="tab-pill" transition={{ type: "spring", stiffness: 500, damping: 40 }} className="rb-nav-pill absolute inset-0 rounded-lg" />}
+                          <Icon className={cn("relative size-[22px] transition-colors", active ? "text-[var(--nav-active-icon)]" : "text-[var(--nav-muted)]")} strokeWidth={active ? 2 : 1.75} />
                           <span className={cn("relative max-w-full text-center transition-colors", active ? "font-semibold text-[var(--nav-active-fg)]" : "text-[var(--nav-muted)]")}>{t.nav[key]}</span>
                         </Link>
                       </li>
@@ -298,8 +300,8 @@ export function MobileTabBar() {
                   {moreNav.length > 0 && (
                   <li>
                     <button onClick={() => setMore((m) => !m)} aria-expanded={more} className={cn(item, "w-full")}>
-                      {(more || moreActive) && <motion.span layoutId="tab-pill" transition={{ type: "spring", stiffness: 500, damping: 40 }} className="rb-nav-pill absolute inset-0 rounded-xl" />}
-                      <MoreHorizontal className={cn("relative size-[22px]", more || moreActive ? "text-[var(--nav-active-fg)]" : "text-[var(--nav-muted)]")} />
+                      {(more || moreActive) && <motion.span layoutId="tab-pill" transition={{ type: "spring", stiffness: 500, damping: 40 }} className="rb-nav-pill absolute inset-0 rounded-lg" />}
+                      <MoreHorizontal className={cn("relative size-[22px]", more || moreActive ? "text-[var(--nav-active-icon)]" : "text-[var(--nav-muted)]")} />
                       <span className={cn("relative max-w-full text-center", more || moreActive ? "font-semibold text-[var(--nav-active-fg)]" : "text-[var(--nav-muted)]")}>{t.nav.more}</span>
                     </button>
                   </li>
@@ -318,8 +320,8 @@ export function MobileTabBar() {
 export function Topbar({ user, userWide, extra, tools }: { user?: ReactNode; userWide?: ReactNode; extra?: ReactNode; tools?: ReactNode }) {
   const { t } = useT();
   return (
-    <header className="sticky top-0 z-30 border-b border-line bg-surface/90 shadow-[0_1px_0_rgb(21_23_28/0.02)] backdrop-blur-xl">
-      <div className="flex h-[72px] w-full items-center gap-3 px-4 sm:px-6 lg:px-8">
+    <header className="sticky top-0 z-30 border-b border-line bg-surface/95 backdrop-blur-md">
+      <div className="flex h-16 w-full items-center gap-3 px-4 sm:px-6 lg:px-8">
         <Link href="/student" className="lg:hidden">
           <Logo sub={false} imgClassName="h-9" />
         </Link>
@@ -329,14 +331,11 @@ export function Topbar({ user, userWide, extra, tools }: { user?: ReactNode; use
             const Icon = path?.startsWith("/student/class") ? CalendarDays : (n?.icon ?? Home);
             const label = path?.startsWith("/student/class") ? t.shell.liveClass : n ? t.nav[n.key] : "";
             return (
-              <div className="flex min-w-0 items-center gap-3">
-                <span className="hidden size-10 shrink-0 place-items-center rounded-xl bg-bean-50 text-bean-700 lg:grid">
-                  <Icon className="size-5" />
-                </span>
-                <span className="min-w-0 leading-tight">
-                  <span className="hidden text-xs font-medium text-fg-muted lg:block">{t.nav.appName}</span>
-                  <span className="font-display block truncate text-base font-bold tracking-[-0.01em] text-fg lg:text-lg">{label}</span>
-                </span>
+              <div className="flex min-w-0 items-center gap-2.5">
+                <Icon className="hidden size-[18px] shrink-0 text-fg-muted lg:block" strokeWidth={1.75} />
+                <span className="hidden text-[15px] text-fg-muted lg:inline">{t.nav.appName}</span>
+                <span className="hidden text-fg-muted/60 lg:inline" aria-hidden>/</span>
+                <span className="font-display truncate text-[15px] font-semibold text-fg">{label}</span>
               </div>
             );
           }}

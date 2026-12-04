@@ -144,6 +144,7 @@ export async function getCourses(): Promise<Course[]> {
   const programEdit = isMock ? mstore.store.courseOverrides.get(program.slug) : undefined;
   if (programEdit) Object.assign(program, { title: programEdit.title, tagline: programEdit.tagline, cover: programEdit.cover ?? program.cover });
   const shortCourses = mock.mockShortCourses()
+    .filter((c) => !(c.slug in mock.MOCK_FOR_SALE))
     .map(mstore.withCourseEdits)
     .filter((c): c is Course => c !== null && c.status !== "draft");
   const all = isMock
@@ -232,15 +233,23 @@ export async function getCertificates(): Promise<CertificateEntry[]> {
   ];
   // Steps for switched-off features (lib/features.ts) are not asked for. The final test goes with homework.
   const steps = allSteps.filter((x) => (x.key !== "attendance" || FEATURES.attendance) && (x.key !== "homework" && x.key !== "final" || FEATURES.homework));
-  const short = mock.mockShortCourses()[0]!;
+  // Each self-paced course: earned once every lesson is done (the demo has one finished course).
+  const shortEntries: CertificateEntry[] = (await getCourses())
+    .filter((c) => c.kind === "short")
+    .map((c) => {
+      const ls = c.modules.flatMap((m) => m.lessons);
+      const d = ls.filter((l) => l.completed).length;
+      const earned = ls.length > 0 && d >= ls.length;
+      return {
+        course: { id: c.id, slug: c.slug, title: c.title, kind: "short" as const, batchName: null },
+        status: earned ? ("earned" as const) : ("in_progress" as const),
+        steps: [{ key: "lessons", label: "Finish every lesson", done: earned, current: d, total: ls.length, unit: null }],
+        stepsDone: earned ? 1 : 0,
+        certificate: earned ? { code: `RB-DEMO${c.id}K2Q`, studentName: user.name, courseTitle: c.title, issuedAt: new Date(Date.now() - 3 * 86_400_000).toISOString(), url: null } : null,
+      };
+    });
   return [
     { course: { id: e.program.id, slug: e.program.slug, title: e.program.title, kind: "program", batchName: e.batch.name }, status: "in_progress", steps, stepsDone: steps.filter((x) => x.done).length, certificate: null },
-    {
-      course: { id: short.id, slug: short.slug, title: short.title, kind: "short", batchName: null },
-      status: "earned",
-      steps: [{ key: "lessons", label: "Finish every lesson", done: true, current: 5, total: 5, unit: null }],
-      stepsDone: 1,
-      certificate: { code: "RB-DEMO7K2Q", studentName: user.name, courseTitle: short.title, issuedAt: new Date(Date.now() - 3 * 86_400_000).toISOString(), url: null },
-    },
+    ...shortEntries,
   ];
 }
