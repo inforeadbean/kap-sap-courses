@@ -219,6 +219,11 @@ const en = {
     certReady: "Your certificate is ready.",
     noLessonsYet: "Lessons for this course are coming soon.",
     aboutCourse: "About this course",
+    tabOverview: "Overview",
+    continueLesson: (n: number) => `Continue lesson ${n}`,
+    startLesson: (n: number) => `Start lesson ${n}`,
+    watchedOfTime: (a: string, b: string) => `${a} / ${b}`,
+    contentDone: (a: number, b: number, parts: number) => `${a} of ${b} done · ${parts} ${parts === 1 ? "part" : "parts"}`,
   },
   courses: {
     searchPh: "Search courses",
@@ -771,6 +776,11 @@ const hi: Dict = {
     certReady: "आपका सर्टिफ़िकेट तैयार है।",
     noLessonsYet: "इस कोर्स के पाठ जल्द आ रहे हैं।",
     aboutCourse: "इस कोर्स के बारे में",
+    tabOverview: "सारांश",
+    continueLesson: (n) => `पाठ ${n} जारी रखें`,
+    startLesson: (n) => `पाठ ${n} शुरू करें`,
+    watchedOfTime: (a, b) => `${a} / ${b}`,
+    contentDone: (a, b, parts) => `${b} में से ${a} पूरे · ${parts} भाग`,
   },
   courses: {
     searchPh: "कोर्स खोजें",
