@@ -12,7 +12,6 @@ import {
   BarChart3,
   BookOpen,
   CalendarClock,
-  ChevronsUpDown,
   Clock,
   Check,
   ChevronDown,
@@ -235,11 +234,13 @@ function CourseCard({ mine, onOpen }: { mine: Mine; onOpen: () => void }) {
 }
 
 /**
- * The course page (Dec 5 redesign). One clear header with the progress strip, a "next step" card that says
- * exactly what to do now (start, continue, wait for the next week, or get the certificate), the parts with their
- * own progress and status, and a side column with the numbers, the certificate and what the course includes.
+ * The course page as a "watch page" (design B, picked Dec 5 from design/course-page-looks): a big card with the
+ * next lesson to play, the course name with one clear button, tabs (Overview / About / Certificate), and the full
+ * lesson list beside it (sticky on desktop). Every state of the course is worded: start, continue, waiting for the
+ * next week (everything open is watched), finished, and no lessons yet.
  */
 type Step = "empty" | "start" | "continue" | "waiting" | "finished";
+type Tab2 = "overview" | "about" | "cert";
 
 function CoursePage({ mine, canGoBack }: { mine: Mine; canGoBack: boolean }) {
   const { t } = useT();
@@ -255,287 +256,281 @@ function CoursePage({ mine, canGoBack }: { mine: Mine; canGoBack: boolean }) {
   const watchedSec = all.reduce((a, l) => a + (l.completed ? l.durationSec : Math.min(l.watchedSec, l.durationSec)), 0);
   const leftSec = Math.max(0, totalSec - watchedSec);
   const step: Step = all.length === 0 ? "empty" : done >= all.length ? "finished" : resume ? (done > 0 || resume.watchedSec > 0 ? "continue" : "start") : "waiting";
+  const program = course.kind === "program";
   const nextModule = nextLocked ? modules.find((m) => m.id === nextLocked.moduleId) : undefined;
   // A whole part that has not opened yet: none of its lessons are open or done (only then is its first week the answer).
   const partClosed = (m: ProgramModule) => m.lessons.length > 0 && m.lessons.every((l) => l.locked && !l.completed);
-  const program = course.kind === "program";
+  const waitingText = nextLocked?.releaseAt
+    ? L.waitingOn(fmtDate(nextLocked.releaseAt))
+    : program && nextModule && partClosed(nextModule)
+      ? L.waitingWeek(nextModule.weekFrom)
+      : program
+        ? L.waitingNext
+        : L.waitingSoon;
 
-  // Parts open/closed: the part you are on starts open
+  // Lesson list: the part you are on starts open
   const startOpen = resume?.moduleId ?? nextLocked?.moduleId ?? modules[0]?.id;
   const [openState, setOpenState] = useState<{ course: string; ids: number[] } | null>(null);
   const openIds = openState && openState.course === course.slug ? openState.ids : startOpen !== undefined ? [startOpen] : [];
-  const allOpen = modules.length > 0 && modules.every((m) => openIds.includes(m.id));
-  const setOpen = (ids: number[]) => setOpenState({ course: course.slug, ids });
-  const toggle = (id: number) => setOpen(openIds.includes(id) ? openIds.filter((x) => x !== id) : [...openIds, id]);
+  const toggle = (id: number) => setOpenState({ course: course.slug, ids: openIds.includes(id) ? openIds.filter((x) => x !== id) : [...openIds, id] });
+  const [tab, setTab] = useState<Tab2>("overview");
 
   const play = (l: Lesson) => {
     if (l.locked) return toast(L.lockedToast);
     router.push(`/student/learn/${l.id}`);
   };
   const lessonNo = (l: Lesson) => all.indexOf(l) + 1;
-  const moduleOf = (l: Lesson) => modules.find((m) => m.id === l.moduleId);
   const partNo = (l: Lesson) => modules.findIndex((m) => m.id === l.moduleId) + 1;
+  // The course photo, not the video poster: posters carry their own titles, which would clash with the caption.
+  const poster = course.cover || DEFAULT_COVER;
+  const watchedPct = resume && resume.durationSec ? Math.min(100, (resume.watchedSec / resume.durationSec) * 100) : 0;
+  const coach = course.coach?.name ?? "Bobby Singh";
+
+  // The one main button, under the player
+  const mainAction =
+    step === "continue" || step === "start" ? (
+      <button type="button" onClick={() => resume && play(resume)} className={cn(btnPrimary, "w-full sm:w-auto")}>
+        <Play className="size-4 fill-current" /> {step === "continue" ? L.continueLesson(lessonNo(resume!)) : L.startLesson(lessonNo(resume!))}
+      </button>
+    ) : step === "finished" ? (
+      <Link href="/student/certificate" className={cn(btnPrimary, "w-full sm:w-auto")}>
+        <Award className="size-[18px]" /> {L.seeCert}
+      </Link>
+    ) : step === "waiting" ? (
+      <button type="button" onClick={() => all[0] && play(all[0])} className={cn(btnSecondary, "w-full sm:w-auto")}>
+        <Play className="size-4 fill-current" /> {L.reviewCourse}
+      </button>
+    ) : null;
+
+  const progressCard = (
+    <section className={cn(card, "p-5")}>
+      <h3 className="font-display text-base font-semibold text-fg">{L.progressTitle}</h3>
+      <dl className="mt-3 grid grid-cols-3 divide-x divide-line rounded-lg border border-line text-center">
+        {[
+          [L.statDone, done, "text-emerald-700"],
+          [L.statToWatch, toWatch.length, "text-fg"],
+          [L.statLater, later.length, "text-fg-muted"],
+        ].map(([label, n, cls]) => (
+          <div key={label as string} className="px-2 py-3">
+            <dd className={cn("font-display text-xl font-semibold tabular-nums", cls as string)}>{n as number}</dd>
+            <dt className="mt-0.5 text-xs leading-tight text-fg-muted">{label as string}</dt>
+          </div>
+        ))}
+      </dl>
+      {leftSec > 0 && step !== "finished" && (
+        <p className="mt-3 flex items-center gap-2 text-sm text-fg-muted">
+          <Clock className="size-4 shrink-0" strokeWidth={1.75} /> {L.timeLeft(clock(leftSec))}
+        </p>
+      )}
+    </section>
+  );
+  const certCard = (
+    <section className={cn(card, "p-5")}>
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="font-display flex items-center gap-2 text-base font-semibold text-fg">
+          <Award className="size-[18px] text-fg-muted" strokeWidth={1.75} /> {L.certTitle}
+        </h3>
+        {step !== "finished" && all.length > 0 && <span className="text-sm text-fg-muted">{L.certLeft(all.length - done)}</span>}
+      </div>
+      <p className="mt-2 text-[15px] leading-snug text-fg-muted">{step === "finished" ? L.certReady : L.certNeed(all.length)}</p>
+      {all.length > 0 && <Bar pct={pct} tone="good" className="mt-3" />}
+      <Link href="/student/certificate" className="mt-3 inline-flex min-h-10 items-center gap-1.5 text-[15px] font-medium text-fg underline-offset-4 hover:underline">
+        {L.seeCert} <ArrowRight className="size-4" />
+      </Link>
+    </section>
+  );
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       {canGoBack && (
         <Link href="/student/learn" className="inline-flex min-h-10 items-center gap-2 text-[15px] font-medium text-fg-muted hover:text-fg">
           <ArrowLeft className="size-[18px]" /> {L.backAll}
         </Link>
       )}
 
-      {/* 1. Header: what the course is, and how far along you are */}
-      <motion.header initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, ease: EASE }} className={cn(card, "@container overflow-hidden")}>
-        <div className="flex flex-col gap-5 p-5 sm:p-6 @3xl:flex-row @3xl:items-center">
-          <div className="relative aspect-[16/9] w-full shrink-0 overflow-hidden rounded-lg bg-surface-2 @3xl:w-56">
-            <Image src={course.cover || DEFAULT_COVER} alt="" fill priority sizes="(min-width: 1024px) 224px, 100vw" className="object-cover" />
-          </div>
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-fg-muted">
-              <span className="rounded-md bg-surface-2 px-2 py-0.5 text-xs font-medium text-fg-muted">{program ? L.program : L.shortCourse}</span>
-              <span>
-                {L.by} <span className="font-medium text-fg">{course.coach?.name ?? "Bobby Singh"}</span>
-              </span>
-            </div>
-            <h1 className="font-display mt-2 text-[1.6rem] font-semibold leading-tight tracking-[-0.02em] text-fg sm:text-[1.85rem]">{course.title}</h1>
-            {course.tagline && <p className="mt-1 max-w-3xl text-base leading-relaxed text-fg-muted">{course.tagline}</p>}
-            <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm text-fg-muted">
-              <li className="flex items-center gap-1.5"><Layers className="size-4" strokeWidth={1.75} /> {L.incParts(modules.length).split(",")[0]}</li>
-              <li className="flex items-center gap-1.5"><PlayCircle className="size-4" strokeWidth={1.75} /> {L.lessons(all.length)}</li>
-              <li className="flex items-center gap-1.5"><Clock className="size-4" strokeWidth={1.75} /> {clock(totalSec)}</li>
-              {course.level && <li className="flex items-center gap-1.5"><BarChart3 className="size-4" strokeWidth={1.75} /> {course.level}</li>}
-            </ul>
-          </div>
-        </div>
-        {all.length > 0 && (
-          <div className="flex flex-col gap-2 border-t border-line bg-surface-2/50 px-5 py-4 sm:flex-row sm:items-center sm:gap-5 sm:px-6">
-            <span className="font-display text-xl font-semibold tabular-nums text-fg">{pct}%</span>
-            <Bar pct={pct} tone={step === "finished" ? "good" : "brand"} className="h-2 w-full shrink-0 sm:w-auto sm:flex-1" />
-            <span className="text-sm text-fg-muted">
-              {L.finished(done, all.length)}
-              {leftSec > 0 && step !== "finished" ? ` · ${L.timeLeft(clock(leftSec))}` : ""}
-            </span>
-          </div>
-        )}
-      </motion.header>
-
-      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
-        <div className="min-w-0 space-y-5">
-          {/* 2. Next step: one clear thing to do */}
-          <NextStep
-            step={step}
-            lesson={resume}
-            meta={resume ? `${L.part(partNo(resume))} · ${moduleOf(resume)?.title ?? ""} · ${L.lessonOf(lessonNo(resume), all.length)}` : ""}
-            waitingText={
-              nextLocked?.releaseAt
-                ? L.waitingOn(fmtDate(nextLocked.releaseAt))
-                : program && nextModule && partClosed(nextModule)
-                  ? L.waitingWeek(nextModule.weekFrom)
-                  : program
-                    ? L.waitingNext
-                    : L.waitingSoon
-            }
-            onPlay={() => resume && play(resume)}
-            onAgain={() => all[0] && play(all[0])}
-          />
-
-          {/* 3. The parts and their lessons */}
-          <section>
-            <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
-              <div>
-                <h2 className="font-display text-lg font-semibold tracking-[-0.01em] text-fg">{L.courseContent}</h2>
-                <p className="mt-0.5 text-sm text-fg-muted">{L.contentMeta(modules.length, all.length, clock(totalSec))}</p>
-              </div>
-              {modules.length > 1 && (
-                <button type="button" onClick={() => setOpen(allOpen ? [] : modules.map((m) => m.id))} className="inline-flex min-h-10 items-center gap-1.5 rounded-lg px-2 text-[15px] font-medium text-fg underline-offset-4 hover:underline">
-                  <ChevronsUpDown className="size-4 text-fg-muted" /> {allOpen ? L.closeAll : L.openAll}
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_380px] lg:grid-rows-[auto_1fr]">
+        <div className="min-w-0 space-y-4 lg:col-start-1 lg:row-start-1">
+          {/* 1. The player card: the next lesson, or what to do now */}
+          <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, ease: EASE }} className="relative aspect-video overflow-hidden rounded-xl bg-ink-950">
+            <Image src={poster} alt="" fill priority sizes="(min-width: 1024px) 900px, 100vw" className={cn("object-cover", (step === "waiting" || step === "finished" || step === "empty") && "opacity-40")} />
+            <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent" />
+            {(step === "continue" || step === "start") && resume ? (
+              <>
+                <button type="button" onClick={() => play(resume)} aria-label={step === "continue" ? L.continueLesson(lessonNo(resume)) : L.startLesson(lessonNo(resume))} className="group absolute inset-0 grid place-items-center">
+                  <span className="grid size-16 place-items-center rounded-full bg-white/95 text-bean-600 shadow-lg transition-transform group-hover:scale-105 sm:size-20">
+                    <Play className="ml-1 size-7 fill-current sm:size-8" />
+                  </span>
                 </button>
+                <div className="pointer-events-none absolute inset-x-0 bottom-0 hidden p-4 text-white sm:block sm:p-6">
+                  <p className="text-sm text-white/85">
+                    {step === "continue" ? L.resume : L.start} · {L.part(partNo(resume))} · {L.lessonOf(lessonNo(resume), all.length)}
+                  </p>
+                  <h2 className="font-display mt-1 text-lg font-semibold leading-snug sm:text-2xl">{resume.title}</h2>
+                  {resume.type !== "pdf" && resume.durationSec > 0 && (
+                    <div className="mt-3 flex items-center gap-3">
+                      <span className="block h-1.5 flex-1 overflow-hidden rounded-full bg-white/30">
+                        <span className="block h-full rounded-full bg-bean-600" style={{ width: `${watchedPct}%` }} />
+                      </span>
+                      <span className="shrink-0 text-sm tabular-nums text-white/90">{L.watchedOfTime(clock(resume.watchedSec), clock(resume.durationSec))}</span>
+                    </div>
+                  )}
+                </div>
+              </>
+            ) : (
+              <div className="absolute inset-0 grid place-items-center p-6 text-center text-white">
+                <div className="max-w-lg">
+                  <span className={cn("mx-auto grid size-14 place-items-center rounded-full", step === "finished" ? "bg-emerald-600" : "bg-white/15")}>
+                    {step === "finished" ? <Award className="size-7" strokeWidth={1.75} /> : <CalendarClock className="size-7" strokeWidth={1.75} />}
+                  </span>
+                  <h2 className="font-display mt-3 text-xl font-semibold sm:text-2xl">{step === "finished" ? L.stepFinished : step === "waiting" ? L.stepWaiting : L.partEmpty}</h2>
+                  <p className="mt-1.5 text-[15px] leading-snug text-white/85">{step === "finished" ? L.finishedBody : step === "waiting" ? waitingText : L.noLessonsYet}</p>
+                </div>
+              </div>
+            )}
+          </motion.div>
+
+          {/* Phones: the lesson caption sits under the small player instead of on it */}
+          {(step === "continue" || step === "start") && resume && (
+            <div className="-mt-1 sm:hidden">
+              <p className="text-sm text-fg-muted">
+                {step === "continue" ? L.resume : L.start} · {L.part(partNo(resume))} · {L.lessonOf(lessonNo(resume), all.length)}
+              </p>
+              <p className="mt-0.5 text-base font-semibold leading-snug text-fg">{resume.title}</p>
+              {resume.type !== "pdf" && resume.durationSec > 0 && (
+                <div className="mt-2 flex items-center gap-3">
+                  <Bar pct={watchedPct} className="flex-1" />
+                  <span className="shrink-0 text-sm tabular-nums text-fg-muted">{L.watchedOfTime(clock(resume.watchedSec), clock(resume.durationSec))}</span>
+                </div>
               )}
             </div>
-            <div className={cn(card, "divide-y divide-line overflow-hidden")}>
-              {modules.map((m, mi) => {
-                const total = m.lessons.length;
-                const mDone = m.lessons.filter((l) => l.completed).length;
-                const empty = total === 0;
-                const finished = !empty && mDone === total;
-                const locked = partClosed(m);
-                // The part you are on: where you continue, or (when everything open is watched) where the next lesson waits.
-                const here = !finished && !locked && (resume ? resume.moduleId === m.id : nextLocked?.moduleId === m.id);
-                const isOpen = openIds.includes(m.id);
-                const when = !program ? null : m.weekFrom >= 1 && m.weekTo >= m.weekFrom && !(mi === 4) ? L.weeks(m.weekFrom, m.weekTo) : L.ongoing;
-                const len = m.lessons.reduce((a, l) => a + l.durationSec, 0);
-                return (
-                  <section key={m.id}>
-                    <button onClick={() => toggle(m.id)} aria-expanded={isOpen} className={cn("flex w-full items-center gap-4 px-5 py-4 text-left transition-colors hover:bg-surface-2/60", isOpen && "bg-surface-2/40")}>
-                      <span className={cn("grid size-9 shrink-0 place-items-center rounded-full text-sm font-semibold", finished ? "bg-emerald-600 text-white" : here ? "bg-ink-900 text-white" : "border border-line-strong bg-surface text-fg-muted")}>
-                        {finished ? <Check className="size-4" strokeWidth={3} /> : locked ? <Lock className="size-3.5" /> : mi + 1}
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-fg-muted">
-                          {L.part(mi + 1)}
-                          {when ? ` · ${when}` : ""}
-                          {here && <span className="inline-flex items-center gap-1 rounded-md bg-bean-50 px-1.5 py-px text-xs font-semibold text-bean-700"><span aria-hidden className="size-1.5 rounded-full bg-bean-600" />{L.partNow}</span>}
-                          {finished && <span className="rounded-md bg-emerald-50 px-1.5 py-px text-xs font-semibold text-emerald-700">{L.done}</span>}
-                          {locked && program && <span className="rounded-md bg-surface-2 px-1.5 py-px text-xs font-medium text-fg-muted">{L.partOpensWeek(m.weekFrom)}</span>}
-                        </span>
-                        <span className="mt-0.5 block text-base font-semibold leading-snug text-fg">{m.title}</span>
-                        {empty ? (
-                          <span className="mt-0.5 block text-sm text-fg-muted">{L.partEmpty}</span>
-                        ) : (
-                          <span className="mt-2 flex items-center gap-3">
-                            <Bar pct={(mDone / total) * 100} tone={finished ? "good" : "brand"} className="h-1 max-w-48 flex-1" />
-                            <span className="shrink-0 text-sm tabular-nums text-fg-muted">
-                              {mDone}/{L.partMeta(total, clock(len))}
-                            </span>
-                          </span>
-                        )}
-                      </span>
-                      <ChevronDown className={cn("size-5 shrink-0 text-fg-muted transition-transform", isOpen && "rotate-180")} />
-                    </button>
-                    <AnimatePresence initial={false}>
-                      {isOpen && (
-                        <motion.ol initial={{ height: 0 }} animate={{ height: "auto" }} exit={{ height: 0 }} transition={{ duration: 0.3, ease: EASE }} className="overflow-hidden border-t border-line bg-surface">
-                          {empty ? (
-                            <li className="px-5 py-5 text-sm text-fg-muted sm:pl-[4.5rem]">{L.partEmpty}</li>
-                          ) : (
-                            m.lessons.map((l) => <LessonRow key={l.id} l={l} n={lessonNo(l)} current={resume?.id === l.id} onPlay={() => play(l)} />)
-                          )}
-                        </motion.ol>
-                      )}
-                    </AnimatePresence>
-                  </section>
-                );
-              })}
-              {modules.length === 0 && <p className="px-5 py-8 text-center text-base text-fg-muted">{L.noLessonsYet}</p>}
-            </div>
-          </section>
-
-          {course.description && (
-            <section className={cn(card, "p-5 sm:p-6")}>
-              <h2 className="font-display text-base font-semibold text-fg">{L.aboutCourse}</h2>
-              <p className="mt-2 whitespace-pre-line text-base leading-relaxed text-fg-muted">{course.description}</p>
-            </section>
           )}
+
+          {/* 2. The course and its one main button */}
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+            <div className="min-w-0">
+              <h1 className="font-display text-[1.5rem] font-semibold leading-tight tracking-[-0.02em] text-fg sm:text-[1.7rem]">{course.title}</h1>
+              <ul className="mt-1 flex flex-wrap gap-x-3.5 gap-y-0.5 text-sm text-fg-muted">
+                <li>
+                  {L.by} <span className="font-medium text-fg">{coach}</span>
+                </li>
+                <li>{program ? L.program : L.shortCourse}</li>
+                <li>
+                  {L.lessons(all.length)} · {clock(totalSec)}
+                </li>
+                {all.length > 0 && <li className="font-medium text-fg">{L.pctDone(pct)}</li>}
+              </ul>
+            </div>
+            <div className="shrink-0">{mainAction}</div>
+          </div>
+
         </div>
 
-        {/* 4. Side: numbers, certificate, what is included */}
-        <aside className="min-w-0 space-y-5 lg:sticky lg:top-24">
-          <section className={cn(card, "p-5")}>
-            <h2 className="font-display text-base font-semibold text-fg">{L.progressTitle}</h2>
-            <dl className="mt-3 grid grid-cols-3 divide-x divide-line rounded-lg border border-line text-center">
-              {[
-                [L.statDone, done, "text-emerald-700"],
-                [L.statToWatch, toWatch.length, "text-fg"],
-                [L.statLater, later.length, "text-fg-muted"],
-              ].map(([label, n, cls]) => (
-                <div key={label as string} className="px-2 py-3">
-                  <dd className={cn("font-display text-xl font-semibold tabular-nums", cls as string)}>{n as number}</dd>
-                  <dt className="mt-0.5 text-xs leading-tight text-fg-muted">{label as string}</dt>
-                </div>
-              ))}
-            </dl>
-            {leftSec > 0 && step !== "finished" && (
-              <p className="mt-3 flex items-center gap-2 text-sm text-fg-muted">
-                <Clock className="size-4 shrink-0" strokeWidth={1.75} /> {L.timeLeft(clock(leftSec))}
-              </p>
-            )}
-          </section>
-
-          <section className={cn(card, "p-5")}>
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="font-display flex items-center gap-2 text-base font-semibold text-fg">
-                <Award className="size-[18px] text-fg-muted" strokeWidth={1.75} /> {L.certTitle}
-              </h2>
-              {step !== "finished" && all.length > 0 && <span className="text-sm text-fg-muted">{L.certLeft(all.length - done)}</span>}
-            </div>
-            <p className="mt-2 text-[15px] leading-snug text-fg-muted">{step === "finished" ? L.certReady : L.certNeed(all.length)}</p>
-            {all.length > 0 && <Bar pct={pct} tone="good" className="mt-3" />}
-            <Link href="/student/certificate" className="mt-3 inline-flex min-h-10 items-center gap-1.5 text-[15px] font-medium text-fg underline-offset-4 hover:underline">
-              {L.seeCert} <ArrowRight className="size-4" />
-            </Link>
-          </section>
-
-          <section className={cn(card, "p-5")}>
-            <h2 className="font-display text-base font-semibold text-fg">{L.includes}</h2>
-            <ul className="mt-3 space-y-2.5 text-[15px] text-fg">
-              {[
-                [PlayCircle, L.incVideo(clock(totalSec))],
-                [Layers, L.incParts(modules.length)],
-                [FileText, L.incNotes],
-                [MessageCircleQuestion, L.incAsk],
-                [Award, L.incCert],
-              ].map(([Icon, text], i) => {
-                const I = Icon as typeof Play;
-                return (
-                  <li key={i} className="flex items-start gap-3">
-                    <I className="mt-0.5 size-[18px] shrink-0 text-fg-muted" strokeWidth={1.75} />
-                    <span>{text as string}</span>
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
+        {/* 4. The lesson list, beside the player (sticky on desktop) */}
+        <aside className={cn(card, "flex min-w-0 flex-col overflow-hidden lg:sticky lg:top-24 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:max-h-[calc(100dvh-7.5rem)]")}>
+          <div className="border-b border-line p-4 sm:p-5">
+            <h2 className="font-display text-base font-semibold text-fg">{L.courseContent}</h2>
+            <p className="mt-0.5 text-sm text-fg-muted">{L.contentDone(done, all.length, modules.length)}</p>
+            {all.length > 0 && <Bar pct={pct} tone={step === "finished" ? "good" : "brand"} className="mt-2.5" />}
+          </div>
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain" data-lenis-prevent>
+            {modules.map((m, mi) => {
+              const total = m.lessons.length;
+              const mDone = m.lessons.filter((l) => l.completed).length;
+              const empty = total === 0;
+              const finished = !empty && mDone === total;
+              const closed = partClosed(m);
+              const here = !finished && !closed && (resume ? resume.moduleId === m.id : nextLocked?.moduleId === m.id);
+              const isOpen = openIds.includes(m.id);
+              const when = !program ? null : mi === 4 ? L.ongoing : L.weeks(m.weekFrom, m.weekTo);
+              return (
+                <section key={m.id} className="border-b border-line last:border-b-0">
+                  <button type="button" onClick={() => toggle(m.id)} aria-expanded={isOpen} className={cn("flex w-full items-center gap-3 px-4 py-3.5 text-left transition-colors hover:bg-surface-2/70 sm:px-5", isOpen ? "bg-surface-2/70" : "bg-surface-2/30")}>
+                    <span className={cn("grid size-7 shrink-0 place-items-center rounded-full text-xs font-semibold", finished ? "bg-emerald-600 text-white" : here ? "bg-ink-900 text-white" : "border border-line-strong bg-surface text-fg-muted")}>
+                      {finished ? <Check className="size-3.5" strokeWidth={3} /> : closed ? <Lock className="size-3" /> : mi + 1}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[15px] font-semibold leading-snug text-fg">{m.title}</span>
+                      <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-fg-muted">
+                        {when && <span>{when}</span>}
+                        {here && <span className="font-semibold text-bean-700">· {L.partNow}</span>}
+                        {closed && program && <span>· {L.partOpensWeek(m.weekFrom)}</span>}
+                        {empty && <span>· {L.partEmpty}</span>}
+                      </span>
+                    </span>
+                    {!empty && <span className={cn("shrink-0 text-sm tabular-nums", finished ? "font-medium text-emerald-700" : "text-fg-muted")}>{mDone}/{total}</span>}
+                    <ChevronDown className={cn("size-4 shrink-0 text-fg-muted transition-transform", isOpen && "rotate-180")} />
+                  </button>
+                  <AnimatePresence initial={false}>
+                    {isOpen && (
+                      <motion.ol initial={{ height: 0 }} animate={{ height: "auto" }} exit={{ height: 0 }} transition={{ duration: 0.25, ease: EASE }} className="overflow-hidden bg-surface">
+                        {empty ? (
+                          <li className="border-t border-line px-5 py-4 text-sm text-fg-muted">{L.partEmpty}</li>
+                        ) : (
+                          m.lessons.map((l) => <LessonRow key={l.id} l={l} n={lessonNo(l)} current={resume?.id === l.id} onPlay={() => play(l)} compact />)
+                        )}
+                      </motion.ol>
+                    )}
+                  </AnimatePresence>
+                </section>
+              );
+            })}
+            {modules.length === 0 && <p className="px-5 py-8 text-center text-[15px] text-fg-muted">{L.noLessonsYet}</p>}
+          </div>
         </aside>
+
+        {/* 3. Tabs: overview, about, certificate (after the lesson list on phones) */}
+        <div className="min-w-0 lg:col-start-1 lg:row-start-2">
+          <div role="tablist" aria-label={course.title} className="flex gap-1 overflow-x-auto border-b border-line">
+            {(
+              [
+                ["overview", L.tabOverview],
+                ["about", L.aboutCourse],
+                ["cert", L.certTitle],
+              ] as const
+            ).map(([k, label]) => (
+              <button
+                key={k}
+                type="button"
+                role="tab"
+                aria-selected={tab === k}
+                onClick={() => setTab(k)}
+                className={cn("-mb-px min-h-11 shrink-0 whitespace-nowrap border-b-2 px-3.5 text-[15px] font-medium transition-colors", tab === k ? "border-bean-600 text-fg" : "border-transparent text-fg-muted hover:text-fg")}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <div className="pt-4">
+            {tab === "overview" && <div className="grid grid-cols-1 gap-4 md:grid-cols-2">{progressCard}{certCard}</div>}
+            {tab === "about" && (
+              <section className={cn(card, "p-5 sm:p-6")}>
+                {(course.description || course.tagline) && <p className="whitespace-pre-line text-base leading-relaxed text-fg">{course.description || course.tagline}</p>}
+                <h3 className={cn("text-[15px] font-semibold text-fg", (course.description || course.tagline) && "mt-5 border-t border-line pt-5")}>{L.includes}</h3>
+                <ul className="mt-3 grid grid-cols-1 gap-2.5 text-[15px] text-fg sm:grid-cols-2">
+                  {[
+                    [PlayCircle, L.incVideo(clock(totalSec))],
+                    [Layers, L.incParts(modules.length)],
+                    [FileText, L.incNotes],
+                    [MessageCircleQuestion, L.incAsk],
+                    [Award, L.incCert],
+                    [BarChart3, course.level],
+                  ].map(([Icon, text], i) => {
+                    const I = Icon as typeof Play;
+                    return (
+                      <li key={i} className="flex items-start gap-3">
+                        <I className="mt-0.5 size-[18px] shrink-0 text-fg-muted" strokeWidth={1.75} />
+                        <span>{text as string}</span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            )}
+            {tab === "cert" && certCard}
+          </div>
+        </div>
       </div>
     </div>
-  );
-}
-
-/** The one thing to do now, worded for each state of the course. */
-function NextStep({ step, lesson, meta, waitingText, onPlay, onAgain }: { step: Step; lesson?: Lesson; meta: string; waitingText: string; onPlay: () => void; onAgain: () => void }) {
-  const { t } = useT();
-  const L = t.learn;
-  if (step === "empty") return null;
-  const watchedPct = lesson && lesson.durationSec ? Math.min(100, (lesson.watchedSec / lesson.durationSec) * 100) : 0;
-  const icon =
-    step === "finished" ? <Award className="size-5" strokeWidth={1.75} /> : step === "waiting" ? <CalendarClock className="size-5" strokeWidth={1.75} /> : <Play className="ml-0.5 size-5 fill-current" />;
-  const title = step === "finished" ? L.stepFinished : step === "waiting" ? L.stepWaiting : step === "continue" ? L.stepContinue : L.stepStart;
-
-  return (
-    <motion.section initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, delay: 0.05, ease: EASE }} className={cn(card, "@container p-5 sm:p-6")}>
-      <div className="flex flex-col gap-5 @xl:flex-row @xl:items-center">
-        <span className={cn("grid size-12 shrink-0 place-items-center rounded-full", step === "finished" ? "bg-emerald-50 text-emerald-700" : step === "waiting" ? "bg-surface-2 text-fg-muted" : "bg-bean-600 text-white")}>{icon}</span>
-        <div className="min-w-0 flex-1">
-          <p className={labelCls}>{title}</p>
-          {(step === "continue" || step === "start") && lesson ? (
-            <>
-              <h2 className="font-display mt-1 text-xl font-semibold leading-snug text-fg">{lesson.title}</h2>
-              <p className="mt-0.5 text-sm text-fg-muted">{meta}</p>
-              {step === "continue" && lesson.type !== "pdf" && lesson.durationSec > 0 && (
-                <div className="mt-3 flex max-w-md items-center gap-3">
-                  <Bar pct={watchedPct} className="flex-1" />
-                  <span className="shrink-0 text-sm tabular-nums text-fg-muted">{L.left(clock(Math.max(0, lesson.durationSec - lesson.watchedSec)))}</span>
-                </div>
-              )}
-            </>
-          ) : (
-            <p className="mt-1 text-base leading-snug text-fg">{step === "finished" ? L.finishedBody : waitingText}</p>
-          )}
-        </div>
-        <div className="flex shrink-0 flex-col gap-2 @xl:w-52">
-          {(step === "continue" || step === "start") && (
-            <button type="button" onClick={onPlay} className={cn(btnPrimary, "w-full")}>
-              <Play className="size-4 fill-current" /> {step === "continue" ? L.resume : L.start}
-            </button>
-          )}
-          {step === "finished" && (
-            <>
-              <Link href="/student/certificate" className={cn(btnPrimary, "w-full")}>
-                <Award className="size-[18px]" /> {L.seeCert}
-              </Link>
-              <button type="button" onClick={onAgain} className={cn(btnSecondary, "w-full")}>
-                {L.reviewCourse}
-              </button>
-            </>
-          )}
-          {step === "waiting" && (
-            <button type="button" onClick={onAgain} className={cn(btnSecondary, "w-full")}>
-              {L.reviewCourse}
-            </button>
-          )}
-        </div>
-      </div>
-    </motion.section>
   );
 }
 
@@ -544,11 +539,14 @@ function LessonRow({
   n,
   current,
   onPlay,
+  compact = false,
 }: {
   l: Lesson;
   n: number;
   current: boolean;
   onPlay: () => void;
+  /** Tighter row for the lesson list beside the player. */
+  compact?: boolean;
 }) {
   const { t } = useT();
   const { fmtDate } = useFmt();
@@ -591,7 +589,7 @@ function LessonRow({
         onClick={onPlay}
         aria-disabled={l.locked}
         className={cn(
-          "flex min-h-16 w-full items-center gap-4 py-3 pl-7 pr-5 text-left transition-colors hover:bg-surface-2",
+          compact ? "flex min-h-14 w-full items-center gap-3 py-2.5 pl-5 pr-4 text-left transition-colors hover:bg-surface-2" : "flex min-h-16 w-full items-center gap-4 py-3 pl-7 pr-5 text-left transition-colors hover:bg-surface-2",
           l.locked && "cursor-not-allowed",
         )}
       >
@@ -616,7 +614,7 @@ function LessonRow({
         <span className="min-w-0 flex-1">
           <span
             className={cn(
-              "block text-[15px] font-medium leading-snug",
+              compact ? "block text-sm font-medium leading-snug" : "block text-[15px] font-medium leading-snug",
               l.locked ? "text-fg-muted" : "text-fg",
             )}
           >
@@ -643,7 +641,7 @@ function LessonRow({
         {action && (
           <span
             className={cn(
-              "inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-lg px-3.5 text-sm font-semibold",
+              compact ? "inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg px-3 text-[13px] font-semibold" : "inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-lg px-3.5 text-sm font-semibold",
               current
                 ? "bg-bean-600 text-white"
                 : "border border-line text-fg",
