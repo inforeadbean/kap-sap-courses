@@ -15,6 +15,8 @@ type AuthState = {
   requestOtp: (identifier: string, register?: RegisterInfo) => Promise<void>;
   /** remember=false keeps the session in memory only, so the next app start asks to sign in again. */
   verifyOtp: (identifier: string, code: string, opts?: { register?: RegisterInfo; remember?: boolean }) => Promise<void>;
+  /** Username (or email / number) and the password our team set in Admin → Students. Students only. */
+  passwordLogin: (username: string, password: string, opts?: { remember?: boolean }) => Promise<void>;
   signOut: () => Promise<void>;
 };
 
@@ -35,7 +37,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           if (alive) setSession({ token, user });
         }
       } catch (e) {
-        if (e instanceof ApiError && e.status === 401) await storage.remove(TOKEN_KEY);
+        // 401 = the token is no longer valid; 403 = the account was switched off by our team.
+        if (e instanceof ApiError && (e.status === 401 || e.status === 403)) await storage.remove(TOKEN_KEY);
       } finally {
         if (alive) setReady(true);
       }
@@ -59,6 +62,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setSession(res);
   }, []);
 
+  const passwordLogin = useCallback(async (username: string, password: string, opts?: { remember?: boolean }) => {
+    const res = await api<Session>('/auth/password/login', {
+      method: 'POST',
+      body: JSON.stringify({ username: username.trim(), password, device_name: 'mobile' }),
+    });
+    if (opts?.remember === false) await storage.remove(TOKEN_KEY);
+    else await storage.set(TOKEN_KEY, res.token);
+    setSession(res);
+  }, []);
+
   const signOut = useCallback(async () => {
     const token = session?.token;
     setSession(null);
@@ -66,7 +79,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (token) await api('/auth/logout', { method: 'POST', token }).catch(() => undefined);
   }, [session]);
 
-  const value = useMemo(() => ({ ready, session, requestOtp, verifyOtp, signOut }), [ready, session, requestOtp, verifyOtp, signOut]);
+  const value = useMemo(() => ({ ready, session, requestOtp, verifyOtp, passwordLogin, signOut }), [ready, session, requestOtp, verifyOtp, passwordLogin, signOut]);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 

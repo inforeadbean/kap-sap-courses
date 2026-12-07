@@ -33,18 +33,24 @@ export interface Enrollment {
 
 export interface Lesson {
   id: number;
+  moduleId: number;
   title: string;
   type: 'video' | 'pdf' | 'live';
   durationSec: number;
+  order: number;
   watchedSec: number;
   completed: boolean;
   locked: boolean;
   isPreview: boolean;
+  /** When the lesson opens (UTC ISO). Null = it follows its week. */
+  releaseAt?: string | null;
 }
 
 export interface ProgramModule {
   id: number;
   title: string;
+  summary?: string | null;
+  order?: number;
   weekFrom: number;
   weekTo: number;
   lessons: Lesson[];

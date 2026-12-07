@@ -6,8 +6,9 @@ import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View, type Vie
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon, type IconName } from '@/components/icon';
-import { brand, font } from '@/lib/brand';
+import { brand, font, isMinimal } from '@/lib/brand';
 import { initials } from '@/lib/community';
+import { useT } from '@/lib/i18n';
 
 /** Room under tab-screen content so the bottom menu (and its raised Live classes button) never covers a card. */
 export const KAP_TAB_SPACE = 96;
@@ -19,26 +20,31 @@ const MAX_W = 640;
  */
 export function AppBar({ title, back }: { title?: string; back?: boolean }) {
   const insets = useSafeAreaInsets();
+  const { t } = useT();
   return (
-    <View style={[styles.bar, { paddingTop: insets.top + 8 }]}>
-      <LinearGradient colors={brand.band} locations={[0, 0.62, 1]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+    <View style={[styles.bar, isMinimal && styles.barMinimal, { paddingTop: insets.top + 8 }]}>
+      {isMinimal ? null : <LinearGradient colors={brand.band} locations={[0, 0.62, 1]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />}
       <View style={styles.barRow}>
         <View style={styles.brandRow}>
-          {back ? <BarIcon icon="chevron-back" label="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))} /> : null}
+          {back ? <BarIcon icon="chevron-back" label={t.common.back} onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))} /> : null}
           <View style={styles.logoBadge}>
-            <Image source={require('../../assets/brand/redbean-logo-white.png')} contentFit="contain" style={{ width: 52, height: 43 }} accessibilityLabel="Red Bean Hospitality" />
+            {isMinimal ? (
+              <Image source={require('../../assets/brand/redbean-logo.png')} contentFit="contain" style={{ width: 44, height: 36 }} accessibilityLabel="Red Bean Hospitality" />
+            ) : (
+              <Image source={require('../../assets/brand/redbean-logo-white.png')} contentFit="contain" style={{ width: 52, height: 43 }} accessibilityLabel="Red Bean Hospitality" />
+            )}
           </View>
           <View style={{ flexShrink: 1 }}>
-            <Text style={styles.appName} numberOfLines={1}>
-              {title ?? 'Kitchen Auto Pilot'}
+            <Text style={[styles.appName, isMinimal && { color: brand.ink, fontSize: 16 }]} numberOfLines={1}>
+              {title ?? t.nav.appName}
             </Text>
-            <Text style={styles.appBy} numberOfLines={1}>
-              WITH BOBBY SINGH
+            <Text style={[styles.appBy, isMinimal && { color: brand.muted }]} numberOfLines={1}>
+              {t.nav.appBy.toUpperCase()}
             </Text>
           </View>
         </View>
         <View style={styles.barIcons}>
-          <BarIcon icon="notifications-outline" label="Notices" onPress={() => router.push('/notices')} />
+          <BarIcon icon="notifications-outline" label={t.home.announcements} onPress={() => router.push('/notices')} />
         </View>
       </View>
     </View>
@@ -47,8 +53,8 @@ export function AppBar({ title, back }: { title?: string; back?: boolean }) {
 
 function BarIcon({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} hitSlop={6} style={({ pressed }) => [styles.barIcon, pressed && { opacity: 0.7 }]}>
-      <Icon name={icon} size={22} color="#fff" />
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} hitSlop={6} style={({ pressed }) => [styles.barIcon, isMinimal && styles.barIconMinimal, pressed && { opacity: 0.7 }]}>
+      <Icon name={icon} size={22} color={isMinimal ? brand.ink : '#fff'} />
     </Pressable>
   );
 }
@@ -90,14 +96,14 @@ export function Pills<T extends string>({ value, options, onChange }: { value: T
       {options.map((o) => {
         const on = o.value === value;
         return (
-          <Pressable key={o.value} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => onChange(o.value)} style={({ pressed }) => [styles.pill, on && styles.pillOn, pressed && !on && { opacity: 0.75 }]}>
-            {on ? <LinearGradient colors={[brand.accent, brand.accentDark]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[StyleSheet.absoluteFill, { borderRadius: 999 }]} /> : null}
+          <Pressable key={o.value} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => onChange(o.value)} style={({ pressed }) => [styles.pill, isMinimal && styles.pillMinimal, on && (isMinimal ? styles.pillMinimalOn : styles.pillOn), pressed && !on && { opacity: 0.75 }]}>
+            {on && !isMinimal ? <LinearGradient colors={[brand.accent, brand.accentDark]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[StyleSheet.absoluteFill, { borderRadius: 999 }]} /> : null}
             {o.icon ? (
               <View>
-                <Icon name={o.icon} size={16} color={on ? '#fff' : brand.ink} />
+                <Icon name={o.icon} size={16} color={on && !isMinimal ? '#fff' : on ? brand.ink : isMinimal ? brand.muted : brand.ink} />
               </View>
             ) : null}
-            <Text style={[styles.pillText, on && { color: '#fff' }]}>{o.label}</Text>
+            <Text style={[styles.pillText, isMinimal && { fontFamily: font.medium, color: brand.muted }, on && { color: isMinimal ? brand.ink : '#fff' }]}>{o.label}</Text>
           </Pressable>
         );
       })}
@@ -148,7 +154,7 @@ export function Banner({ kicker, title, sub, cta, icon, onPress, style }: { kick
 export function Heading({ children, action, onAction }: { children: string; action?: string; onAction?: () => void }) {
   return (
     <View style={styles.heading}>
-      <View style={styles.headingTick} />
+      {isMinimal ? null : <View style={styles.headingTick} />}
       <Text style={styles.headingText}>{children}</Text>
       {action && onAction ? (
         <Text style={styles.headingLink} onPress={onAction} accessibilityRole="link">
@@ -168,16 +174,22 @@ const styles = StyleSheet.create({
   logoBadge: { alignItems: 'center', justifyContent: 'center' },
   appName: { fontFamily: font.heavy, fontSize: 17, color: '#fff', letterSpacing: -0.2 },
   appBy: { fontFamily: font.bold, fontSize: 9.5, letterSpacing: 1.2, color: 'rgba(255,255,255,0.72)' },
+  // Minimal: a white bar with a hairline under it, like the website's top bar
+  barMinimal: { backgroundColor: brand.surface, borderBottomWidth: 1, borderBottomColor: brand.line, paddingBottom: 10 },
   barIcons: { flexDirection: 'row', gap: 4 },
   barIcon: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.1)' },
+  barIconMinimal: { borderRadius: 8, backgroundColor: 'transparent', borderWidth: 1, borderColor: brand.line },
 
   pillsWrap: { backgroundColor: brand.surface, borderBottomWidth: 1, borderBottomColor: brand.line },
   pills: { gap: 8, paddingHorizontal: 14, paddingVertical: 10 },
   pill: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 40, paddingHorizontal: 16, borderRadius: 999, borderWidth: 1.5, borderColor: brand.line, backgroundColor: brand.surface, overflow: 'hidden' },
   pillOn: { borderColor: brand.accent },
+  // Minimal: plain words, the open one on a light grey block (website Segmented)
+  pillMinimal: { borderWidth: 0, borderRadius: 8, height: 38, paddingHorizontal: 14, backgroundColor: 'transparent' },
+  pillMinimalOn: { backgroundColor: brand.pill },
   pillText: { fontFamily: font.bold, fontSize: 14.5, color: brand.ink },
 
-  column: { width: '100%', maxWidth: MAX_W, alignSelf: 'center', padding: 12, gap: 12 },
+  column: { width: '100%', maxWidth: MAX_W, alignSelf: 'center', padding: isMinimal ? 16 : 12, gap: isMinimal ? 14 : 12 },
 
   avatar: { backgroundColor: brand.tint, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   avatarTeam: { backgroundColor: brand.ink },
@@ -194,6 +206,6 @@ const styles = StyleSheet.create({
 
   heading: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6 },
   headingTick: { width: 4, height: 18, borderRadius: 2, backgroundColor: brand.ink },
-  headingText: { flex: 1, fontFamily: font.heavy, fontSize: 17, color: brand.ink },
+  headingText: { flex: 1, fontFamily: isMinimal ? font.bold : font.heavy, fontSize: 17, color: brand.ink },
   headingLink: { fontFamily: font.bold, fontSize: 14, color: brand.accent },
 });

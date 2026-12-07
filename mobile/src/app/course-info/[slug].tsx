@@ -9,12 +9,16 @@ import { brand, font } from '@/lib/brand';
 import { FEATURES } from '@/lib/features';
 import { rupees } from '@/lib/format';
 import { buyCourse, type CourseDetails } from '@/lib/home';
+import { useFmt, useT } from '@/lib/i18n';
 import { useApi, useWrite } from '@/lib/use-api';
 
 /** A course's sales page, from Home "View details": price, what you learn, what is included, the parts, the coach, Buy now. */
 export default function CourseInfo() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const insets = useSafeAreaInsets();
+  const { t } = useT();
+  const T = t.courses;
+  const { fmtDay } = useFmt();
   const write = useWrite();
   const q = useApi<CourseDetails>(slug ? `/home/courses/${encodeURIComponent(slug)}` : null);
   const c = q.data;
@@ -24,7 +28,7 @@ export default function CourseInfo() {
 
   return (
     <View style={{ flex: 1, backgroundColor: brand.bg }}>
-      <Screen title={c?.title ?? 'Course'} subtitle={c?.tagline ?? undefined} back onRefresh={q.reload}>
+      <Screen title={c?.title ?? T.title} subtitle={c?.tagline ?? undefined} back onRefresh={q.reload}>
         {!c ? (
           q.error ? <Text style={styles.body}>{q.error}</Text> : <ActivityIndicator color={brand.accent} style={{ marginVertical: 30 }} />
         ) : (
@@ -35,29 +39,29 @@ export default function CourseInfo() {
                   {c.coverUrl ? <Image source={{ uri: c.coverUrl }} contentFit="cover" style={StyleSheet.absoluteFill} accessibilityLabel={c.title} /> : null}
                   <View style={styles.kindTag}>
                     <Text style={styles.kindTagText} numberOfLines={1}>
-                      {c.kind === 'program' ? (FEATURES.live ? 'Live program' : 'Program') : 'Self-paced'}
+                      {c.kind === 'program' ? T.program : T.selfPaced}
                     </Text>
                   </View>
                 </View>
                 <View style={styles.heroBody}>
                   <View style={styles.priceRow}>
                     <Text style={styles.price} adjustsFontSizeToFit numberOfLines={1}>
-                      {c.price ? rupees(c.price) : 'On request'}
+                      {c.price ? rupees(c.price) : T.onRequest}
                     </Text>
                     {c.mrp ? <Text style={styles.mrp}>{rupees(c.mrp)}</Text> : null}
                   </View>
                   {c.price ? <Text style={styles.muted}>+ {rupees(c.gst)} GST (18%)</Text> : null}
                   <View style={[styles.facts, { gap: 6 }]}>
-                    <Fact small icon={c.kind === 'program' ? 'videocam-outline' : 'play-circle-outline'} text={c.kind === 'program' ? `${c.durationWeeks ?? 16} weeks, live` : 'Self-paced videos'} />
-                    <Fact small icon="book-outline" text={`${c.modulesCount} parts · ${c.lessons} lessons`} />
+                    <Fact small icon={c.kind === 'program' ? 'videocam-outline' : 'play-circle-outline'} text={c.kind === 'program' ? `${T.weeks(c.durationWeeks ?? 16)}${FEATURES.live ? ` · ${t.app.liveClasses}` : ''}` : T.selfPaced} />
+                    <Fact small icon="book-outline" text={`${T.parts(c.modulesCount)} · ${t.app.lessons(c.lessons)}`} />
                     {c.level ? <Fact small icon="stats-chart-outline" text={c.level} /> : null}
                   </View>
                 </View>
               </View>
               {c.price || c.nextBatch ? (
                 <View style={styles.heroFoot}>
-                  {c.price ? <Fact icon="calculator-outline" text={`Total ${rupees(c.total ?? 0)} with GST`} /> : null}
-                  {c.nextBatch ? <Fact icon="calendar-outline" text={`${c.nextBatch.name.split(' · ')[0]} starts ${new Date(c.nextBatch.startDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })} · ${c.nextBatch.seatsLeft} seats left`} /> : null}
+                  {c.price ? <Fact icon="calculator-outline" text={t.app.totalGst(rupees(c.total ?? 0))} /> : null}
+                  {c.nextBatch ? <Fact icon="calendar-outline" text={t.app.batchStarts(c.nextBatch.name.split(' · ')[0], fmtDay(c.nextBatch.startDate), c.nextBatch.seatsLeft)} /> : null}
                 </View>
               ) : null}
             </View>
@@ -66,10 +70,10 @@ export default function CourseInfo() {
 
             {c.learn.length ? (
               <>
-                <SectionTitle>What you will learn</SectionTitle>
+                <SectionTitle>{T.learnTitle}</SectionTitle>
                 <View style={styles.card}>
-                  {c.learn.map((t) => (
-                    <Tick key={t} text={t} />
+                  {c.learn.map((x) => (
+                    <Tick key={x} text={x} />
                   ))}
                 </View>
               </>
@@ -77,10 +81,10 @@ export default function CourseInfo() {
 
             {c.includes.length ? (
               <>
-                <SectionTitle>This course includes</SectionTitle>
+                <SectionTitle>{T.includesTitle}</SectionTitle>
                 <View style={styles.card}>
-                  {c.includes.map((t) => (
-                    <Tick key={t} text={t} icon="checkmark-circle" />
+                  {c.includes.map((x) => (
+                    <Tick key={x} text={x} icon="checkmark-circle" />
                   ))}
                 </View>
               </>
@@ -88,7 +92,7 @@ export default function CourseInfo() {
 
             {c.modules.length ? (
               <>
-                <SectionTitle>Course content</SectionTitle>
+                <SectionTitle>{T.partsTitle}</SectionTitle>
                 <View style={[styles.card, { gap: 0, paddingVertical: 4 }]}>
                   {c.modules.map((m, i) => (
                     <View key={m.title} style={[styles.module, i > 0 && styles.moduleLine]}>
@@ -97,7 +101,7 @@ export default function CourseInfo() {
                       </View>
                       <View style={{ flex: 1 }}>
                         <Text style={styles.moduleTitle}>{m.title}</Text>
-                        <Text style={styles.muted}>{[m.weeks, `${m.lessons} lessons`].filter(Boolean).join(' · ')}</Text>
+                        <Text style={styles.muted}>{[m.weeks, t.app.lessons(m.lessons)].filter(Boolean).join(' · ')}</Text>
                       </View>
                     </View>
                   ))}
@@ -107,22 +111,22 @@ export default function CourseInfo() {
 
             {c.audience.length ? (
               <>
-                <SectionTitle>Who this course is for</SectionTitle>
+                <SectionTitle>{T.audienceTitle}</SectionTitle>
                 <View style={styles.card}>
-                  {c.audience.map((t) => (
-                    <Tick key={t} text={t} icon="person-outline" />
+                  {c.audience.map((x) => (
+                    <Tick key={x} text={x} icon="person-outline" />
                   ))}
                 </View>
               </>
             ) : null}
 
-            <SectionTitle>Your coach</SectionTitle>
+            <SectionTitle>{T.coachTitle}</SectionTitle>
             <View style={[styles.card, styles.coach]}>
               {c.coach.photoUrl ? <Image source={{ uri: c.coach.photoUrl }} contentFit="cover" contentPosition="top" style={styles.coachPhoto} accessibilityLabel={c.coach.name} /> : null}
               <View style={{ flex: 1 }}>
                 <Text style={styles.moduleTitle}>{c.coach.name}</Text>
                 <Text style={styles.muted}>{c.coach.title}</Text>
-                <Text style={[styles.muted, { marginTop: 4 }]}>20+ years · 350+ success stories · Shark Tank India</Text>
+                <Text style={[styles.muted, { marginTop: 4 }]}>{t.app.coachProof}</Text>
               </View>
             </View>
             <View style={{ height: 96 }} />
@@ -133,13 +137,13 @@ export default function CourseInfo() {
       {c ? (
         <View style={[styles.bar, { paddingBottom: 12 + insets.bottom }]}>
           <View style={{ flex: 1 }}>
-            <Text style={styles.barPrice}>{c.total ? rupees(c.total) : 'Price on request'}</Text>
-            {c.total ? <Text style={styles.muted}>incl. GST</Text> : null}
+            <Text style={styles.barPrice}>{c.total ? rupees(c.total) : T.onRequest}</Text>
+            {c.total ? <Text style={styles.muted}>{t.app.inclGst}</Text> : null}
           </View>
           {c.owned ? (
-            <Button label="Open course" onPress={() => router.push({ pathname: '/course/[slug]', params: { slug: c.slug } })} style={{ flex: 1.3 }} />
+            <Button label={T.openCourse} onPress={() => router.push({ pathname: '/course/[slug]', params: { slug: c.slug } })} style={{ flex: 1.3 }} />
           ) : (
-            <Button label="Buy now" onPress={() => void buyCourse(c, (p, m) => write(p, m))} style={{ flex: 1.3 }} />
+            <Button label={T.buyNow} onPress={() => void buyCourse(c, (p, m) => write(p, m), T)} style={{ flex: 1.3 }} />
           )}
         </View>
       ) : null}
