@@ -19,6 +19,10 @@ class StudentRequest extends FormRequest
         if (is_string($this->input('username'))) {
             $this->merge(['username' => mb_strtolower(trim($this->input('username')))]);
         }
+        // Emails are stored lower-case, so check uniqueness on the lower-case form too ("Ravi@x.com" = "ravi@x.com").
+        if (is_string($this->input('email'))) {
+            $this->merge(['email' => mb_strtolower(trim($this->input('email')))]);
+        }
     }
 
     public function rules(): array

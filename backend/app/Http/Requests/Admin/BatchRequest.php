@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Admin;
 
 use App\Enums\Role;
+use App\Models\Batch;
 use App\Models\Program;
 use App\Models\User;
 use Illuminate\Foundation\Http\FormRequest;
@@ -43,7 +44,11 @@ class BatchRequest extends FormRequest
                 if ($this->has('coachName') && ! $this->coach()) {
                     $v->errors()->add('coachName', 'Pick a coach from the Redbean team.');
                 }
-                if ($this->has('startDate') && $this->has('endDate') && strtotime((string) $this->input('endDate')) <= strtotime((string) $this->input('startDate'))) {
+                // On an edit that sends only one of the dates, compare with the date already saved.
+                $current = $this->route('id') ? Batch::find($this->route('id')) : null;
+                $start = $this->has('startDate') ? strtotime((string) $this->input('startDate')) : $current?->start_date?->getTimestamp();
+                $end = $this->has('endDate') ? strtotime((string) $this->input('endDate')) : $current?->end_date?->getTimestamp();
+                if ($start && $end && $end <= $start) {
                     $v->errors()->add('endDate', 'The end date must be after the start date.');
                 }
             },

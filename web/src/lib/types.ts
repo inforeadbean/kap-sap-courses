@@ -382,7 +382,7 @@ export interface ReminderPrefs {
 /* ───────── Certificates ───────── */
 
 export interface CertificateStep {
-  key: "attendance" | "lessons" | "homework" | "final";
+  key: "attendance" | "lessons" | "weeks" | "homework" | "final";
   label: string;
   done: boolean;
   current: number;

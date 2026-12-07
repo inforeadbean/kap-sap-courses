@@ -55,6 +55,13 @@ return [
     'url' => env('APP_URL', 'http://localhost'),
 
     /*
+    | Addresses allowed to forward the visitor IP (X-Forwarded-For) and scheme, comma separated.
+    | Live: this machine plus the server's own public IP (the website calls the API through the domain).
+    | '*' trusts everyone and lets clients fake their IP: only for a local tunnel. See App\Http\Middleware\TrustProxies.
+    */
+    'trusted_proxies' => env('TRUSTED_PROXIES', '127.0.0.1,::1'),
+
+    /*
     |--------------------------------------------------------------------------
     | Application Timezone
     |--------------------------------------------------------------------------

@@ -25,7 +25,7 @@ export function proxy(req: NextRequest) {
 
   if ((pathname === "/login" || pathname === "/register") && hasSession) {
     const to = req.nextUrl.searchParams.get("redirect");
-    const safe = to && to.startsWith("/") && !to.startsWith("//") ? to : "/student";
+    const safe = to && to.startsWith("/") && !to.startsWith("//") && !to.startsWith("/\\") ? to : "/student";
     return NextResponse.redirect(new URL(safe, req.url));
   }
 

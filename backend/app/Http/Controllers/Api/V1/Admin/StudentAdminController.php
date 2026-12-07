@@ -126,6 +126,8 @@ class StudentAdminController extends Controller
                 'role' => Role::Student,
                 'is_active' => true,
             ]);
+            // Our team typed this email in for the student, so it counts as checked (lets them use Google sign-in).
+            $user->forceFill(['email_verified_at' => now()])->save();
 
             return Enrollment::create([
                 'user_id' => $user->id,
@@ -154,6 +156,9 @@ class StudentAdminController extends Controller
                 'phone' => isset($d['phone']) ? $request->phone() : null,
                 'password' => $d['password'] ?? null, // blank keeps the old one
             ]));
+            if (isset($d['email']) && $user->wasChanged('email')) {
+                $user->forceFill(['email_verified_at' => now()])->save(); // entered by the team, see store()
+            }
             if ($request->has('username')) {
                 $user->update(['username' => filled($d['username'] ?? null) ? mb_strtolower($d['username']) : null]);
             }
