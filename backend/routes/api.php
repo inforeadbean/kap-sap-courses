@@ -35,7 +35,7 @@ Route::prefix('v1')->group(function () {
 
     // The video bytes. Authority comes from the signature, which is only issued by /lessons/{id}/stream.
     Route::get('lessons/{id}/video', [LessonController::class, 'video'])->whereNumber('id')->middleware('signed')->name('lessons.video');
-    Route::get('shorts/{id}/video', [ShortsController::class, 'video'])->whereNumber('id')->middleware('signed')->name('shorts.video');
+    Route::get('shorts/{id}/video', [ShortsController::class, 'video'])->whereNumber('id')->middleware(['feature:community', 'signed'])->name('shorts.video');
 
     Route::prefix('auth')->group(function () {
         Route::post('otp/request', [AuthController::class, 'requestOtp'])->middleware('throttle:otp-request');
@@ -49,8 +49,8 @@ Route::prefix('v1')->group(function () {
         Route::post('logout', [AuthController::class, 'logout'])->middleware('auth:sanctum');
     });
 
-    // Signed in
-    Route::middleware('auth:sanctum')->group(function () {
+    // Signed in (and the account still switched on)
+    Route::middleware(['auth:sanctum', 'active'])->group(function () {
         Route::get('me', [AuthController::class, 'me']);
 
         Route::get('my/enrollments', [MyController::class, 'enrollments']);
@@ -70,7 +70,6 @@ Route::prefix('v1')->group(function () {
         Route::put('my/reminder-prefs', [StudentController::class, 'savePrefs']);
         Route::get('my/courses', [StudentController::class, 'courses']);
         Route::get('my/certificates', [CertificateController::class, 'mine']);
-        Route::post('admin/enrollments/{id}/final-passed', [CertificateController::class, 'markFinalPassed'])->whereNumber('id');
 
         Route::get('lessons/{id}/stream', [LessonController::class, 'stream'])->whereNumber('id');
         Route::get('lessons/{id}/questions', [LessonController::class, 'questions'])->whereNumber('id');
@@ -78,44 +77,51 @@ Route::prefix('v1')->group(function () {
         Route::post('lessons/{id}/complete', [LessonController::class, 'complete'])->whereNumber('id');
         Route::get('programs/{slug}/modules', [ProgramController::class, 'modules']);
 
-        // Business community: feed, comments, polls, network, referrals. Open to every signed-in member.
-        Route::prefix('community')->group(function () {
-            Route::get('feed', [FeedController::class, 'index']);
-            Route::get('topics', [FeedController::class, 'topics']);
-            Route::get('posts/{id}', [FeedController::class, 'show'])->whereNumber('id');
-            Route::post('posts', [FeedController::class, 'store'])->middleware('throttle:10,1');
-            Route::delete('posts/{id}', [FeedController::class, 'destroy'])->whereNumber('id');
-            Route::post('posts/{id}/like', [FeedController::class, 'like'])->whereNumber('id')->middleware('throttle:120,1');
-            Route::delete('posts/{id}/like', [FeedController::class, 'unlike'])->whereNumber('id')->middleware('throttle:120,1');
-            Route::post('posts/{id}/vote', [FeedController::class, 'vote'])->whereNumber('id')->middleware('throttle:60,1');
-            Route::post('posts/{id}/report', [FeedController::class, 'report'])->whereNumber('id')->middleware('throttle:20,1');
-            Route::patch('posts/{id}/moderate', [FeedController::class, 'moderate'])->whereNumber('id')->middleware('role');
-            Route::get('posts/{id}/comments', [CommentController::class, 'index'])->whereNumber('id');
-            Route::post('posts/{id}/comments', [CommentController::class, 'store'])->whereNumber('id')->middleware('throttle:30,1');
-            Route::delete('comments/{id}', [CommentController::class, 'destroy'])->whereNumber('id');
+        // Business community: feed, comments, polls, network, referrals, shorts, chat, AI coach. Switched off
+        // (config/features.php `community`): neither the website nor the app uses it, so it answers 404.
+        Route::middleware('feature:community')->group(function () {
+            Route::prefix('community')->group(function () {
+                Route::get('feed', [FeedController::class, 'index']);
+                Route::get('topics', [FeedController::class, 'topics']);
+                Route::get('posts/{id}', [FeedController::class, 'show'])->whereNumber('id');
+                Route::post('posts', [FeedController::class, 'store'])->middleware('throttle:10,1');
+                Route::delete('posts/{id}', [FeedController::class, 'destroy'])->whereNumber('id');
+                Route::post('posts/{id}/like', [FeedController::class, 'like'])->whereNumber('id')->middleware('throttle:120,1');
+                Route::delete('posts/{id}/like', [FeedController::class, 'unlike'])->whereNumber('id')->middleware('throttle:120,1');
+                Route::post('posts/{id}/vote', [FeedController::class, 'vote'])->whereNumber('id')->middleware('throttle:60,1');
+                Route::post('posts/{id}/report', [FeedController::class, 'report'])->whereNumber('id')->middleware('throttle:20,1');
+                Route::patch('posts/{id}/moderate', [FeedController::class, 'moderate'])->whereNumber('id')->middleware('role');
+                Route::get('posts/{id}/comments', [CommentController::class, 'index'])->whereNumber('id');
+                Route::post('posts/{id}/comments', [CommentController::class, 'store'])->whereNumber('id')->middleware('throttle:30,1');
+                Route::delete('comments/{id}', [CommentController::class, 'destroy'])->whereNumber('id');
+            });
+            Route::get('network', [NetworkController::class, 'overview']);
+            Route::get('network/members', [NetworkController::class, 'members']);
+            Route::get('network/members/{id}', [NetworkController::class, 'show'])->whereNumber('id');
+            Route::get('network/followers', [NetworkController::class, 'followers']);
+            Route::get('network/following', [NetworkController::class, 'following']);
+            Route::post('network/follow/{id}', [NetworkController::class, 'follow'])->whereNumber('id')->middleware('throttle:60,1');
+            Route::delete('network/follow/{id}', [NetworkController::class, 'unfollow'])->whereNumber('id');
+            Route::put('my/profile', [NetworkController::class, 'updateProfile']);
+            Route::post('my/profile', [NetworkController::class, 'updateProfile']); // multipart with a photo
+            Route::get('my/referral', [ReferralController::class, 'show']);
+
+            Route::get('shorts', [ShortsController::class, 'index']);
+            Route::post('shorts/{id}/view', [ShortsController::class, 'view'])->whereNumber('id')->middleware('throttle:120,1');
+            Route::post('shorts/{id}/like', [ShortsController::class, 'like'])->whereNumber('id')->middleware('throttle:120,1');
+            Route::delete('shorts/{id}/like', [ShortsController::class, 'unlike'])->whereNumber('id')->middleware('throttle:120,1');
+            Route::post('shorts', [ShortsController::class, 'store'])->middleware('role');
+            Route::delete('shorts/{id}', [ShortsController::class, 'destroy'])->whereNumber('id')->middleware('role');
+
+            Route::get('chat', [ChatController::class, 'index']);
+            Route::get('chat/unread', [ChatController::class, 'unread']);
+            Route::get('chat/{userId}', [ChatController::class, 'show'])->whereNumber('userId');
+            Route::post('chat/{userId}', [ChatController::class, 'store'])->whereNumber('userId')->middleware('throttle:30,1');
+
+            Route::get('coach', [CoachController::class, 'index']);
+            Route::post('coach', [CoachController::class, 'store'])->middleware('throttle:10,1');
+            Route::delete('coach', [CoachController::class, 'destroy']);
         });
-        Route::get('network', [NetworkController::class, 'overview']);
-        Route::get('network/members', [NetworkController::class, 'members']);
-        Route::get('network/members/{id}', [NetworkController::class, 'show'])->whereNumber('id');
-        Route::get('network/followers', [NetworkController::class, 'followers']);
-        Route::get('network/following', [NetworkController::class, 'following']);
-        Route::post('network/follow/{id}', [NetworkController::class, 'follow'])->whereNumber('id')->middleware('throttle:60,1');
-        Route::delete('network/follow/{id}', [NetworkController::class, 'unfollow'])->whereNumber('id');
-        Route::put('my/profile', [NetworkController::class, 'updateProfile']);
-        Route::post('my/profile', [NetworkController::class, 'updateProfile']); // multipart with a photo
-        Route::get('my/referral', [ReferralController::class, 'show']);
-
-        Route::get('shorts', [ShortsController::class, 'index']);
-        Route::post('shorts/{id}/view', [ShortsController::class, 'view'])->whereNumber('id')->middleware('throttle:120,1');
-        Route::post('shorts/{id}/like', [ShortsController::class, 'like'])->whereNumber('id')->middleware('throttle:120,1');
-        Route::delete('shorts/{id}/like', [ShortsController::class, 'unlike'])->whereNumber('id')->middleware('throttle:120,1');
-        Route::post('shorts', [ShortsController::class, 'store'])->middleware('role');
-        Route::delete('shorts/{id}', [ShortsController::class, 'destroy'])->whereNumber('id')->middleware('role');
-
-        Route::get('chat', [ChatController::class, 'index']);
-        Route::get('chat/unread', [ChatController::class, 'unread']);
-        Route::get('chat/{userId}', [ChatController::class, 'show'])->whereNumber('userId');
-        Route::post('chat/{userId}', [ChatController::class, 'store'])->whereNumber('userId')->middleware('throttle:30,1');
 
         Route::get('home', [HomeController::class, 'index']);
         Route::get('home/courses/{slug}', [HomeController::class, 'show']);
@@ -128,10 +134,6 @@ Route::prefix('v1')->group(function () {
         Route::post('events', [EventController::class, 'store'])->middleware('role');
         Route::delete('events/{id}', [EventController::class, 'destroy'])->whereNumber('id')->middleware('role');
 
-        Route::get('coach', [CoachController::class, 'index']);
-        Route::post('coach', [CoachController::class, 'store'])->middleware('throttle:10,1');
-        Route::delete('coach', [CoachController::class, 'destroy']);
-
         // Admin console. `role` = any team member (coach, admin, super admin); money and edits need admin.
         Route::prefix('admin')->middleware('role')->group(function () {
             Route::get('overview', [AnalyticsController::class, 'overview']);
@@ -139,7 +141,9 @@ Route::prefix('v1')->group(function () {
             Route::get('coaches', [AnalyticsController::class, 'coaches']);
             Route::get('doubts', [AnalyticsController::class, 'doubts']);
             Route::get('sessions', [AnalyticsController::class, 'sessions']);
-            Route::get('community/reports', [FeedController::class, 'reports']);
+            Route::get('community/reports', [FeedController::class, 'reports'])->middleware('feature:community');
+            // The coach records the final test result (certificate step while homework is on).
+            Route::post('enrollments/{id}/final-passed', [CertificateController::class, 'markFinalPassed'])->whereNumber('id');
             Route::get('leads', [LeadAdminController::class, 'index']);
             Route::get('students', [StudentAdminController::class, 'index']);
             Route::get('students/{id}', [StudentAdminController::class, 'show'])->whereNumber('id');

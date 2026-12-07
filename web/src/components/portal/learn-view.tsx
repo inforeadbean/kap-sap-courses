@@ -1,6 +1,6 @@
 "use client";
 
-import { Bar, PageHeader, SearchBox, Segmented, ShowMore, btnPrimary, btnSecondary, card, labelCls, matches, panel } from "./ui";
+import { Bar, PageHeader, PlayBadge, SearchBox, Segmented, ShowMore, btnPrimary, btnSecondary, card, labelCls, matches, panel } from "./ui";
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 import Link from "next/link";
@@ -357,9 +357,7 @@ function CoursePage({ mine, canGoBack }: { mine: Mine; canGoBack: boolean }) {
             {(step === "continue" || step === "start") && resume ? (
               <>
                 <button type="button" onClick={() => play(resume)} aria-label={step === "continue" ? L.continueLesson(lessonNo(resume)) : L.startLesson(lessonNo(resume))} className="group absolute inset-0 grid place-items-center">
-                  <span className="grid size-16 place-items-center rounded-full bg-white/95 text-bean-600 shadow-lg transition-transform group-hover:scale-105 sm:size-20">
-                    <Play className="ml-1 size-7 fill-current sm:size-8" />
-                  </span>
+                  <PlayBadge size="lg" />
                 </button>
                 <div className="pointer-events-none absolute inset-x-0 bottom-0 hidden p-4 text-white sm:block sm:p-6">
                   <p className="text-sm text-white/85">
@@ -708,9 +706,7 @@ function Recordings({
               <div className="relative aspect-video overflow-hidden bg-gradient-to-br from-ink-800 to-ink-950">
                 <div className="absolute inset-0 grid place-items-center">
                   {ready ? (
-                    <span className="grid size-14 place-items-center rounded-full bg-white text-bean-600 shadow-sm">
-                      <Play className="ml-0.5 size-6 fill-current" />
-                    </span>
+                    <PlayBadge />
                   ) : s.recordingStatus === "recording" ? (
                     <span className="inline-flex items-center gap-1.5 rounded-full bg-bean-600 px-3.5 py-2 text-sm font-semibold text-white">
                       <Radio className="size-4 animate-pulse" />{" "}

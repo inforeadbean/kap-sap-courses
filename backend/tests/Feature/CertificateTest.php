@@ -65,7 +65,7 @@ class CertificateTest extends TestCase
         return collect($all)->firstWhere('course.slug', 'kitchen-auto-pilot');
     }
 
-    public function test_program_certificate_needs_all_four_steps(): void
+    public function test_program_certificate_needs_every_step(): void
     {
         $this->classes(3); // 75%
         $this->finishLessons($this->program, $this->student);
@@ -74,8 +74,8 @@ class CertificateTest extends TestCase
 
         $p = $this->program();
         $this->assertSame('in_progress', $p['status']);
-        $this->assertSame(3, $p['stepsDone']);
-        $this->assertSame(['attendance' => true, 'lessons' => true, 'homework' => true, 'final' => false], collect($p['steps'])->pluck('done', 'key')->all());
+        $this->assertSame(4, $p['stepsDone']);
+        $this->assertSame(['attendance' => true, 'lessons' => true, 'weeks' => true, 'homework' => true, 'final' => false], collect($p['steps'])->pluck('done', 'key')->all());
         $this->assertDatabaseCount('certificates', 0);
 
         $this->enrollment->update(['final_passed_at' => now()]);
@@ -90,18 +90,38 @@ class CertificateTest extends TestCase
         $this->assertDatabaseCount('certificates', 1);
     }
 
-    public function test_with_attendance_and_homework_off_every_lesson_is_enough(): void
+    public function test_with_attendance_and_homework_off_every_lesson_and_the_course_end_are_enough(): void
     {
         config(['features.attendance' => false, 'features.homework' => false]);
 
         $p = $this->program();
-        $this->assertSame(['lessons'], collect($p['steps'])->pluck('key')->all());
+        $this->assertSame(['lessons', 'weeks'], collect($p['steps'])->pluck('key')->all());
         $this->assertSame('in_progress', $p['status']);
 
         $this->finishLessons($this->program, $this->student);
         $p = $this->program();
         $this->assertSame('earned', $p['status']);
         $this->assertDatabaseCount('certificates', 1);
+    }
+
+    /** Lessons come out week by week: finishing the few that are out must not give the 16-week certificate early. */
+    public function test_a_running_batch_gets_no_program_certificate_even_with_every_lesson_done(): void
+    {
+        config(['features.attendance' => false, 'features.homework' => false]);
+        $this->batch->update(['start_date' => now()->subWeeks(3)->toDateString(), 'end_date' => now()->addWeeks(13)->toDateString(), 'status' => 'running']);
+        $this->finishLessons($this->program, $this->student);
+
+        $p = $this->program();
+        $this->assertSame('in_progress', $p['status']);
+        $weeks = collect($p['steps'])->firstWhere('key', 'weeks');
+        $this->assertFalse($weeks['done']);
+        $this->assertSame(4, $weeks['current']);
+        $this->assertSame(16, $weeks['total']);
+        $this->assertDatabaseCount('certificates', 0);
+
+        // The team can close the course early by setting the enrollment to completed.
+        $this->enrollment->update(['status' => 'completed']);
+        $this->assertSame('earned', $this->program()['status']);
     }
 
     public function test_attendance_under_75_percent_blocks_the_certificate(): void

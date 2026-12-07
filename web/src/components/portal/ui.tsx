@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "motion/react";
-import { ChevronDown, Search, type LucideIcon } from "lucide-react";
+import { ChevronDown, Play, Search, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
@@ -83,6 +83,25 @@ export const matches = (q: string, ...texts: (string | null | undefined)[]) => {
 };
 
 /** Thin progress bar: red fill on a grey track. */
+/**
+ * The one play button for every video spot in the portal (lesson player, course page, dashboard, recordings):
+ * a clean white disc with a dark play mark and a soft halo. Put it inside an element with `group` for the hover lift.
+ */
+export function PlayBadge({ size = "md", className }: { size?: "sm" | "md" | "lg"; className?: string }) {
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        "relative grid place-items-center rounded-full bg-white text-ink-950 shadow-[0_8px_30px_rgb(0_0_0/0.35)] ring-[6px] ring-white/20 transition-transform duration-300 ease-out group-hover:scale-[1.06] motion-reduce:transition-none",
+        size === "sm" ? "size-11 ring-4" : size === "lg" ? "size-[4.5rem] sm:size-20" : "size-14 sm:size-16",
+        className,
+      )}
+    >
+      <Play className={cn("translate-x-[8%] fill-current", size === "sm" ? "size-[18px]" : size === "lg" ? "size-7 sm:size-8" : "size-6 sm:size-7")} strokeWidth={0} />
+    </span>
+  );
+}
+
 export function Bar({ pct, className, tone = "brand" }: { pct: number; className?: string; tone?: "brand" | "good" }) {
   const v = Math.max(0, Math.min(100, pct));
   return (

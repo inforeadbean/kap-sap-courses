@@ -11,7 +11,7 @@ import { cn, durationLabel, formatINR } from "@/lib/utils";
 import { Greeting, useNow } from "./shell";
 import { useT, useFmt } from "@/components/i18n";
 import { AddToCalendar, Countdown, SessionAction, TypeChip, dayHeading } from "./session-ui";
-import { Bar, PageHeader, Section, ShowMore, btnPrimary, btnSecondary, card, labelCls, panel } from "@/components/portal/ui";
+import { Bar, PageHeader, PlayBadge, Section, ShowMore, btnPrimary, btnSecondary, card, labelCls, panel } from "@/components/portal/ui";
 import { useState } from "react";
 import { kapCurriculum as curriculum } from "@/content/site";
 import { FEATURES } from "@/lib/features";
@@ -454,10 +454,8 @@ function ResumeCard({ resume }: { resume: ResumeInfo | null }) {
         <div className="relative m-4 mb-0 aspect-[16/9] overflow-hidden rounded-lg bg-surface-2 @xl:mb-4 @xl:mr-0 @xl:aspect-auto @xl:min-h-[14rem]">
           <Image src={resume?.cover ?? "/photos/course-kap.webp"} alt="" fill priority sizes="(min-width: 768px) 240px, 100vw" className="object-cover" />
           {resume && (
-            <Link href={resume.href} aria-label={resume.watchedSec > 0 ? H.resumeCta : H.startCta} className="absolute inset-0 grid place-items-center bg-ink-950/15 transition-colors hover:bg-ink-950/25">
-              <span className="grid size-12 place-items-center rounded-full bg-white/95 text-ink-900 shadow-sm">
-                <Play className="ml-0.5 size-5 fill-current" />
-              </span>
+            <Link href={resume.href} aria-label={resume.watchedSec > 0 ? H.resumeCta : H.startCta} className="group absolute inset-0 grid place-items-center bg-ink-950/15 transition-colors hover:bg-ink-950/25">
+              <PlayBadge size="sm" />
             </Link>
           )}
         </div>

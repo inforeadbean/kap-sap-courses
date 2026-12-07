@@ -47,6 +47,21 @@ class GoogleLoginTest extends TestCase
         $this->assertSame(1, User::where('email', 'rohit@example.com')->count());
     }
 
+    /** Someone registered with their own WhatsApp number and this email typed in: Google must not open that account. */
+    public function test_an_account_with_an_unproven_email_and_a_proven_phone_is_not_opened_with_google(): void
+    {
+        $this->google();
+        $u = User::create(['name' => 'Someone', 'email' => 'rohit@example.com', 'phone' => '+919876543210', 'role' => Role::Student]);
+        $u->forceFill(['phone_verified_at' => now()])->save();
+
+        $this->postJson('/api/v1/auth/google', ['credential' => 'tok'])->assertStatus(409);
+        $this->assertSame(0, $u->tokens()->count());
+
+        // Once the email is proven (email code, or entered by our team) Google works.
+        $u->forceFill(['email_verified_at' => now()])->save();
+        $this->postJson('/api/v1/auth/google', ['credential' => 'tok'])->assertOk();
+    }
+
     public function test_team_and_disabled_accounts_are_refused(): void
     {
         $this->google();
