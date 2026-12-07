@@ -27,8 +27,8 @@ export function useApi<T>(path: string | null) {
       }
     } catch (e) {
       if (!alive.current) return;
-      // A revoked or expired token: back to the login screen.
-      if (e instanceof ApiError && e.status === 401) {
+      // A revoked or expired token, or an account our team switched off: back to the login screen.
+      if (e instanceof ApiError && (e.status === 401 || (e.status === 403 && /disabled/i.test(e.message)))) {
         void signOut();
         return;
       }

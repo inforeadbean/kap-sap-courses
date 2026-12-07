@@ -6,23 +6,30 @@ import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { brand, font } from '@/lib/brand';
+import { brand, font, isMinimal } from '@/lib/brand';
 import { FEATURES } from '@/lib/features';
+import { useT, type Dict } from '@/lib/i18n';
 
 /**
  * The tabs in the bottom menu. Live classes (the raised button in the middle) and Homework show only while they are
  * on in lib/features.ts; My learning (the learn screen) takes the middle while live classes are off.
  */
-const TABS: Record<string, { label: string; icon: [IconName, IconName]; center?: boolean; show: boolean }> = {
-  index: { label: 'Home', icon: ['home-outline', 'home'], show: true },
-  courses: { label: 'Courses', icon: ['book-outline', 'book'], show: true },
-  learn: { label: 'My learning', icon: ['play-circle-outline', 'play-circle'], show: !FEATURES.live },
-  classes: { label: 'Live classes', icon: ['videocam', 'videocam'], center: true, show: FEATURES.live },
-  homework: { label: 'Homework', icon: ['document-text-outline', 'document-text'], show: FEATURES.homework },
-  profile: { label: 'My Profile', icon: ['person-circle-outline', 'person-circle'], show: true },
+const TABS: Record<string, { label: (t: Dict) => string; icon: [IconName, IconName]; center?: boolean; show: boolean }> = {
+  index: { label: (t) => t.nav.home, icon: ['home-outline', 'home'], show: true },
+  courses: { label: (t) => t.nav.courses, icon: ['book-outline', 'book'], show: true },
+  learn: { label: (t) => t.nav.learn, icon: ['play-circle-outline', 'play-circle'], show: !FEATURES.live },
+  classes: { label: (t) => t.nav.schedule, icon: ['videocam', 'videocam'], center: true, show: FEATURES.live },
+  homework: { label: (t) => t.nav.assignments, icon: ['document-text-outline', 'document-text'], show: FEATURES.homework },
+  profile: { label: (t) => t.nav.profile, icon: ['person-circle-outline', 'person-circle'], show: true },
 };
 
-const INACTIVE = 'rgba(255,255,255,0.6)';
+/**
+ * Minimal (website look): a white bar with a hairline on top, grey words; the open tab sits on a light grey block
+ * with a red icon. The other looks keep the dark bar with a red pill.
+ */
+const INACTIVE = isMinimal ? brand.muted : 'rgba(255,255,255,0.6)';
+const ACTIVE_ICON = isMinimal ? brand.accent : '#fff';
+const ACTIVE_TEXT = isMinimal ? brand.ink : '#fff';
 const SPRING = { damping: 16, stiffness: 240, mass: 0.7, useNativeDriver: true } as const;
 
 /** True when the phone asks for less motion; follows changes while the app is open. */
@@ -57,6 +64,7 @@ function BottomBar({ state, emitter, navigateToTab }: BarProps) {
   const reduce = useReduceMotion();
   const labelSize = width < 345 ? 10 : width < 380 ? 10.5 : 11.5;
   const current = state.routes[state.index]?.name;
+  const { t } = useT();
 
   return (
     <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, 6) }]} accessibilityRole="tablist">
@@ -70,7 +78,7 @@ function BottomBar({ state, emitter, navigateToTab }: BarProps) {
             if (!on && !e.defaultPrevented) navigateToTab(route.key);
           };
           const Item = tab.center ? CenterItem : TabItem;
-          return <Item key={route.key} label={tab.label} icon={tab.icon} on={on} onPress={press} labelSize={labelSize} reduce={reduce} />;
+          return <Item key={route.key} label={tab.label(t)} icon={tab.icon} on={on} onPress={press} labelSize={labelSize} reduce={reduce} />;
         })}
       </View>
     </View>
@@ -101,7 +109,7 @@ function usePressScale(reduce: boolean, down = 0.9) {
 function TabItem({ label, icon, on, onPress, labelSize, reduce }: ItemProps) {
   const active = useSpringTo(on ? 1 : 0, reduce);
   const { scale, onPressIn, onPressOut } = usePressScale(reduce);
-  const color = on ? '#fff' : INACTIVE;
+  const color = on ? ACTIVE_ICON : INACTIVE;
   return (
     <Pressable accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={label} onPress={onPress} onPressIn={onPressIn} onPressOut={onPressOut} style={styles.item}>
       <Animated.View style={{ alignItems: 'center', gap: 3, transform: [{ scale }] }}>
@@ -122,7 +130,7 @@ function TabItem({ label, icon, on, onPress, labelSize, reduce }: ItemProps) {
             <Icon name={icon[on ? 1 : 0]} size={21} color={color} />
           </Animated.View>
         </View>
-        <Text numberOfLines={1} style={[styles.label, { fontSize: labelSize, color, fontFamily: on ? font.heavy : font.bold }]}>
+        <Text numberOfLines={1} style={[styles.label, { fontSize: labelSize, color: on ? ACTIVE_TEXT : INACTIVE, fontFamily: on ? font.heavy : isMinimal ? font.medium : font.bold }]}>
           {label}
         </Text>
       </Animated.View>
@@ -173,7 +181,7 @@ function CenterItem({ label, icon, on, onPress, labelSize, reduce }: ItemProps) 
           <View style={styles.liveDot} />
         </LinearGradient>
       </Animated.View>
-      <Text numberOfLines={1} style={[styles.label, { fontSize: labelSize, color: on ? '#fff' : INACTIVE, fontFamily: on ? font.heavy : font.bold }]}>
+      <Text numberOfLines={1} style={[styles.label, { fontSize: labelSize, color: on ? ACTIVE_TEXT : INACTIVE, fontFamily: on ? font.heavy : isMinimal ? font.medium : font.bold }]}>
         {label}
       </Text>
     </Pressable>
@@ -182,27 +190,28 @@ function CenterItem({ label, icon, on, onPress, labelSize, reduce }: ItemProps) 
 
 export default function TabsLayout() {
   const reduce = useReduceMotion();
+  const { t } = useT();
   return (
     <Tabs
       screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: brand.bg }, animation: reduce ? 'none' : 'fade' }}
       tabBar={(props) => <BottomBar {...props} />}
     >
-      {Object.entries(TABS).map(([name, t]) => (
-        <Tabs.Screen key={name} name={name} options={t.show ? { title: t.label } : { href: null }} />
+      {Object.entries(TABS).map(([name, tab]) => (
+        <Tabs.Screen key={name} name={name} options={tab.show ? { title: tab.label(t) } : { href: null }} />
       ))}
     </Tabs>
   );
 }
 
 const styles = StyleSheet.create({
-  bar: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: brand.ink, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.08)', paddingTop: 6 },
+  bar: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: isMinimal ? brand.surface : brand.ink, borderTopWidth: 1, borderTopColor: isMinimal ? brand.line : 'rgba(255,255,255,0.08)', paddingTop: 6 },
   row: { flexDirection: 'row', alignItems: 'flex-end', width: '100%', maxWidth: 640, alignSelf: 'center', paddingHorizontal: 4 },
   item: { flex: 1, alignItems: 'center', justifyContent: 'flex-end', minHeight: 54 },
   iconWrap: { width: 54, height: 28, alignItems: 'center', justifyContent: 'center' },
-  pill: { borderRadius: 999, backgroundColor: brand.accent },
+  pill: { borderRadius: isMinimal ? 8 : 999, backgroundColor: isMinimal ? brand.pill : brand.accent },
   label: { lineHeight: 14 },
   centerItem: { flex: 1, alignItems: 'center', justifyContent: 'flex-end', gap: 3, minHeight: 54 },
-  centerRing: { marginTop: -26, padding: 4, borderRadius: 34, backgroundColor: brand.ink },
+  centerRing: { marginTop: -26, padding: 4, borderRadius: 34, backgroundColor: isMinimal ? brand.surface : brand.ink },
   glow: { position: 'absolute', top: 4, left: 4, width: 56, height: 56, borderRadius: 28, backgroundColor: brand.accent },
   centerButton: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center' },
   liveDot: { position: 'absolute', top: 12, right: 12, width: 9, height: 9, borderRadius: 5, backgroundColor: '#fff', borderWidth: 2, borderColor: brand.accent },

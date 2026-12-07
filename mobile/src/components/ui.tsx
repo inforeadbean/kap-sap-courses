@@ -20,7 +20,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { LinearGradient } from 'expo-linear-gradient';
 
-import { brand, font, isRoyal } from '@/lib/brand';
+import { brand, font, iconTone, isMinimal, isRoyal } from '@/lib/brand';
 import { openHelp } from '@/lib/notify';
 
 /** Widest the content gets. Keeps tablets and the browser preview from stretching cards edge to edge. */
@@ -124,6 +124,21 @@ function todayLine() {
   return new Date().toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' });
 }
 
+/** The top of a tab page under the app bar (the website's Minimal PageHeader): a big title, one help line, an optional action. */
+export function PageTitle({ title, sub, right }: { title: string; sub?: string; right?: ReactNode }) {
+  return (
+    <View style={styles.pageTitle}>
+      <View style={{ flex: 1, gap: 4 }}>
+        <Text style={styles.pageTitleText} accessibilityRole="header">
+          {title}
+        </Text>
+        {sub ? <Text style={styles.pageTitleSub}>{sub}</Text> : null}
+      </View>
+      {right}
+    </View>
+  );
+}
+
 /** White "Help" pill on the top row of every page: call or WhatsApp the team (or ask a question until the number is set). */
 export function HelpPill({ onDark }: { onDark?: boolean }) {
   return (
@@ -155,7 +170,7 @@ export function SectionTitle({ children, action, onAction }: { children: ReactNo
   return (
     <View style={styles.sectionRow}>
       <Text style={styles.section} accessibilityRole="header">
-        {typeof children === 'string' ? children.toUpperCase() : children}
+        {typeof children === 'string' && !isMinimal ? children.toUpperCase() : children}
       </Text>
       {action && onAction ? (
         <Pressable accessibilityRole="button" onPress={onAction} hitSlop={10} style={styles.sectionAction}>
@@ -225,8 +240,8 @@ export function Button({
 /** Light blue square with a blue icon, used at the start of rows and tiles. */
 export function IconBox({ icon, size = 42, dark }: { icon: IconName; size?: number; dark?: boolean }) {
   return (
-    <View style={[styles.iconBox, { width: size, height: size, borderRadius: Math.round(size * 0.27) }, dark && { backgroundColor: 'rgba(255,255,255,0.14)' }]}>
-      <Icon name={icon} size={Math.round(size * 0.48)} color={dark ? '#fff' : brand.accent} />
+    <View style={[styles.iconBox, { width: size, height: size, borderRadius: isMinimal ? Math.round(size * 0.22) : Math.round(size * 0.27) }, dark && { backgroundColor: 'rgba(255,255,255,0.14)' }]}>
+      <Icon name={icon} size={Math.round(size * 0.48)} color={dark ? '#fff' : iconTone} />
     </View>
   );
 }
@@ -259,8 +274,8 @@ export function RowGroup({ children }: { children: ReactNode }) {
   );
 }
 
-/** Two or three options side by side (Coming up / Past). */
-export function Segmented<T extends string>({ value, options, onChange }: { value: T; options: { value: T; label: string }[]; onChange: (v: T) => void }) {
+/** Two or three options side by side (Coming up / Past). An optional count shows after the word, like the website. */
+export function Segmented<T extends string>({ value, options, onChange }: { value: T; options: { value: T; label: string; count?: number }[]; onChange: (v: T) => void }) {
   return (
     <View style={styles.seg} accessibilityRole="tablist">
       {options.map((o) => {
@@ -269,10 +284,81 @@ export function Segmented<T extends string>({ value, options, onChange }: { valu
           <Pressable key={o.value} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => onChange(o.value)} style={[styles.segItem, on && styles.segOn]}>
             <Text style={[styles.segText, on && { color: brand.ink }]} numberOfLines={1}>
               {o.label}
+              {o.count !== undefined ? <Text style={styles.segCount}>{`  ${o.count}`}</Text> : null}
             </Text>
           </Pressable>
         );
       })}
+    </View>
+  );
+}
+
+/** Words under a thin line, the open one underlined in red (the website's lesson and course tabs). Scrolls sideways. */
+export function Tabs<T extends string>({ value, options, onChange }: { value: T; options: { value: T; label: string }[]; onChange: (v: T) => void }) {
+  return (
+    <View style={styles.tabsWrap}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 4 }} accessibilityRole="tablist">
+        {options.map((o) => {
+          const on = o.value === value;
+          return (
+            <Pressable key={o.value} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => onChange(o.value)} style={[styles.tab, on && styles.tabOn]}>
+              <Text style={[styles.tabText, on && { color: brand.ink }]}>{o.label}</Text>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
+    </View>
+  );
+}
+
+/** Search field with a magnifier and a clear button (website SearchBox). */
+export function SearchBox({ value, onChange, placeholder }: { value: string; onChange: (v: string) => void; placeholder: string }) {
+  return (
+    <View style={styles.search}>
+      <Icon name="search-outline" size={19} color={brand.muted} />
+      <TextInput
+        value={value}
+        onChangeText={onChange}
+        placeholder={placeholder}
+        placeholderTextColor={brand.placeholder}
+        autoCapitalize="none"
+        autoCorrect={false}
+        returnKeyType="search"
+        accessibilityLabel={placeholder}
+        style={styles.searchInput}
+      />
+      {value ? (
+        <Pressable accessibilityRole="button" accessibilityLabel="Clear" onPress={() => onChange('')} hitSlop={8}>
+          <Icon name="close-circle-outline" size={20} color={brand.muted} />
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
+/** "Show more" / "Show less" under a long list that shows `step` at a time (website ShowMore). */
+export function ShowMore({ shown, total, step, onChange, moreLabel, lessLabel }: { shown: number; total: number; step: number; onChange: (n: number) => void; moreLabel: (n: number) => string; lessLabel: string }) {
+  if (total <= step) return null;
+  const left = total - shown;
+  const more = left > 0;
+  return (
+    <Pressable accessibilityRole="button" onPress={() => onChange(more ? shown + step : step)} style={({ pressed }) => [styles.showMore, pressed && { opacity: 0.7 }]}>
+      <Text style={styles.showMoreText}>{more ? moreLabel(Math.min(step, left)) : lessLabel}</Text>
+      <Icon name={more ? 'chevron-down' : 'chevron-up'} size={16} color={brand.ink} />
+    </Pressable>
+  );
+}
+
+/** The one round play button for every video spot (website PlayBadge): white circle, dark triangle, a soft ring. */
+export function PlayBadge({ size = 'md' }: { size?: 'sm' | 'md' | 'lg' }) {
+  const d = size === 'lg' ? 76 : size === 'sm' ? 44 : 60;
+  return (
+    <View style={[styles.playRing, { width: d + 14, height: d + 14, borderRadius: (d + 14) / 2 }]}>
+      <View style={[styles.playBadge, { width: d, height: d, borderRadius: d / 2 }]}>
+        <View style={{ marginLeft: d * 0.07 }}>
+          <Icon name="play" size={Math.round(d * 0.42)} color={brand.ink} />
+        </View>
+      </View>
     </View>
   );
 }
@@ -355,10 +441,11 @@ export function Async({ loading, error, onRetry, children }: { loading: boolean;
   return <>{children}</>;
 }
 
-export function Bar({ pct, tone }: { pct: number; tone?: 'light' }) {
+/** Thin progress bar. `good` = green (a finished course), `light` = on a dark card. */
+export function Bar({ pct, tone, thin }: { pct: number; tone?: 'light' | 'good'; thin?: boolean }) {
   return (
-    <View style={[styles.barTrack, tone === 'light' && { backgroundColor: 'rgba(255,255,255,0.16)' }]}>
-      <View style={[styles.barFill, { width: `${Math.max(0, Math.min(100, pct))}%` }]} />
+    <View style={[styles.barTrack, tone === 'light' && { backgroundColor: 'rgba(255,255,255,0.16)' }, thin && { height: 4 }]}>
+      <View style={[styles.barFill, { width: `${Math.max(0, Math.min(100, pct))}%` }, tone === 'good' && { backgroundColor: brand.ok }, thin && { height: 4 }]} />
     </View>
   );
 }
@@ -403,46 +490,68 @@ const styles = StyleSheet.create({
   kicker: { flex: 1, fontFamily: font.semi, fontSize: 14.5, color: brand.ink },
   back: { flexDirection: 'row', alignItems: 'center', gap: 2, minHeight: 40, paddingRight: 10 },
   backText: { fontFamily: font.bold, fontSize: 15.5, color: brand.ink },
-  help: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 38, paddingHorizontal: 14, borderRadius: 999, backgroundColor: brand.surface, borderWidth: 1, borderColor: brand.line },
+  help: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 38, paddingHorizontal: 14, borderRadius: isMinimal ? 8 : 999, backgroundColor: brand.surface, borderWidth: 1, borderColor: brand.line },
   helpText: { fontFamily: font.bold, fontSize: 14.5, color: brand.ink },
-  title: { fontFamily: font.heavy, fontSize: 29, lineHeight: 35, color: brand.ink, letterSpacing: -0.5 },
+  title: isMinimal
+    ? { fontFamily: font.heavy, fontSize: 26, lineHeight: 32, color: brand.ink, letterSpacing: -0.4 }
+    : { fontFamily: font.heavy, fontSize: 29, lineHeight: 35, color: brand.ink, letterSpacing: -0.5 },
   subtitle: { fontFamily: font.regular, fontSize: 15.5, lineHeight: 22, color: brand.muted, marginTop: 4 },
 
   column: { width: '100%', maxWidth: MAX_W, alignSelf: 'center', paddingHorizontal: 16, paddingTop: 4, gap: 12 },
 
   sectionRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 8 },
-  section: { flex: 1, fontFamily: font.bold, fontSize: 12.5, letterSpacing: 1, color: brand.muted },
+  section: isMinimal
+    ? { flex: 1, fontFamily: font.bold, fontSize: 17, color: brand.ink }
+    : { flex: 1, fontFamily: font.bold, fontSize: 12.5, letterSpacing: 1, color: brand.muted },
   sectionAction: { flexDirection: 'row', alignItems: 'center', gap: 2, minHeight: 28 },
-  sectionActionText: { fontFamily: font.bold, fontSize: 14.5, color: brand.accent },
+  sectionActionText: { fontFamily: font.bold, fontSize: 14.5, color: isMinimal ? brand.ink : brand.accent },
 
   // Royal: outlined cards (thin line, no shadow), radius 20. Ocean: soft shadow cards, radius 18.
-  card: isRoyal
-    ? { backgroundColor: brand.surface, borderRadius: 20, padding: 16, gap: 8, borderWidth: 1, borderColor: brand.line }
-    : { backgroundColor: brand.surface, borderRadius: 18, padding: 16, gap: 8, ...shadow },
-  cardDark: isRoyal ? { backgroundColor: brand.ink, borderColor: brand.ink } : { backgroundColor: brand.ink, shadowOpacity: 0.18 },
+  // Minimal (website look): one hairline border, no shadow, 12px corners.
+  card: isMinimal
+    ? { backgroundColor: brand.surface, borderRadius: 12, padding: 16, gap: 8, borderWidth: 1, borderColor: brand.line }
+    : isRoyal
+      ? { backgroundColor: brand.surface, borderRadius: 20, padding: 16, gap: 8, borderWidth: 1, borderColor: brand.line }
+      : { backgroundColor: brand.surface, borderRadius: 18, padding: 16, gap: 8, ...shadow },
+  cardDark: isRoyal || isMinimal ? { backgroundColor: brand.ink, borderColor: brand.ink } : { backgroundColor: brand.ink, shadowOpacity: 0.18 },
   cardFlush: { padding: 0, overflow: 'hidden' },
   group: { paddingVertical: 2, paddingHorizontal: 14, gap: 0 },
   groupDivider: { borderTopWidth: 1, borderTopColor: brand.line },
 
-  pill: { alignSelf: 'flex-start', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
-  pillText: { fontFamily: font.bold, fontSize: 13 },
+  pill: { alignSelf: 'flex-start', borderRadius: isMinimal ? 6 : 999, paddingHorizontal: isMinimal ? 8 : 10, paddingVertical: isMinimal ? 3 : 4 },
+  pillText: { fontFamily: isMinimal ? font.medium : font.bold, fontSize: 13 },
 
-  button: { flexDirection: 'row', gap: 8, backgroundColor: brand.accent, borderRadius: 12, minHeight: 52, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
-  buttonSmall: { minHeight: 44, borderRadius: 11, paddingHorizontal: 12, gap: 6 },
-  buttonQuiet: { backgroundColor: 'transparent', borderWidth: 1.5, borderColor: brand.line },
+  // Minimal: calm 8px rectangles, 48 high (website btnPrimary / btnSecondary)
+  button: { flexDirection: 'row', gap: 8, backgroundColor: brand.accent, borderRadius: isMinimal ? 8 : 12, minHeight: isMinimal ? 48 : 52, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
+  buttonSmall: { minHeight: 44, borderRadius: isMinimal ? 8 : 11, paddingHorizontal: 12, gap: 6 },
+  buttonQuiet: isMinimal ? { backgroundColor: brand.surface, borderWidth: 1, borderColor: brand.lineStrong } : { backgroundColor: 'transparent', borderWidth: 1.5, borderColor: brand.line },
   buttonOnDark: { backgroundColor: 'rgba(255,255,255,0.14)' },
-  buttonText: { fontFamily: font.bold, fontSize: 16.5 },
+  buttonText: { fontFamily: font.bold, fontSize: isMinimal ? 16 : 16.5 },
 
   iconBox: { backgroundColor: brand.tint, alignItems: 'center', justifyContent: 'center' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 62, paddingVertical: 11 },
   rowTitle: { fontFamily: font.bold, fontSize: 16.5, color: brand.ink },
   rowDetail: { fontFamily: font.regular, fontSize: 14, color: brand.muted, marginTop: 1 },
 
-  seg: { flexDirection: 'row', backgroundColor: brand.track, borderRadius: 14, padding: 4, gap: 4 },
-  segItem: { flex: 1, minHeight: 42, borderRadius: 10, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
+  seg: { flexDirection: 'row', backgroundColor: brand.track, borderRadius: isMinimal ? 10 : 14, padding: 4, gap: 4 },
+  segItem: { flex: 1, minHeight: 42, borderRadius: isMinimal ? 7 : 10, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
   segOn: { backgroundColor: brand.surface, shadowColor: brand.ink, shadowOpacity: 0.12, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 1 },
-  segText: { fontFamily: font.bold, fontSize: 15, color: brand.muted },
-  chip: { height: 38, paddingHorizontal: 15, borderRadius: 999, borderWidth: 1.5, borderColor: brand.line, alignItems: 'center', justifyContent: 'center', backgroundColor: brand.surface },
+  segText: { fontFamily: isMinimal ? font.medium : font.bold, fontSize: 15, color: brand.muted },
+  segCount: { fontFamily: font.regular, fontSize: 13, color: brand.muted },
+  pageTitle: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingTop: 6, paddingBottom: 2 },
+  pageTitleText: { fontFamily: font.heavy, fontSize: 25, lineHeight: 31, color: brand.ink, letterSpacing: -0.4 },
+  pageTitleSub: { fontFamily: font.regular, fontSize: 15.5, lineHeight: 22, color: brand.muted },
+  tabsWrap: { borderBottomWidth: 1, borderBottomColor: brand.line },
+  tab: { minHeight: 44, paddingHorizontal: 12, justifyContent: 'center', borderBottomWidth: 2, borderBottomColor: 'transparent', marginBottom: -1 },
+  tabOn: { borderBottomColor: brand.accent },
+  tabText: { fontFamily: font.medium, fontSize: 15.5, color: brand.muted },
+  search: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48, paddingHorizontal: 12, borderRadius: isMinimal ? 8 : 12, borderWidth: 1, borderColor: brand.lineStrong, backgroundColor: brand.surface },
+  searchInput: { flex: 1, fontFamily: font.regular, fontSize: 16, color: brand.ink, paddingVertical: 10, ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null) },
+  showMore: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 46, borderRadius: isMinimal ? 8 : 12, borderWidth: 1, borderColor: brand.line, backgroundColor: brand.surface },
+  showMoreText: { fontFamily: font.medium, fontSize: 15, color: brand.ink },
+  playRing: { alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.22)' },
+  playBadge: { alignItems: 'center', justifyContent: 'center', backgroundColor: '#ffffff', shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 4 },
+  chip: { height: 38, paddingHorizontal: 15, borderRadius: isMinimal ? 8 : 999, borderWidth: isMinimal ? 1 : 1.5, borderColor: brand.line, alignItems: 'center', justifyContent: 'center', backgroundColor: brand.surface },
   chipOn: { backgroundColor: brand.ink, borderColor: brand.ink },
   chipText: { fontFamily: font.bold, fontSize: 14.5, color: brand.ink },
 
@@ -451,12 +560,12 @@ const styles = StyleSheet.create({
   statLabel: { fontFamily: font.medium, fontSize: 12.5, color: brand.muted, textAlign: 'center' },
 
   fieldLabel: { fontFamily: font.bold, fontSize: 15, color: brand.ink },
-  input: { fontFamily: font.medium, backgroundColor: brand.surface, borderColor: brand.line, borderWidth: 1.5, borderRadius: 12, paddingHorizontal: 14, minHeight: 54, fontSize: 17, color: brand.ink },
+  input: { fontFamily: font.medium, backgroundColor: brand.surface, borderColor: isMinimal ? brand.lineStrong : brand.line, borderWidth: isMinimal ? 1 : 1.5, borderRadius: isMinimal ? 8 : 12, paddingHorizontal: 14, minHeight: 54, fontSize: 17, color: brand.ink },
   error: { fontFamily: font.medium, color: brand.bad, fontSize: 15 },
   toggle: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60, paddingVertical: 8 },
   empty: { alignItems: 'center', gap: 8, paddingVertical: 28 },
   emptyTitle: { fontFamily: font.bold, fontSize: 17, color: brand.ink, marginTop: 4 },
   emptyDetail: { fontFamily: font.regular, fontSize: 15, color: brand.muted, textAlign: 'center' },
-  barTrack: { height: 7, borderRadius: 99, backgroundColor: brand.track, overflow: 'hidden' },
-  barFill: { height: 7, borderRadius: 99, backgroundColor: brand.accent },
+  barTrack: { height: isMinimal ? 6 : 7, borderRadius: 99, backgroundColor: brand.track, overflow: 'hidden' },
+  barFill: { height: isMinimal ? 6 : 7, borderRadius: 99, backgroundColor: brand.accent },
 });

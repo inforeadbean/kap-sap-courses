@@ -1,3 +1,4 @@
+import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold } from '@expo-google-fonts/inter';
 import { Manrope_400Regular, Manrope_500Medium, Manrope_600SemiBold, Manrope_700Bold, Manrope_800ExtraBold, useFonts } from '@expo-google-fonts/manrope';
 import { Urbanist_400Regular, Urbanist_500Medium, Urbanist_600SemiBold, Urbanist_700Bold, Urbanist_800ExtraBold } from '@expo-google-fonts/urbanist';
 import { Stack } from 'expo-router';
@@ -8,19 +9,22 @@ import { View } from 'react-native';
 
 import { PosterIntro } from '@/components/poster-intro';
 import { AuthProvider, useAuth } from '@/lib/auth';
-import { brand, isRoyal } from '@/lib/brand';
+import { brand, isMinimal, isRoyal } from '@/lib/brand';
+import { LangProvider } from '@/lib/i18n';
 
 SplashScreen.preventAutoHideAsync();
 
 function Routes() {
   const { ready, session } = useAuth();
 
-  // Only the font of the current look is loaded: Urbanist (Royal Purple) or Manrope (Ocean Blue).
-  // If a font cannot load we carry on with the phone font.
+  // Only the font of the current look is loaded: Inter (Minimal, like the website), Urbanist (KAP / Royal Purple)
+  // or Manrope (Ocean Blue). If a font cannot load we carry on with the phone font.
   const [fontsLoaded, fontError] = useFonts(
-    isRoyal
-      ? { Urbanist_400Regular, Urbanist_500Medium, Urbanist_600SemiBold, Urbanist_700Bold, Urbanist_800ExtraBold }
-      : { Manrope_400Regular, Manrope_500Medium, Manrope_600SemiBold, Manrope_700Bold, Manrope_800ExtraBold },
+    isMinimal
+      ? { Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold }
+      : isRoyal
+        ? { Urbanist_400Regular, Urbanist_500Medium, Urbanist_600SemiBold, Urbanist_700Bold, Urbanist_800ExtraBold }
+        : { Manrope_400Regular, Manrope_500Medium, Manrope_600SemiBold, Manrope_700Bold, Manrope_800ExtraBold },
   );
   const fontsReady = fontsLoaded || !!fontError;
   const [introDone, setIntroDone] = useState(false);
@@ -68,8 +72,10 @@ function Routes() {
 
 export default function RootLayout() {
   return (
-    <AuthProvider>
-      <Routes />
-    </AuthProvider>
+    <LangProvider>
+      <AuthProvider>
+        <Routes />
+      </AuthProvider>
+    </LangProvider>
   );
 }

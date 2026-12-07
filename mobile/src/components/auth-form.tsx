@@ -20,7 +20,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { HelpPill } from '@/components/ui';
 import { ApiError, parseIdentifier } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
-import { brand, font, isRoyal } from '@/lib/brand';
+import { brand, font, isMinimal, isRoyal } from '@/lib/brand';
 import { SUPPORT_PHONE } from '@/lib/config';
 import { storage } from '@/lib/storage';
 
@@ -29,12 +29,19 @@ const RESEND_SECONDS = 30;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 /**
- * Login and register in one screen (Look 9 Ocean Blue): a centred white card on the light page with the
- * Redbean logo, the details step and then the six code boxes, with "Step 1 of 2" under the card.
+ * Login and register in one screen: a centred white card on the light page with the Redbean logo, the details
+ * step and then the six code boxes, with "Step 1 of 2" under the card. Login has two ways, like the website:
+ * OTP login (a code on WhatsApp or email) and Password login (the username and password our team created in
+ * Admin → Students).
  */
 export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
-  const { requestOtp, verifyOtp } = useAuth();
+  const { requestOtp, verifyOtp, passwordLogin } = useAuth();
   const isRegister = mode === 'register';
+  const [method, setMethod] = useState<'otp' | 'password'>('otp');
+  const usePassword = !isRegister && method === 'password';
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPw, setShowPw] = useState(false);
 
   const [step, setStep] = useState<'identify' | 'verify'>('identify');
   const [identifier, setIdentifier] = useState('');
@@ -93,6 +100,24 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
     }
   }
 
+  async function signInWithPassword() {
+    if (!username.trim() || !password || busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await passwordLogin(username, password, { remember });
+      // The router moves to the app by itself once the session is set.
+    } catch (e) {
+      setError(e instanceof ApiError && e.status === 429 ? 'Too many tries. Please wait a minute and try again.' : friendly(e, 'send'));
+      setBusy(false);
+    }
+  }
+
+  const switchMethod = (m: 'otp' | 'password') => {
+    setMethod(m);
+    setError(null);
+  };
+
   const onCode = (v: string) => {
     const c = v.replace(/\D/g, '').slice(0, 6);
     setCode(c);
@@ -139,7 +164,84 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
                 </View>
               )}
 
-              {step === 'identify' ? (
+              {!isRegister && step === 'identify' ? (
+                <View style={styles.methods} accessibilityRole="tablist" accessibilityLabel="How do you want to sign in?">
+                  {(
+                    [
+                      ['otp', 'OTP login', 'phone-portrait-outline'],
+                      ['password', 'Password login', 'key-outline'],
+                    ] as const
+                  ).map(([id, label, icon]) => {
+                    const on = method === id;
+                    return (
+                      <Pressable key={id} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => switchMethod(id)} style={[styles.method, on && styles.methodOn]}>
+                        <Icon name={icon} size={16} color={on ? brand.ink : brand.muted} />
+                        <Text style={[styles.methodText, on && { color: brand.ink }]} numberOfLines={1}>
+                          {label}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              ) : null}
+
+              {usePassword ? (
+                <>
+                  <Text style={styles.h1} accessibilityRole="header">
+                    Welcome back
+                  </Text>
+                  <Text style={styles.sub}>Sign in with the username and password our team gave you.</Text>
+
+                  <View style={{ gap: 14, marginTop: 18, alignSelf: 'stretch' }}>
+                    <IconField
+                      label="Username"
+                      icon="person-outline"
+                      value={username}
+                      onChangeText={(v) => { setUsername(v); setError(null); }}
+                      placeholder="your.username"
+                      autoCapitalize="none"
+                      autoCorrect={false}
+                      autoComplete="username"
+                      textContentType="username"
+                      error={!!error}
+                      returnKeyType="next"
+                    />
+                    <IconField
+                      label="Password"
+                      icon="lock-closed-outline"
+                      value={password}
+                      onChangeText={(v) => { setPassword(v); setError(null); }}
+                      placeholder="••••••••"
+                      secureTextEntry={!showPw}
+                      autoCapitalize="none"
+                      autoCorrect={false}
+                      autoComplete="current-password"
+                      textContentType="password"
+                      error={!!error}
+                      onSubmitEditing={signInWithPassword}
+                      right={
+                        <Pressable accessibilityRole="button" accessibilityLabel={showPw ? 'Hide password' : 'Show password'} onPress={() => setShowPw((v) => !v)} hitSlop={8} style={styles.eye}>
+                          <Icon name={showPw ? 'eye-off-outline' : 'eye-outline'} size={20} color={brand.muted} />
+                        </Pressable>
+                      }
+                    />
+                  </View>
+
+                  {error ? <Text style={styles.error}>{error}</Text> : null}
+
+                  <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: remember }} onPress={() => setRemember((r) => !r)} style={styles.remember}>
+                    <View style={[styles.check, remember && styles.checkOn]}>{remember ? <Icon name="checkmark" size={14} color="#fff" /> : null}</View>
+                    <Text style={styles.rememberText}>Remember me</Text>
+                  </Pressable>
+
+                  <PrimaryButton label="Sign in" icon="arrow-forward" busy={busy} disabled={!username.trim() || !password} onPress={signInWithPassword} />
+
+                  <View style={styles.note}>
+                    <Icon name="lock-closed-outline" size={14} color={brand.muted} />
+                    <Text style={styles.noteText}>No username yet? Use OTP login, or ask our team.</Text>
+                  </View>
+                </>
+              ) : step === 'identify' ? (
                 <>
                   <Text style={styles.h1} accessibilityRole="header">
                     {isRegister ? 'Create your account' : 'Welcome back'}
@@ -208,7 +310,7 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
               )}
             </View>
 
-            <Text style={styles.stepLine}>{step === 'identify' ? `Step 1 of 2 · ${isRegister ? 'your details' : 'your number'}` : 'Step 2 of 2 · code step'}</Text>
+            {usePassword ? null : <Text style={styles.stepLine}>{step === 'identify' ? `Step 1 of 2 · ${isRegister ? 'your details' : 'your number'}` : 'Step 2 of 2 · code step'}</Text>}
 
             {step === 'identify' ? (
               <Text style={styles.switch}>
@@ -268,7 +370,7 @@ function PhotoTop({ step, onBack }: { step: 'identify' | 'verify'; onBack: () =>
   );
 }
 
-function IconField({ label, icon, badge, error, ...props }: TextInputProps & { label: string; icon: IconName; badge?: string; error?: boolean }) {
+function IconField({ label, icon, badge, error, right, ...props }: TextInputProps & { label: string; icon: IconName; badge?: string; error?: boolean; right?: React.ReactNode }) {
   const [focus, setFocus] = useState(false);
   return (
     <View style={{ gap: 6 }}>
@@ -293,6 +395,7 @@ function IconField({ label, icon, badge, error, ...props }: TextInputProps & { l
             <Text style={styles.badgeText}>{badge}</Text>
           </View>
         ) : null}
+        {right}
       </View>
     </View>
   );
@@ -368,19 +471,27 @@ const styles = StyleSheet.create({
   back: { flexDirection: 'row', alignItems: 'center', gap: 2, minHeight: 44, paddingRight: 8 },
   backText: { fontFamily: font.bold, fontSize: 15.5, color: brand.ink },
 
-  card: {
-    backgroundColor: brand.surface,
-    borderRadius: 20,
-    paddingHorizontal: 20,
-    paddingVertical: 24,
-    alignItems: 'center',
-    marginTop: 8,
-    shadowColor: brand.ink,
-    shadowOpacity: 0.1,
-    shadowRadius: 20,
-    shadowOffset: { width: 0, height: 10 },
-    elevation: 4,
-  },
+  card: isMinimal
+    ? { backgroundColor: brand.surface, borderRadius: 12, borderWidth: 1, borderColor: brand.line, paddingHorizontal: 20, paddingVertical: 24, alignItems: 'center', marginTop: 8 }
+    : {
+        backgroundColor: brand.surface,
+        borderRadius: 20,
+        paddingHorizontal: 20,
+        paddingVertical: 24,
+        alignItems: 'center',
+        marginTop: 8,
+        shadowColor: brand.ink,
+        shadowOpacity: 0.1,
+        shadowRadius: 20,
+        shadowOffset: { width: 0, height: 10 },
+        elevation: 4,
+      },
+  // OTP login / Password login switch (website login-panel)
+  methods: { flexDirection: 'row', alignSelf: 'stretch', gap: 4, padding: 4, borderRadius: isMinimal ? 10 : 14, backgroundColor: brand.track, marginBottom: 18 },
+  method: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 44, borderRadius: isMinimal ? 7 : 10, paddingHorizontal: 6 },
+  methodOn: { backgroundColor: brand.surface, shadowColor: brand.ink, shadowOpacity: 0.1, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 1 },
+  methodText: { fontFamily: font.medium, fontSize: 14.5, color: brand.muted },
+  eye: { width: 36, height: 36, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
   // Royal: photo top + form sheet
   photo: { minHeight: 300, justifyContent: 'flex-end', paddingBottom: 46 },
   photoInner: { flex: 1, width: '100%', maxWidth: 460, alignSelf: 'center', paddingHorizontal: 18, justifyContent: 'space-between', gap: 40 },
@@ -396,18 +507,18 @@ const styles = StyleSheet.create({
   h1: { fontFamily: font.heavy, fontSize: 26, lineHeight: 32, color: brand.ink, letterSpacing: -0.4, textAlign: 'center' },
   sub: { fontFamily: font.regular, fontSize: 15.5, lineHeight: 22, color: brand.muted, marginTop: 6, textAlign: 'center' },
   label: { fontFamily: font.bold, fontSize: 15, color: brand.ink },
-  field: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 56, borderRadius: 12, borderWidth: 1.5, borderColor: brand.line, backgroundColor: brand.surface, paddingHorizontal: 14 },
+  field: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 56, borderRadius: isMinimal ? 8 : 12, borderWidth: isMinimal ? 1 : 1.5, borderColor: brand.line, backgroundColor: brand.surface, paddingHorizontal: 14 },
   fieldFocus: { borderColor: brand.accent, borderWidth: 2 },
   fieldError: { borderColor: brand.bad, backgroundColor: '#fff8f8' },
   fieldInput: { flex: 1, fontFamily: font.medium, fontSize: 17, color: brand.ink, paddingVertical: 12, ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null) },
-  badge: { backgroundColor: brand.tint, borderRadius: 99, paddingHorizontal: 9, paddingVertical: 3 },
-  badgeText: { fontFamily: font.bold, color: brand.accentDark, fontSize: 12 },
+  badge: { backgroundColor: brand.tint, borderRadius: isMinimal ? 6 : 99, paddingHorizontal: 9, paddingVertical: 3 },
+  badgeText: { fontFamily: font.bold, color: isMinimal ? brand.ink : brand.accentDark, fontSize: 12 },
   error: { fontFamily: font.medium, color: brand.bad, fontSize: 15, marginTop: 10, alignSelf: 'stretch' },
   remember: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, marginTop: 6, alignSelf: 'flex-start' },
   check: { width: 22, height: 22, borderRadius: 6, borderWidth: 2, borderColor: brand.lineStrong, alignItems: 'center', justifyContent: 'center' },
   checkOn: { backgroundColor: brand.accent, borderColor: brand.accent },
   rememberText: { fontFamily: font.medium, fontSize: 16, color: brand.ink },
-  primary: { flexDirection: 'row', gap: 8, minHeight: 54, borderRadius: 12, backgroundColor: brand.accent, alignItems: 'center', justifyContent: 'center', alignSelf: 'stretch', marginTop: 4 },
+  primary: { flexDirection: 'row', gap: 8, minHeight: isMinimal ? 50 : 54, borderRadius: isMinimal ? 8 : 12, backgroundColor: brand.accent, alignItems: 'center', justifyContent: 'center', alignSelf: 'stretch', marginTop: 4 },
   primaryText: { fontFamily: font.bold, color: '#fff', fontSize: 17 },
   note: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 14 },
   noteText: { fontFamily: font.medium, fontSize: 13.5, color: brand.muted },
@@ -418,7 +529,7 @@ const styles = StyleSheet.create({
   textButton: { minHeight: 46, alignItems: 'center', justifyContent: 'center' },
   terms: { fontFamily: font.regular, textAlign: 'center', fontSize: 12.5, lineHeight: 18, color: brand.placeholder, paddingHorizontal: 16 },
   boxes: { flexDirection: 'row', justifyContent: 'space-between', gap: 7, marginTop: 20, alignSelf: 'stretch' },
-  box: { flex: 1, aspectRatio: 0.85, maxWidth: 56, borderRadius: 12, borderWidth: 1.5, borderColor: brand.line, alignItems: 'center', justifyContent: 'center', backgroundColor: brand.surface },
+  box: { flex: 1, aspectRatio: 0.85, maxWidth: 56, borderRadius: isMinimal ? 8 : 12, borderWidth: isMinimal ? 1 : 1.5, borderColor: brand.line, alignItems: 'center', justifyContent: 'center', backgroundColor: brand.surface },
   boxActive: { borderColor: brand.accent, borderWidth: 2.5 },
   boxText: { fontFamily: font.heavy, fontSize: 24, color: brand.ink },
   hiddenInput: { position: 'absolute', opacity: 0.01, width: '100%', height: '100%' },

@@ -2,6 +2,7 @@ import { Linking } from 'react-native';
 
 import { rupees } from '@/lib/format';
 import { confirm, notify } from '@/lib/notify';
+import type { Dict } from './i18n';
 
 /** GET /home and GET /home/courses/{slug} (backend HomeController). */
 export type FeaturedCourse = {
@@ -61,17 +62,13 @@ export function openVideo(url: string) {
  * Buy now. Card payments are not in the app yet, so this asks once, tells the team (a lead) and says a secure
  * payment link will come on WhatsApp. When Razorpay checkout is built, it opens from here.
  */
-export async function buyCourse(c: Pick<FeaturedCourse, 'slug' | 'title' | 'total'>, post: <T>(path: string, method: 'POST') => Promise<T>) {
-  const ok = await confirm(
-    `Buy ${c.title}?`,
-    `${c.total ? `Total ${rupees(c.total)} including 18% GST. ` : ''}Our team will call you and send a secure payment link on WhatsApp.`,
-    'Yes, buy now',
-  );
+export async function buyCourse(c: Pick<FeaturedCourse, 'slug' | 'title' | 'total'>, post: <T>(path: string, method: 'POST') => Promise<T>, words: Dict['courses']) {
+  const ok = await confirm(words.confirmTitle(c.title), words.confirmBody(c.total ? rupees(c.total) : ''), words.confirmYes);
   if (!ok) return;
   try {
     const r = await post<{ message: string }>(`/home/courses/${encodeURIComponent(c.slug)}/buy`, 'POST');
-    notify('Request sent', r.message);
+    notify(words.requested, r.message);
   } catch (e) {
-    notify('Could not send', e instanceof Error ? e.message : 'Please try again.');
+    notify(words.requested, e instanceof Error ? e.message : '');
   }
 }

@@ -1,17 +1,20 @@
 /**
  * App look. Set EXPO_PUBLIC_APP_LOOK in mobile/.env and restart `expo start`:
- * - "kap" = Kitchen Auto Pilot red-black (default since Nov 28 2026): a red-black gradient top bar, dark
- *   bottom menu with a raised red Shorts button, red pills. Layout follows the community-app screens the
- *   client picked (Home feed, Courses, Shorts, My Network, My Profile).
+ * - "minimal" (default since Dec 7 2026, user: the app should match the student website): the website's
+ *   "Minimal" portal look. Near-white page, white cards with one hairline border and no shadow, 12px corners,
+ *   Inter, neutral grey icons, a white top bar and bottom menu; red only for the main button, progress bars and
+ *   the active menu icon. Tokens match `.portal-easy` in web/src/app/globals.css.
+ * - "kap" = Kitchen Auto Pilot red-black (Nov 28 2026 to Dec 7 2026): red-black gradient top bar, dark bottom menu.
  * - "royal" = Look 19 Royal Purple: purple and gold.
  * - "ocean" = Look 9 Ocean Blue: calm blue, plain tops, navy floating menu, Manrope.
  * The mockups for royal and ocean are in design/app-looks-22/index.html (look ids 19 and 9).
  */
-export type AppLook = "kap" | "royal" | "ocean";
+export type AppLook = "minimal" | "kap" | "royal" | "ocean";
 const raw = process.env.EXPO_PUBLIC_APP_LOOK;
-export const APP_LOOK: AppLook = raw === "ocean" || raw === "royal" ? raw : "kap";
-/** Looks with a coloured band at the top of each page (kap and royal). Ocean has plain tops. */
-export const isRoyal = APP_LOOK !== "ocean";
+export const APP_LOOK: AppLook = raw === "ocean" || raw === "royal" || raw === "kap" ? raw : "minimal";
+export const isMinimal = APP_LOOK === "minimal";
+/** Looks with a coloured band at the top of each page (kap and royal). Ocean and minimal have plain tops. */
+export const isRoyal = APP_LOOK === "royal" || APP_LOOK === "kap";
 export const isKap = APP_LOOK === "kap";
 
 const OCEAN = {
@@ -117,9 +120,50 @@ const KAP: typeof OCEAN = {
   logoRed: "#e01426",
 };
 
-export const brand = isKap ? KAP : isRoyal ? ROYAL : OCEAN;
+/** The website's Minimal student portal (web globals.css `.portal-easy`). */
+const MINIMAL: typeof OCEAN = {
+  accent: "#d1242a",
+  accentDark: "#b01b21",
+  /** Grey square behind icons (Minimal has no coloured icon chips) */
+  tint: "#f4f4f5",
+  accentSoft: "#fbcdc9",
+  ink: "#111113",
+  bg: "#fafafa",
+  surface: "#ffffff",
+  line: "#e7e7ea",
+  lineStrong: "#d4d4d8",
+  muted: "#63636b",
+  placeholder: "#a1a1aa",
+  track: "#efeff1",
+  ok: "#047857",
+  okBg: "#ecfdf5",
+  bad: "#b91c1c",
+  badBg: "#fef2f2",
+  warn: "#92400e",
+  warnBg: "#fffbeb",
+  onDark: "#ffffff",
+  onDarkMuted: "rgba(255,255,255,0.72)",
+  /** Active row in the bottom menu: light grey, dark word, red icon */
+  pill: "#f1f1f3",
+  onPill: "#111113",
+  highlight: "#ee6b62",
+  highlightSoft: "#f6a39c",
+  band: ["#111113", "#18181b", "#27272a"],
+  rgb: { ink: "17,17,19", mid: "39,39,42", accent: "209,36,42" },
+  logoRed: "#e01426",
+};
 
-/** Font names loaded in app/_layout.tsx. Android cannot mix custom fonts with fontWeight, so use these names. */
-export const font = isRoyal
-  ? { regular: 'Urbanist_400Regular', medium: 'Urbanist_500Medium', semi: 'Urbanist_600SemiBold', bold: 'Urbanist_700Bold', heavy: 'Urbanist_800ExtraBold' }
-  : { regular: 'Manrope_400Regular', medium: 'Manrope_500Medium', semi: 'Manrope_600SemiBold', bold: 'Manrope_700Bold', heavy: 'Manrope_800ExtraBold' };
+export const brand = isMinimal ? MINIMAL : isKap ? KAP : isRoyal ? ROYAL : OCEAN;
+
+/** Grey for icons in the Minimal look (the website's ink-600); the other looks colour icons with the accent. */
+export const iconTone = isMinimal ? "#52525b" : brand.accent;
+
+/**
+ * Font names loaded in app/_layout.tsx. Android cannot mix custom fonts with fontWeight, so use these names.
+ * Minimal uses Inter like the website, one step lighter than the other looks (bold = 600, heavy = 700).
+ */
+export const font = isMinimal
+  ? { regular: 'Inter_400Regular', medium: 'Inter_500Medium', semi: 'Inter_600SemiBold', bold: 'Inter_600SemiBold', heavy: 'Inter_700Bold' }
+  : isRoyal
+    ? { regular: 'Urbanist_400Regular', medium: 'Urbanist_500Medium', semi: 'Urbanist_600SemiBold', bold: 'Urbanist_700Bold', heavy: 'Urbanist_800ExtraBold' }
+    : { regular: 'Manrope_400Regular', medium: 'Manrope_500Medium', semi: 'Manrope_600SemiBold', bold: 'Manrope_700Bold', heavy: 'Manrope_800ExtraBold' };

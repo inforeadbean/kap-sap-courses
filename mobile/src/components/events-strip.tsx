@@ -5,15 +5,18 @@ import { type ComponentRef, useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
-import { brand, font } from '@/lib/brand';
+import { brand, font, isMinimal } from '@/lib/brand';
 import type { AppEvent } from '@/lib/community';
+import { useT } from '@/lib/i18n';
+import type { AppDict } from '@/lib/i18n/app-dict';
 import { useApi } from '@/lib/use-api';
 
 const IST = 'Asia/Kolkata';
 
-/** "in 20 days", "Tomorrow", "Today". */
-export function untilLabel(iso: string) {
+/** "In 20 days", "Tomorrow", "Today", in the chosen language when `w` (t.app) is given. */
+export function untilLabel(iso: string, w?: Pick<AppDict, 'today' | 'tomorrow' | 'inDays'>) {
   const days = Math.round((new Date(new Date(iso).toLocaleDateString('en-CA', { timeZone: IST })).getTime() - new Date(new Date().toLocaleDateString('en-CA', { timeZone: IST })).getTime()) / 86_400_000);
+  if (w) return days <= 0 ? w.today : days === 1 ? w.tomorrow : w.inDays(days);
   return days <= 0 ? 'Today' : days === 1 ? 'Tomorrow' : `In ${days} days`;
 }
 
@@ -43,6 +46,7 @@ const PAUSE_MS = 8000;
  * draws a red-black event card.
  */
 export function EventsStrip() {
+  const { t } = useT();
   const events = useApi<AppEvent[]>('/events');
   const { width } = useWindowDimensions();
   const w = Math.min(width, 640) - 24;
@@ -112,8 +116,8 @@ export function EventsStrip() {
   return (
     <View style={{ gap: 8 }}>
       <View style={styles.head}>
-        <View style={styles.tick} />
-        <Text style={styles.headText}>Coming up</Text>
+        {isMinimal ? null : <View style={styles.tick} />}
+        <Text style={styles.headText}>{t.app.comingUp}</Text>
         <Text style={styles.count}>
           {index + 1}/{total}
         </Text>
@@ -168,11 +172,12 @@ export function EventsStrip() {
 }
 
 function EventCard({ event: ev, width }: { event: AppEvent; width: number }) {
+  const { t } = useT();
   const d = new Date(ev.startsAt);
   const dayNum = d.toLocaleDateString('en-IN', { day: 'numeric', timeZone: IST });
   const month = d.toLocaleDateString('en-IN', { month: 'short', timeZone: IST }).toUpperCase();
   const weekday = d.toLocaleDateString('en-IN', { weekday: 'long', timeZone: IST });
-  const place = ev.isOnline ? 'Online' : [ev.venue, ev.city].filter(Boolean).join(', ');
+  const place = ev.isOnline ? t.app.online : [ev.venue, ev.city].filter(Boolean).join(', ');
 
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={`${ev.title}, ${weekday} ${dayNum} ${month}, ${place}`} onPress={() => router.push(`/event/${ev.id}`)} style={({ pressed }) => [styles.card, { width }, pressed && { opacity: 0.92 }]}>
@@ -180,7 +185,7 @@ function EventCard({ event: ev, width }: { event: AppEvent; width: number }) {
       <Image source={require('../../assets/brand/redbean-mark.png')} contentFit="contain" tintColor="#fff" style={styles.bean} />
       <View style={styles.body}>
         <View style={styles.tag}>
-          <Text style={styles.tagText}>{untilLabel(ev.startsAt).toUpperCase()}</Text>
+          <Text style={styles.tagText}>{untilLabel(ev.startsAt, t.app).toUpperCase()}</Text>
         </View>
         <Text style={styles.title} numberOfLines={3}>
           {ev.title}

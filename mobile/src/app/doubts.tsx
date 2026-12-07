@@ -1,105 +1,172 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { Async, Button, Card, Empty, Field, Pill, Screen, SectionTitle } from '@/components/ui';
+import { TabPage } from '@/components/kap';
+import { Async, Button, Field, PageTitle, Pill, SearchBox, Segmented, ShowMore } from '@/components/ui';
 import { ApiError } from '@/lib/api';
 import { brand, font } from '@/lib/brand';
-import { dateTime } from '@/lib/format';
+import { matches } from '@/lib/courses';
+import { FEATURES } from '@/lib/features';
+import { useFmt, useT } from '@/lib/i18n';
 import { notify } from '@/lib/notify';
 import type { Doubt, DoubtCategory } from '@/lib/types';
 import { useApi, useWrite } from '@/lib/use-api';
 
-const CATEGORIES: { value: DoubtCategory; label: string }[] = [
-  { value: 'Business', label: 'My business' },
-  { value: 'Live class', label: 'A class' },
-  { value: 'Course content', label: 'Course video' },
-  { value: 'Payments', label: 'Fees' },
-  { value: 'Technical', label: 'App problem' },
-];
+type Filter = 'all' | 'open' | 'answered';
+const STEP = 5;
 
+/** Categories of switched-off parts (lib/features.ts) are left out, like on the website. */
+const CATEGORIES: DoubtCategory[] = ['Business', ...(FEATURES.live ? (['Live class'] as const) : []), 'Course content', ...(FEATURES.fees ? (['Payments'] as const) : []), 'Technical'];
+
+/**
+ * Ask a question, the same as the website: the form (topic, one line, a little more) and My questions with
+ * Waiting / Answered filters, a search box and 5 at a time. Long answers fold with "Read the full answer".
+ */
 export default function Doubts() {
+  const { t } = useT();
+  const D = t.doubts;
+  const { fmtDate } = useFmt();
   const { data, error, loading, reload } = useApi<Doubt[]>('/my/doubts');
   const write = useWrite();
   const [category, setCategory] = useState<DoubtCategory>('Business');
   const [subject, setSubject] = useState('');
   const [body, setBody] = useState('');
   const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState<{ subject?: string; body?: string; form?: string }>({});
+  const [formError, setFormError] = useState<string | null>(null);
+  const [filter, setFilter] = useState<Filter>('all');
+  const [q, setQ] = useState('');
+  const [limit, setLimit] = useState(STEP);
+
+  const all = data ?? [];
+  const count = (f: Filter) => (f === 'all' ? all.length : all.filter((d) => (f === 'answered' ? d.status === 'answered' : d.status !== 'answered')).length);
+  const listed = all.filter((d) => (filter === 'all' || (filter === 'answered' ? d.status === 'answered' : d.status !== 'answered')) && matches(q, d.subject, d.body, d.answer?.body));
+  const ready = subject.trim().length >= 5 && body.trim().length >= 10;
 
   async function send() {
-    const next: typeof err = {};
-    if (subject.trim().length < 5) next.subject = 'Add a short subject (at least 5 letters).';
-    if (body.trim().length < 10) next.body = 'Write your question in a little more detail.';
-    setErr(next);
-    if (next.subject || next.body) return;
+    if (!ready) return setFormError(D.sendHint);
+    setFormError(null);
     setBusy(true);
     try {
       await write('/my/doubts', 'POST', { category, subject: subject.trim(), body: body.trim(), sessionTitle: null });
       setSubject('');
       setBody('');
       await reload();
-      notify('Question sent', 'MD Sir or a coach will answer you here.');
+      notify(D.sent, '');
     } catch (e) {
-      setErr({ form: e instanceof ApiError ? e.message : 'Could not send. Please try again.' });
+      setFormError(e instanceof ApiError ? e.message : t.app.cannotOpen);
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <Screen title="Ask a question" subtitle="Ask MD Sir or the coaches anything about classes, the course or your business." back keyboard onRefresh={reload}>
-      <Card style={{ gap: 14 }}>
-        <Text style={styles.label}>What is it about?</Text>
+    <TabPage back onRefresh={reload}>
+      <PageTitle title={D.title} sub={D.sub} />
+      <View style={styles.card}>
+        <Text style={styles.label}>{D.topic}</Text>
         <View style={styles.chips}>
           {CATEGORIES.map((c) => {
-            const on = c.value === category;
+            const on = c === category;
             return (
-              <Pressable key={c.value} accessibilityRole="radio" accessibilityState={{ selected: on }} onPress={() => setCategory(c.value)} style={[styles.chip, on && styles.chipOn]}>
-                <Text style={[styles.chipText, on && { color: '#fff' }]}>{c.label}</Text>
+              <Pressable key={c} accessibilityRole="radio" accessibilityState={{ selected: on }} onPress={() => setCategory(c)} style={[styles.chip, on && styles.chipOn]}>
+                <Text style={[styles.chipText, on && { color: '#fff' }]}>{D.cats[c] ?? c}</Text>
               </Pressable>
             );
           })}
         </View>
-        <Field label="Subject" value={subject} onChangeText={setSubject} placeholder="For example: How do I price a hospital contract?" error={err.subject} maxLength={140} />
-        <Field label="Your question" value={body} onChangeText={setBody} multiline placeholder="Write it here…" error={err.body} />
-        {err.form ? <Text style={styles.formError}>{err.form}</Text> : null}
-        <Button label="Send question" icon="send" busy={busy} onPress={send} />
-      </Card>
+        <Field label={D.subject} value={subject} onChangeText={setSubject} maxLength={140} />
+        <Field label={D.details} value={body} onChangeText={setBody} multiline placeholder={D.detailsPh} />
+        {formError ? <Text style={styles.formError}>{formError}</Text> : null}
+        <Button label={D.send} icon="send" busy={busy} onPress={send} />
+        <Text style={styles.small}>{D.usually}</Text>
+      </View>
 
-      <SectionTitle>My questions</SectionTitle>
+      <Text style={styles.section}>{D.mine}</Text>
       <Async loading={loading} error={error} onRetry={reload}>
-        {(data ?? []).length === 0 ? <Empty icon="chatbubbles-outline" title="No questions yet" detail="Your questions and the answers will show here." /> : null}
-        {(data ?? []).map((d) => (
-          <Card key={d.id}>
-            <Pill label={d.status === 'answered' ? 'Answered' : 'Waiting for answer'} tone={d.status === 'answered' ? 'good' : 'warn'} />
-            <Text style={styles.title}>{d.subject}</Text>
-            <Text style={styles.meta}>
-              {d.category} · {dateTime(d.createdAt)}
-            </Text>
-            <Text style={styles.body}>{d.body}</Text>
-            {d.answer ? (
-              <View style={styles.answer}>
-                <Text style={styles.answerBy}>{d.answer.by} replied</Text>
-                <Text style={styles.body}>{d.answer.body}</Text>
-              </View>
-            ) : null}
-          </Card>
+        {all.length > 3 ? (
+          <Segmented
+            value={filter}
+            onChange={(f) => {
+              setFilter(f);
+              setLimit(STEP);
+            }}
+            options={[
+              { value: 'all', label: D.filters.all, count: count('all') },
+              { value: 'open', label: D.filters.open, count: count('open') },
+              { value: 'answered', label: D.filters.answered, count: count('answered') },
+            ]}
+          />
+        ) : null}
+        {all.length > 5 ? (
+          <SearchBox
+            value={q}
+            onChange={(v) => {
+              setQ(v);
+              setLimit(STEP);
+            }}
+            placeholder={D.searchPh}
+          />
+        ) : null}
+        {all.length === 0 ? <Text style={styles.none}>{D.none}</Text> : null}
+        {all.length > 0 && listed.length === 0 ? <Text style={styles.none}>{t.common.noMatch}</Text> : null}
+        {listed.slice(0, limit).map((d) => (
+          <QuestionCard key={d.id} d={d} when={fmtDate(d.createdAt)} />
         ))}
+        <ShowMore shown={limit} total={listed.length} step={STEP} onChange={setLimit} moreLabel={t.common.showMore} lessLabel={t.common.showLess} />
       </Async>
-    </Screen>
+    </TabPage>
+  );
+}
+
+function QuestionCard({ d, when }: { d: Doubt; when: string }) {
+  const { t } = useT();
+  const D = t.doubts;
+  const [open, setOpen] = useState(false);
+  const long = (d.answer?.body.length ?? 0) > 280;
+  return (
+    <View style={[styles.card, { gap: 8 }]}>
+      <View style={styles.topRow}>
+        <Pill label={d.status === 'answered' ? D.answered : D.waiting} tone={d.status === 'answered' ? 'good' : 'warn'} />
+        <Text style={styles.small}>
+          {D.cats[d.category] ?? d.category} · {when}
+        </Text>
+      </View>
+      <Text style={styles.title}>{d.subject}</Text>
+      <Text style={styles.body}>{d.body}</Text>
+      {d.answer ? (
+        <View style={styles.answer}>
+          <Text style={styles.answerBy}>
+            {D.answerFrom} {d.answer.by}
+          </Text>
+          <Text style={styles.body} numberOfLines={long && !open ? 5 : undefined}>
+            {d.answer.body}
+          </Text>
+          {long ? (
+            <Pressable accessibilityRole="button" onPress={() => setOpen((o) => !o)} style={{ minHeight: 36, justifyContent: 'center' }}>
+              <Text style={styles.more}>{open ? D.readLess : D.readFull}</Text>
+            </Pressable>
+          ) : null}
+        </View>
+      ) : null}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  label: { fontFamily: font.bold, fontSize: 15.5 , color: brand.ink },
+  card: { backgroundColor: brand.surface, borderRadius: 12, borderWidth: 1, borderColor: brand.line, padding: 16, gap: 14 },
+  section: { fontFamily: font.bold, fontSize: 17, color: brand.ink, marginTop: 4 },
+  label: { fontFamily: font.medium, fontSize: 15, color: brand.ink },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { minHeight: 44, paddingHorizontal: 16, borderRadius: 999, borderWidth: 1, borderColor: brand.line, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
-  chipOn: { backgroundColor: brand.accent, borderColor: brand.accent },
-  chipText: { fontFamily: font.bold, fontSize: 15.5 , color: brand.ink },
-  formError: { fontFamily: font.regular, color: brand.accentDark, fontSize: 15 },
-  title: { fontFamily: font.bold, fontSize: 18, lineHeight: 24 , color: brand.ink },
-  meta: { fontFamily: font.regular, fontSize: 14.5, color: brand.muted },
-  body: { fontFamily: font.regular, fontSize: 16.5, lineHeight: 24, color: brand.ink },
-  answer: { marginTop: 6, padding: 12, borderRadius: 12, backgroundColor: brand.okBg, gap: 4 },
-  answerBy: { fontFamily: font.bold, fontSize: 14.5 , color: brand.ok },
+  chip: { minHeight: 44, paddingHorizontal: 14, borderRadius: 8, borderWidth: 1, borderColor: brand.lineStrong, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
+  chipOn: { backgroundColor: brand.ink, borderColor: brand.ink },
+  chipText: { fontFamily: font.medium, fontSize: 15, color: brand.ink },
+  formError: { fontFamily: font.regular, color: brand.bad, fontSize: 14.5 },
+  small: { fontFamily: font.regular, fontSize: 13.5, color: brand.muted },
+  none: { fontFamily: font.regular, fontSize: 16, color: brand.muted, textAlign: 'center', padding: 28, borderWidth: 1, borderStyle: 'dashed', borderColor: brand.lineStrong, borderRadius: 12 },
+  topRow: { flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap' },
+  title: { fontFamily: font.bold, fontSize: 17, lineHeight: 23, color: brand.ink },
+  body: { fontFamily: font.regular, fontSize: 15.5, lineHeight: 23, color: brand.ink },
+  answer: { marginTop: 4, padding: 12, borderRadius: 8, backgroundColor: brand.okBg, gap: 4 },
+  answerBy: { fontFamily: font.bold, fontSize: 14, color: brand.ok },
+  more: { fontFamily: font.bold, fontSize: 14.5, color: brand.ink, textDecorationLine: 'underline' },
 });

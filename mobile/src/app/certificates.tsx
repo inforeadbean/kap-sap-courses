@@ -1,193 +1,150 @@
-import { Image } from 'expo-image';
-import { Linking, Share, StyleSheet, Text, View } from 'react-native';
+import * as Clipboard from 'expo-clipboard';
+import { Linking, Pressable, Share, StyleSheet, Text, View } from 'react-native';
 
+import { CertificateSheet } from '@/components/certificate-sheet';
 import { Icon } from '@/components/icon';
-import { Async, Bar, Button, Card, Empty, Pill, RowGroup, Screen, SectionTitle, text } from '@/components/ui';
+import { TabPage } from '@/components/kap';
+import { Async, Bar, PageTitle, Pill } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
-import { brand, font, isRoyal } from '@/lib/brand';
-import { day } from '@/lib/format';
+import { brand, font, iconTone } from '@/lib/brand';
+import { useFmt, useT } from '@/lib/i18n';
 import { notify } from '@/lib/notify';
 import type { CertificateEntry, CertificateStep } from '@/lib/types';
 import { useApi } from '@/lib/use-api';
 
+/**
+ * My certificates, the same as the website: each earned certificate is a card with the real design on a grey stage
+ * (QR code, seal, signature), the code and date, then Open (the Laravel page downloads or prints it) and Share.
+ * Courses not finished yet are compact cards with their steps.
+ */
 export default function Certificates() {
-  const { session } = useAuth();
+  const { t } = useT();
+  const C = t.certificates;
   const { data, error, loading, reload } = useApi<CertificateEntry[]>('/my/certificates');
   const list = data ?? [];
-  const earned = list.filter((c) => c.status === 'earned');
-  const pending = list.filter((c) => c.status !== 'earned');
+  const earned = list.filter((c) => c.status === 'earned' && c.certificate);
+  const pending = list.filter((c) => c.status !== 'earned' || !c.certificate);
 
   return (
-    <Screen title="My certificate" subtitle="Finish a course to get a Kitchen Auto Pilot certificate. Anyone can check it with the QR code on it." back="More" onRefresh={reload}>
+    <TabPage back onRefresh={reload}>
+      <PageTitle title={C.title} sub={C.sub} />
       <Async loading={loading} error={error} onRetry={reload}>
-        {list.length === 0 ? <Empty icon="ribbon-outline" title="No courses yet" detail="Your certificates will show here." /> : null}
+        {list.length === 0 ? <Text style={styles.none}>{C.empty}</Text> : null}
 
-        {earned.length ? <SectionTitle>Your certificates</SectionTitle> : null}
+        {earned.length ? <Text style={styles.section}>{C.earned}</Text> : null}
         {earned.map((c) => (
           <EarnedCard key={c.course.slug} entry={c} />
         ))}
 
-        {pending.length ? <SectionTitle>Still to finish</SectionTitle> : null}
-        {pending.map((c) => (isRoyal ? <RoyalPending key={c.course.slug} entry={c} name={session?.user.name ?? ''} /> : <PendingCard key={c.course.slug} entry={c} />))}
+        {pending.length ? <Text style={styles.section}>{C.pending}</Text> : null}
+        {pending.map((c) => (
+          <PendingCard key={c.course.slug} entry={c} />
+        ))}
       </Async>
-    </Screen>
+    </TabPage>
   );
 }
 
-/** A small picture of the real certificate, then Open and Share. */
 function EarnedCard({ entry }: { entry: CertificateEntry }) {
+  const { t } = useT();
+  const C = t.certificates;
+  const { fmtDate } = useFmt();
+  const { session } = useAuth();
   const cert = entry.certificate!;
-  const open = () => Linking.openURL(cert.url).catch(() => notify('Cannot open', 'Please try again.'));
+  const open = () => Linking.openURL(cert.url).catch(() => notify(t.app.cannotOpen, ''));
   const share = async () => {
     try {
-      await Share.share({ message: `My Kitchen Auto Pilot certificate for ${cert.courseTitle}. Check it here: ${cert.url}`, url: cert.url });
+      await Share.share({ message: t.app.shareText(cert.courseTitle, cert.url), url: cert.url });
     } catch {
-      notify('Cannot share', 'Please try again.');
+      notify(t.app.cannotOpen, '');
     }
+  };
+  const copyCode = async () => {
+    await Clipboard.setStringAsync(cert.code);
+    notify(C.codeCopied, '');
   };
 
   return (
-    <Card style={{ gap: 14 }}>
-      <View style={styles.paper} accessibilityLabel={`Certificate for ${cert.courseTitle}`}>
-        <View style={styles.frame}>
-          <View style={styles.inner}>
-            <Image source={require('../../assets/brand/redbean-logo.png')} contentFit="contain" style={styles.logo} />
-            <Text style={styles.kicker}>CERTIFICATE OF COMPLETION</Text>
-            <Text style={styles.name} numberOfLines={2}>
-              {cert.studentName}
-            </Text>
-            <Text style={styles.course} numberOfLines={2}>
-              {cert.courseTitle}
-            </Text>
-            <Text style={styles.small}>
-              {entry.course.batchName ? `${entry.course.batchName} · ` : ''}Issued {day(cert.issuedAt)}
-            </Text>
-            <Text style={styles.code}>{cert.code}</Text>
-          </View>
+    <View style={styles.card}>
+      <View style={styles.stage}>
+        <View style={styles.shadow}>
+          <CertificateSheet name={cert.studentName || session?.user.name || ''} course={cert.courseTitle} batch={entry.course.batchName} issuedAt={cert.issuedAt} code={cert.code} verifyUrl={cert.url} />
         </View>
       </View>
-      <View style={styles.row}>
-        <Pill label="Earned" tone="good" />
-        <Text style={styles.meta}>Code {cert.code}</Text>
-      </View>
-      <Button label="Open and download" icon="open-outline" onPress={open} />
-      <Button label="Share" icon="share-social-outline" variant="quiet" onPress={share} />
-    </Card>
-  );
-}
-
-/**
- * Royal Purple (Look 19 "preview"): a locked picture of the real certificate with how many steps are left,
- * Download and Share greyed out until it is earned, then the steps still to do.
- */
-function RoyalPending({ entry, name }: { entry: CertificateEntry; name: string }) {
-  const total = entry.steps.length;
-  const left = total - entry.stepsDone;
-  const current = entry.steps.findIndex((s) => !s.done);
-  const pct = Math.round((entry.stepsDone / total) * 100);
-  return (
-    <>
-      <View style={styles.paper} accessibilityLabel={`Certificate for ${entry.course.title}, locked, ${left} steps left`}>
-        <View style={styles.frame}>
-          <View style={styles.inner}>
-            <Image source={require('../../assets/brand/redbean-logo.png')} contentFit="contain" style={styles.logo} />
-            <Text style={styles.kicker}>CERTIFICATE OF COMPLETION</Text>
-            <Text style={styles.name} numberOfLines={2}>
-              {name}
-            </Text>
-            <Text style={styles.course} numberOfLines={2}>
-              {entry.course.title}
-            </Text>
-          </View>
+      <View style={styles.body}>
+        <View style={styles.titleRow}>
+          <Text style={styles.title}>{cert.courseTitle}</Text>
+          <Pill label={C.earnedPill} tone="good" />
         </View>
-        <View style={styles.lockWash} />
-        <View style={styles.lockPill}>
-          <Icon name="lock-closed-outline" size={13} color={brand.ink} />
-          <Text style={styles.lockText}>{left === 1 ? '1 step left' : `${left} steps left`}</Text>
-        </View>
-      </View>
-      <View style={styles.twoButtons}>
-        <Button small variant="quiet" icon="open-outline" label="Download PDF" disabled onPress={() => {}} style={{ flex: 1 }} />
-        <Button small variant="quiet" icon="share-social-outline" label="Share" disabled onPress={() => {}} style={{ flex: 1 }} />
-      </View>
-      <Text style={[text.small, { textAlign: 'center' }]}>Unlocks when every step is done. We also send it on WhatsApp.</Text>
-      <Card>
-        <View style={styles.between}>
-          <Text style={text.title}>
-            {entry.stepsDone} of {total} steps done
-          </Text>
-          <Text style={text.small}>{pct}%</Text>
-        </View>
-        <Bar pct={pct} />
-        <View style={{ marginTop: 4 }}>
-          {entry.steps.map((s, i) => (
-            <View key={s.key} style={i > 0 ? { borderTopWidth: 1, borderTopColor: brand.line } : undefined}>
-              <StepRow step={s} index={i} current={i === current} />
-            </View>
-          ))}
-        </View>
-      </Card>
-    </>
-  );
-}
-
-/** Look 9 steps view: a navy card with how many steps are done, then each step with a tick, its number or a lock. */
-function PendingCard({ entry }: { entry: CertificateEntry }) {
-  const total = entry.steps.length;
-  const left = total - entry.stepsDone;
-  const current = entry.steps.findIndex((s) => !s.done);
-  return (
-    <>
-      <Card dark>
-        <View style={styles.row}>
-          <View style={{ flex: 1 }}>
-            <Text style={[text.small, text.onDarkMuted]}>{entry.course.title}</Text>
-            <Text style={styles.big}>
-              {entry.stepsDone}
-              <Text style={styles.bigSmall}>
-                {' '}
-                / {total} {total === 1 ? 'step' : 'steps'}
+        <View style={styles.facts}>
+          <View style={styles.fact}>
+            <Text style={styles.label}>{C.code}</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel={C.copyCode} onPress={() => void copyCode()} style={styles.codeRow}>
+              <Text style={styles.code} numberOfLines={1} adjustsFontSizeToFit>
+                {cert.code}
               </Text>
-            </Text>
+              <Icon name="copy-outline" size={15} color={brand.muted} />
+            </Pressable>
           </View>
-          <View style={styles.award}>
-            <Icon name="ribbon-outline" size={24} color="#fff" />
+          <View style={styles.fact}>
+            <Text style={styles.label}>{C.issuedOn}</Text>
+            <Text style={styles.value}>{fmtDate(cert.issuedAt)}</Text>
           </View>
         </View>
-        <Bar pct={(entry.stepsDone / total) * 100} tone="light" />
-        <Text style={[styles.note, text.onDarkMuted]}>
-          {left === 1 ? '1 more step and your certificate is ready.' : `${left} more steps and your certificate is ready.`}
-        </Text>
-      </Card>
-      <RowGroup>
-        {entry.steps.map((s, i) => (
-          <StepRow key={s.key} step={s} index={i} current={i === current} />
-        ))}
-      </RowGroup>
-    </>
+        <Pressable accessibilityRole="button" onPress={() => void open()} style={({ pressed }) => [styles.primary, pressed && { backgroundColor: brand.accentDark }]}>
+          <Icon name="download-outline" size={18} color="#fff" />
+          <Text style={styles.primaryText}>{t.app.openPdf}</Text>
+        </Pressable>
+        <Pressable accessibilityRole="button" onPress={() => void share()} style={({ pressed }) => [styles.secondary, pressed && { backgroundColor: '#f6f6f7' }]}>
+          <Icon name="share-social-outline" size={18} color={iconTone} />
+          <Text style={styles.secondaryText}>{t.app.share}</Text>
+        </Pressable>
+        <View style={styles.hint}>
+          <Icon name="qr-code-outline" size={16} color={brand.muted} />
+          <Text style={[styles.small, { flex: 1 }]}>{C.verifyHint}</Text>
+        </View>
+      </View>
+    </View>
+  );
+}
+
+function PendingCard({ entry }: { entry: CertificateEntry }) {
+  const { t } = useT();
+  const C = t.certificates;
+  const total = entry.steps.length;
+  const current = entry.steps.findIndex((s) => !s.done);
+  return (
+    <View style={styles.card}>
+      <View style={[styles.body, { gap: 8 }]}>
+        <View style={styles.titleRow}>
+          <Icon name="ribbon-outline" size={20} color={iconTone} />
+          <Text style={[styles.title, { flex: 1 }]}>{entry.course.title}</Text>
+        </View>
+        <Text style={styles.small}>{C.stepsDone(entry.stepsDone, total)}</Text>
+        <Bar pct={(entry.stepsDone / Math.max(1, total)) * 100} tone="good" />
+      </View>
+      {entry.steps.map((s, i) => (
+        <StepRow key={s.key} step={s} index={i} current={i === current} />
+      ))}
+    </View>
   );
 }
 
 function StepRow({ step: s, index, current }: { step: CertificateStep; index: number; current: boolean }) {
-  const count = s.key === 'final' ? null : s.unit === '%' ? `Now ${s.current}%` : s.total > 0 ? `${s.current} of ${s.total} done` : null;
-  const locked = !s.done && s.key === 'final';
+  const { t } = useT();
+  const C = t.certificates;
+  const count = s.key === 'final' ? (s.done ? null : C.finalHint) : s.unit === '%' ? C.now(s.current) : s.total > 0 ? C.of(s.current, s.total) : null;
   return (
     <View style={styles.step}>
-      <View style={[styles.dot, s.done ? styles.dotDone : current ? styles.dotCur : styles.dotTodo]}>
-        {s.done ? (
-          <Icon name="checkmark" size={15} color={brand.ok} />
-        ) : locked ? (
-          <Icon name="lock-closed-outline" size={14} color={brand.muted} />
-        ) : (
-          <Text style={[styles.dotNum, current && { color: '#fff' }]}>{index + 1}</Text>
-        )}
+      <View style={[styles.dot, s.done ? styles.dotDone : current ? styles.dotCur : null]}>
+        {s.done ? <Icon name="checkmark" size={13} color="#fff" /> : <Text style={[styles.dotNum, current && { color: brand.ink }]}>{index + 1}</Text>}
       </View>
       <View style={{ flex: 1, gap: 2 }}>
-        <Text style={[text.title, locked && { color: brand.muted }]}>{s.label}</Text>
-        {count || s.hint ? <Text style={text.small}>{[count, !s.done ? s.hint : null].filter(Boolean).join(' · ')}</Text> : null}
+        <Text style={[styles.stepText, s.done && styles.stepDone]}>{C.steps[s.key] ?? s.label}</Text>
+        {count ? <Text style={styles.small}>{count}</Text> : null}
         {current && s.total > 0 && s.unit !== '%' ? (
-          <View style={{ marginTop: 5 }}>
-            <Bar pct={(s.current / s.total) * 100} />
+          <View style={{ marginTop: 4 }}>
+            <Bar pct={(s.current / s.total) * 100} thin />
           </View>
         ) : null}
       </View>
@@ -196,31 +153,31 @@ function StepRow({ step: s, index, current }: { step: CertificateStep; index: nu
 }
 
 const styles = StyleSheet.create({
-  // The paper copies the real certificate, which stays in Redbean red and gold.
-  paper: { backgroundColor: '#fffdf6', borderRadius: 10, padding: 8, borderWidth: 1, borderColor: '#ece6da' },
-  lockWash: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: 10, backgroundColor: 'rgba(255,253,246,0.45)' },
-  lockPill: { position: 'absolute', top: 12, right: 12, flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: '#fff', borderRadius: 999, paddingHorizontal: 11, paddingVertical: 6, shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 3 },
-  lockText: { fontFamily: font.bold, fontSize: 13.5, color: '#2a2117' },
-  twoButtons: { flexDirection: 'row', gap: 10 },
-  between: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  frame: { borderWidth: 2, borderColor: brand.logoRed, padding: 4 },
-  inner: { borderWidth: 1, borderColor: '#b8862f', alignItems: 'center', paddingVertical: 16, paddingHorizontal: 10, gap: 4 },
-  logo: { width: 64, height: 64 },
-  kicker: { fontFamily: font.bold, fontSize: 11, letterSpacing: 2, color: '#b8862f', marginTop: 4, textAlign: 'center' },
-  name: { fontSize: 24, fontStyle: 'italic', fontWeight: '700', color: '#bc0c1d', textAlign: 'center', marginTop: 4, fontFamily: 'serif' },
-  course: { fontFamily: font.bold, fontSize: 16, color: '#2a2117', textAlign: 'center' },
-  small: { fontFamily: font.regular, fontSize: 13, color: '#6b5f52', textAlign: 'center' },
-  code: { fontFamily: font.regular, fontSize: 12, letterSpacing: 1, color: '#6b5f52', marginTop: 4 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  meta: { fontFamily: font.regular, fontSize: 14.5, color: brand.muted },
-  big: { fontFamily: font.heavy, fontSize: 30, lineHeight: 36, color: '#fff' },
-  bigSmall: { fontFamily: font.semi, fontSize: 16, color: brand.onDarkMuted },
-  award: { width: 48, height: 48, borderRadius: 24, backgroundColor: 'rgba(255,255,255,0.14)', alignItems: 'center', justifyContent: 'center' },
-  note: { fontFamily: font.medium, fontSize: 13.5 },
-  step: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingVertical: 12 },
-  dot: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
-  dotDone: { backgroundColor: brand.okBg },
-  dotCur: { backgroundColor: brand.accent },
-  dotTodo: { backgroundColor: brand.track },
-  dotNum: { fontFamily: font.bold, fontSize: 14, color: brand.ink },
+  none: { fontFamily: font.regular, fontSize: 16, color: brand.muted, textAlign: 'center', padding: 28, borderWidth: 1, borderStyle: 'dashed', borderColor: brand.lineStrong, borderRadius: 12 },
+  section: { fontFamily: font.bold, fontSize: 17, color: brand.ink, marginTop: 4 },
+  card: { backgroundColor: brand.surface, borderRadius: 12, borderWidth: 1, borderColor: brand.line, overflow: 'hidden' },
+  stage: { backgroundColor: '#f1f1f3', padding: 14, borderBottomWidth: 1, borderBottomColor: brand.line },
+  shadow: { shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 3, backgroundColor: '#fbf8f2' },
+  body: { padding: 16, gap: 12 },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap' },
+  title: { fontFamily: font.bold, fontSize: 17.5, lineHeight: 23, color: brand.ink, flexShrink: 1 },
+  facts: { flexDirection: 'row', borderWidth: 1, borderColor: brand.line, borderRadius: 8 },
+  fact: { flex: 1, padding: 12, gap: 2 },
+  label: { fontFamily: font.medium, fontSize: 12.5, color: brand.muted },
+  value: { fontFamily: font.medium, fontSize: 15, color: brand.ink },
+  codeRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  code: { fontFamily: font.bold, fontSize: 15, color: brand.ink, flexShrink: 1 },
+  primary: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 48, borderRadius: 8, backgroundColor: brand.accent },
+  primaryText: { fontFamily: font.bold, fontSize: 16, color: '#fff' },
+  secondary: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 48, borderRadius: 8, borderWidth: 1, borderColor: brand.lineStrong },
+  secondaryText: { fontFamily: font.bold, fontSize: 16, color: brand.ink },
+  hint: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
+  small: { fontFamily: font.regular, fontSize: 13.5, lineHeight: 19, color: brand.muted },
+  step: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingHorizontal: 16, paddingVertical: 12, borderTopWidth: 1, borderTopColor: brand.line },
+  dot: { width: 24, height: 24, borderRadius: 12, borderWidth: 1, borderColor: brand.lineStrong, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
+  dotDone: { backgroundColor: '#059669', borderColor: '#059669' },
+  dotCur: { borderColor: brand.ink, borderWidth: 1.5 },
+  dotNum: { fontFamily: font.medium, fontSize: 12, color: brand.muted },
+  stepText: { fontFamily: font.regular, fontSize: 15, lineHeight: 21, color: brand.ink },
+  stepDone: { color: brand.muted, textDecorationLine: 'line-through' },
 });
