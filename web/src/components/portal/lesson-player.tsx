@@ -1,11 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { Bar } from "./ui";
+import { Bar, PlayBadge } from "./ui";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, Check, CheckCircle2, FileText, Loader2, Lock, Maximize, Minimize, Pause, Play, RotateCcw, Volume2, VolumeX } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, CheckCircle2, FileText, Loader2, Lock, Maximize, Minimize, Pause, Play, RotateCcw, Volume1, Volume2, VolumeX } from "lucide-react";
 import { toast } from "sonner";
 import { useFmt, useT } from "@/components/i18n";
 import type { Course, Lesson } from "@/lib/types";
@@ -34,7 +34,7 @@ type Props = { course: Course; lesson: Lesson; prev: Lesson | null; next: Lesson
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
 const bigBtn = "inline-flex min-h-12 items-center justify-center gap-2 rounded-lg px-5 text-base font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bean-600 focus-visible:ring-offset-2";
-const ctrlBtn = "inline-flex min-h-12 items-center gap-2 rounded-xl px-3.5 text-sm font-semibold text-white transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60";
+const HIDE_AFTER = 2600; // ms without mouse movement before the controls fade while playing
 
 export function LessonPlayer({ course, lesson, prev, next, questions = [] }: Props) {
   const { t } = useT();
@@ -60,6 +60,13 @@ export function LessonPlayer({ course, lesson, prev, next, questions = [] }: Pro
   const [duration, setDuration] = useState(lesson.durationSec);
   const [muted, setMuted] = useState(false);
   const [full, setFull] = useState(false);
+  const [volume, setVolume] = useState(1);
+  const [uiAwake, setUiAwake] = useState(true);
+  const [scrubbing, setScrubbing] = useState(false);
+  const [buffering, setBuffering] = useState(false);
+  const [hover, setHover] = useState<number | null>(null); // seconds under the mouse on the bar
+  const [flash, setFlash] = useState<{ k: number; icon: "play" | "pause" | "back" } | null>(null);
+  const hideTimer = useRef<number | undefined>(undefined);
   const hydrated = useProgressVersion() > 0;
 
   const all = course.modules.flatMap((m) => m.lessons).map((l) => withLocalProgress(l, hydrated));
@@ -115,6 +122,17 @@ export function LessonPlayer({ course, lesson, prev, next, questions = [] }: Pro
     return () => document.removeEventListener("fullscreenchange", onFs);
   }, []);
 
+  useEffect(() => () => window.clearTimeout(hideTimer.current), []);
+
+  /** Show the controls, then let them fade after a quiet moment (only while playing). */
+  const wake = () => {
+    setUiAwake(true);
+    window.clearTimeout(hideTimer.current);
+    hideTimer.current = window.setTimeout(() => setUiAwake(false), HIDE_AFTER);
+  };
+  const showUi = !playing || uiAwake || scrubbing || hover !== null;
+  const pulse = (icon: "play" | "pause" | "back") => !reduce && setFlash({ k: Date.now(), icon });
+
   const warnNoSkip = () => {
     if (Date.now() - lastWarn.current < 2500) return;
     lastWarn.current = Date.now();
@@ -152,13 +170,67 @@ export function LessonPlayer({ course, lesson, prev, next, questions = [] }: Pro
     setStarted(true);
     setEnded(false);
     void v.play();
+    // The start button goes away, so hand keyboard focus to the player (Space, arrows, M, F keep working).
+    frame.current?.focus({ preventScroll: true });
   };
 
-  const togglePlay = () => {
+  const togglePlay = (mark = false) => {
     const v = video.current;
     if (!v) return;
+    if (mark) pulse(v.paused ? "play" : "pause");
     if (v.paused) void v.play();
     else v.pause();
+  };
+
+  const back10 = () => {
+    seekTo((video.current?.currentTime ?? time) - 10);
+    pulse("back");
+    wake();
+  };
+
+  const toggleMute = () => {
+    const v = video.current;
+    if (!v) return;
+    if (v.muted || v.volume === 0) {
+      v.muted = false;
+      if (v.volume === 0) v.volume = 0.6;
+    } else v.muted = true;
+  };
+
+  const changeVolume = (x: number) => {
+    const v = video.current;
+    if (!v) return;
+    v.volume = x;
+    v.muted = x === 0;
+  };
+
+  /** Mouse: a click plays or pauses. Touch: a tap shows or hides the controls (the big middle buttons do the rest). */
+  const onSurface = (e: React.PointerEvent) => {
+    if (!started || ended) return;
+    frame.current?.focus({ preventScroll: true });
+    if (e.pointerType === "mouse") {
+      if (e.button !== 0) return;
+      togglePlay(true);
+      wake();
+    } else if (showUi && playing) setUiAwake(false);
+    else wake();
+  };
+
+  /** Keys while the player has focus: Space/K play-pause, Left/J 10 s back, Right/L 10 s ahead (inside what was watched), M sound, F full screen. */
+  const onKeys = (e: React.KeyboardEvent) => {
+    if (!started || ended) return;
+    const el = e.target as HTMLElement;
+    if (el.tagName === "INPUT") return;
+    const k = e.key.toLowerCase();
+    if ((k === " " || k === "enter") && el.tagName === "BUTTON") return;
+    if (k === " " || k === "k") togglePlay(true);
+    else if (k === "arrowleft" || k === "j") back10();
+    else if (k === "arrowright" || k === "l") seekTo((video.current?.currentTime ?? time) + 10);
+    else if (k === "m") toggleMute();
+    else if (k === "f") fullscreen();
+    else return;
+    e.preventDefault();
+    wake();
   };
 
   const onTime = () => {
@@ -231,185 +303,276 @@ export function LessonPlayer({ course, lesson, prev, next, questions = [] }: Pro
             <h1 className="font-display mt-1 text-[1.45rem] font-semibold leading-tight tracking-[-0.02em] text-fg sm:text-[1.7rem]">{lesson.title}</h1>
           </div>
 
-          {/* Player */}
-          <div ref={frame} className={cn("relative overflow-hidden bg-ink-950", full ? "flex h-full flex-col" : "rounded-xl")}>
+          {/* Player: the video fills the frame; minimal controls float over it and fade away while it plays */}
+          <div
+            ref={frame}
+            tabIndex={-1}
+            onKeyDown={onKeys}
+            onPointerMove={(e) => e.pointerType === "mouse" && started && wake()}
+            onMouseLeave={() => playing && !scrubbing && setUiAwake(false)}
+            className={cn("group/player relative isolate overflow-hidden bg-black outline-none", full ? "flex h-full w-full items-center" : "rounded-xl", started && !showUi && "cursor-none")}
+          >
             {lesson.locked ? (
-              <Placeholder icon={<Lock className="size-7" />} title={P.notOpenTitle} body={P.notOpenBody} />
+              <Placeholder icon={<Lock className="size-6" />} title={P.notOpenTitle} body={P.notOpenBody} />
             ) : lesson.type === "pdf" ? (
-              <Placeholder icon={<FileText className="size-7" />} title={P.pdfTitle} body={P.pdfBody}>
-                <button onClick={() => toast(P.downloadSoon)} className={cn(bigBtn, "mt-5 bg-white text-ink-900 hover:bg-cream-100")}>
+              <Placeholder icon={<FileText className="size-6" />} title={P.pdfTitle} body={P.pdfBody}>
+                <button onClick={() => toast(P.downloadSoon)} className={cn(bigBtn, "mt-5 bg-white text-ink-950 hover:bg-white/90")}>
                   {P.download}
                 </button>
               </Placeholder>
             ) : !lesson.videoSrc ? (
-              <Placeholder icon={<Loader2 className="size-7 animate-spin" />} title={P.preparingTitle} body={P.preparingBody} />
+              <Placeholder icon={<Loader2 className="size-6 animate-spin" />} title={P.preparingTitle} body={P.preparingBody} />
             ) : (
               <>
-                <div className={cn("relative", full && "min-h-0 flex-1")}>
-                  <video
-                    key={lesson.id}
-                    ref={video}
-                    src={lesson.videoSrc}
-                    poster={lesson.posterSrc ?? undefined}
-                    playsInline
-                    preload="metadata"
-                    controlsList="nodownload noplaybackrate"
-                    disablePictureInPicture
-                    onContextMenu={(e) => e.preventDefault()}
-                    onClick={() => started && !ended && togglePlay()}
-                    onLoadedMetadata={onMeta}
-                    onTimeUpdate={onTime}
-                    onSeeking={onSeeking}
-                    onPlay={() => {
-                      setStarted(true);
-                      setPlaying(true);
-                      setEnded(false);
-                      setCountdown(null);
-                    }}
-                    onPause={() => {
-                      setPlaying(false);
-                      saveProgress(lesson.id, video.current?.currentTime ?? 0, false, maxRef.current);
-                    }}
-                    onVolumeChange={() => setMuted(!!video.current?.muted)}
-                    onEnded={onEnded}
-                    className={cn("w-full bg-black", full ? "h-full object-contain" : "aspect-video")}
-                  />
+                <video
+                  key={lesson.id}
+                  ref={video}
+                  src={lesson.videoSrc}
+                  poster={lesson.posterSrc ?? undefined}
+                  playsInline
+                  preload="metadata"
+                  controlsList="nodownload noplaybackrate"
+                  disablePictureInPicture
+                  onContextMenu={(e) => e.preventDefault()}
+                  onPointerUp={onSurface}
+                  onDoubleClick={() => started && !ended && fullscreen()}
+                  onLoadedMetadata={onMeta}
+                  onTimeUpdate={onTime}
+                  onSeeking={onSeeking}
+                  onWaiting={() => setBuffering(true)}
+                  onPlaying={() => setBuffering(false)}
+                  onCanPlay={() => setBuffering(false)}
+                  onPlay={() => {
+                    setStarted(true);
+                    setPlaying(true);
+                    setEnded(false);
+                    setCountdown(null);
+                    wake();
+                  }}
+                  onPause={() => {
+                    setPlaying(false);
+                    setUiAwake(true);
+                    saveProgress(lesson.id, video.current?.currentTime ?? 0, false, maxRef.current);
+                  }}
+                  onVolumeChange={() => {
+                    const v = video.current;
+                    if (!v) return;
+                    setMuted(v.muted || v.volume === 0);
+                    setVolume(v.volume);
+                  }}
+                  onEnded={onEnded}
+                  className={cn("block w-full bg-black", full ? "h-full object-contain" : "aspect-video")}
+                />
 
-                  {/* Big start screen: no small controls until the student has pressed Play */}
-                  {!started && (
-                    <div className="absolute inset-0 grid place-items-center bg-gradient-to-t from-ink-950/80 via-ink-950/30 to-ink-950/10 p-4">
-                      <div className="flex flex-col items-center gap-3">
-                        <button onClick={() => start()} className={cn(bigBtn, "min-h-14 bg-bean-600 px-7 text-lg text-white hover:bg-bean-700")}>
-                          <Play className="size-5 fill-current" /> {resumeAt ? P.continueFrom(mmss(resumeAt)) : P.play}
-                        </button>
-                        {resumeAt !== null && (
-                          <button onClick={() => start(true)} className="min-h-11 rounded-xl px-4 text-base font-medium text-white/85 underline underline-offset-4 hover:text-white">
-                            {P.fromStart}
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  )}
+                {/* Waiting for the next slice of video */}
+                {started && buffering && playing && (
+                  <div className="pointer-events-none absolute inset-0 z-[4] grid place-items-center">
+                    <Loader2 className="size-10 animate-spin text-white/90" strokeWidth={1.75} aria-label={P.loading} />
+                  </div>
+                )}
 
+                {/* A quick play / pause mark in the middle when the video is clicked or a key is pressed */}
+                <div className="pointer-events-none absolute inset-0 z-[6] grid place-items-center">
                   <AnimatePresence>
-                    {ended && (
-                      <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 grid place-items-center overflow-y-auto bg-ink-950/90 p-4 text-center text-white">
-                        <div className="w-full max-w-md">
-                          <div className="flex items-center justify-center gap-2 text-lg font-semibold sm:text-2xl">
-                            <CheckCircle2 className="size-6 text-emerald-400 sm:size-8" /> {P.wellDone}
-                          </div>
-                          {nextOpen && (
-                            <p className="mt-1 hidden text-base text-white/70 sm:block">
-                              {P.nextTitle(nextOpen.title)}
-                              {countdown !== null && countdown > 0 && P.startsIn(countdown)}
-                            </p>
-                          )}
-                          <div className="mt-3 flex flex-col gap-2 sm:mt-5 sm:flex-row sm:justify-center">
-                            {nextOpen && (
-                              <Link href={`/student/learn/${nextOpen.id}`} className={cn(bigBtn, "bg-bean-600 text-white hover:bg-bean-700")}>
-                                {P.nextLesson} <ArrowRight className="size-5" />
-                              </Link>
-                            )}
-                            {countdown !== null ? (
-                              <button onClick={() => setCountdown(null)} className={cn(bigBtn, "min-h-12 border border-white/25 text-white hover:bg-white/10 sm:min-h-14")}>
-                                {P.stay}
-                              </button>
-                            ) : (
-                              <button onClick={() => start(true)} className={cn(bigBtn, "min-h-12 border border-white/25 text-white hover:bg-white/10 sm:min-h-14")}>
-                                <RotateCcw className="size-5" /> {P.again}
-                              </button>
-                            )}
-                          </div>
-                        </div>
-                      </motion.div>
+                    {flash && (
+                      <motion.span
+                        key={flash.k}
+                        initial={{ opacity: 0.95, scale: 0.8 }}
+                        animate={{ opacity: 0, scale: 1.25 }}
+                        transition={{ duration: 0.6, ease: EASE }}
+                        onAnimationComplete={() => setFlash(null)}
+                        className="grid size-16 place-items-center rounded-full bg-black/55 text-white backdrop-blur-sm"
+                      >
+                        {flash.icon === "play" ? <Play className="size-7 translate-x-[8%] fill-current" strokeWidth={0} /> : flash.icon === "pause" ? <Pause className="size-7 fill-current" strokeWidth={0} /> : <Back10 />}
+                      </motion.span>
                     )}
                   </AnimatePresence>
                 </div>
 
-                {/* Our own controls: big, labelled, and they respect the no-skip rule */}
-                {started && (
-                  <div className="space-y-3 bg-ink-950 px-3 pb-3 pt-4 sm:px-5">
-                    <div
-                      ref={bar}
-                      role="slider"
-                      tabIndex={0}
-                      aria-label={P.watchedUpTo(mmss(maxWatched))}
-                      aria-valuemin={0}
-                      aria-valuemax={Math.floor(duration)}
-                      aria-valuenow={Math.floor(time)}
-                      aria-valuetext={`${mmss(time)} / ${mmss(duration)}`}
-                      onPointerDown={(e) => {
-                        e.currentTarget.setPointerCapture(e.pointerId);
-                        seekTo(fromPointer(e.clientX));
-                      }}
-                      onPointerMove={(e) => e.buttons === 1 && seekTo(fromPointer(e.clientX))}
-                      onKeyDown={(e) => {
-                        if (e.key === "ArrowLeft") seekTo(time - 10);
-                        if (e.key === "ArrowRight") seekTo(time + 10);
-                        if (e.key === " ") {
-                          e.preventDefault();
-                          togglePlay();
-                        }
-                      }}
-                      className="relative cursor-pointer touch-none py-3 focus-visible:outline-none"
-                    >
-                      <div className="relative h-2.5 rounded-full bg-white/15">
-                        {/* watched (allowed) zone */}
-                        <div className="absolute inset-y-0 left-0 rounded-full bg-white/35" style={{ width: `${free ? 100 : pct(maxWatched)}%` }} />
-                        {/* current position */}
-                        <div className="absolute inset-y-0 left-0 rounded-full bg-bean-500" style={{ width: `${pct(time)}%` }} />
-                        {/* "You stopped here" line — stays for the whole visit */}
-                        {stoppedAt !== null && (
-                          <div className="absolute -top-2 bottom-[-0.5rem] w-1 -translate-x-1/2 rounded-full bg-gold-400 shadow-[0_0_0_2px_rgb(7_7_10)]" style={{ left: `${pct(stoppedAt)}%` }}>
-                            <span className="absolute bottom-full left-1/2 mb-1 -translate-x-1/2 whitespace-nowrap rounded-md bg-gold-400 px-2 py-0.5 text-[11px] font-semibold text-ink-950">{P.stoppedHere}</span>
-                          </div>
+                {/* Full screen: the lesson name on top, like the bottom controls it fades while the video plays */}
+                {full && started && (
+                  <div className={cn("pointer-events-none absolute inset-x-0 top-0 z-10 bg-gradient-to-b from-black/75 to-transparent px-6 pb-16 pt-5 text-white transition-opacity duration-300", showUi ? "opacity-100" : "opacity-0")}>
+                    <div className="text-sm text-white/70">{course.title} · {t.learn.lessonOf(position, all.length)}</div>
+                    <div className="mt-0.5 text-lg font-semibold">{lesson.title}</div>
+                  </div>
+                )}
+
+                {/* Phones and tablets: big round buttons in the middle (tap the video to show or hide them) */}
+                {started && !ended && (
+                  <div className={cn("pointer-events-none absolute inset-0 z-[7] hidden items-center justify-center gap-8 bg-black/25 pointer-coarse:flex", !showUi && "invisible")}>
+                    <button type="button" onClick={back10} aria-label={P.back10} className="pointer-events-auto grid size-12 place-items-center rounded-full bg-black/45 text-white backdrop-blur-sm active:scale-95">
+                      <Back10 />
+                    </button>
+                    <button type="button" onClick={() => togglePlay()} aria-label={playing ? P.pause : P.resume} className="pointer-events-auto grid size-16 place-items-center rounded-full bg-black/45 text-white backdrop-blur-sm active:scale-95">
+                      {playing ? <Pause className="size-7 fill-current" strokeWidth={0} /> : <Play className="size-7 translate-x-[8%] fill-current" strokeWidth={0} />}
+                    </button>
+                    <span className="size-12" aria-hidden />
+                  </div>
+                )}
+
+                {/* Start screen: one big play button, nothing else to learn */}
+                {!started && (
+                  <div className="absolute inset-0 z-10">
+                    <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-black/10" />
+                    <button type="button" onClick={() => start()} className="group absolute inset-0 flex flex-col items-center justify-center gap-4 text-white focus-visible:outline-none">
+                      <span className="relative">
+                        {!reduce && <span aria-hidden className="absolute inset-0 animate-ping rounded-full bg-white/20 [animation-duration:2.4s]" />}
+                        <PlayBadge size="lg" className="group-focus-visible:ring-white/60" />
+                      </span>
+                      <span className="rounded-full bg-black/40 px-4 py-1.5 text-[15px] font-semibold backdrop-blur-sm">{resumeAt ? P.continueFrom(mmss(resumeAt)) : P.play}</span>
+                    </button>
+                    {resumeAt !== null && (
+                      <button type="button" onClick={() => start(true)} className="absolute bottom-3 left-3 inline-flex min-h-10 items-center gap-1.5 rounded-full bg-black/40 px-3.5 text-sm font-medium text-white/90 backdrop-blur-sm transition-colors hover:bg-black/60 hover:text-white sm:bottom-4 sm:left-4">
+                        <RotateCcw className="size-4" /> {P.fromStart}
+                      </button>
+                    )}
+                    <span className="pointer-events-none absolute bottom-3 right-3 rounded-md bg-black/60 px-2 py-1 text-xs font-semibold tabular-nums text-white sm:bottom-4 sm:right-4">{mmss(duration)}</span>
+                  </div>
+                )}
+
+                <AnimatePresence>
+                  {ended && (
+                    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 z-20 grid place-items-center overflow-y-auto bg-black/80 p-4 text-center text-white backdrop-blur-sm">
+                      <div className="w-full max-w-md">
+                        <span className="mx-auto grid size-11 place-items-center rounded-full bg-emerald-500/15 text-emerald-400 ring-1 ring-emerald-400/30 sm:size-14">
+                          <Check className="size-5 sm:size-6" strokeWidth={2.5} />
+                        </span>
+                        <div className="mt-2 text-lg font-semibold sm:mt-3 sm:text-2xl">{P.wellDone}</div>
+                        {nextOpen && (
+                          <p className="mt-1 hidden text-[15px] text-white/65 sm:block">
+                            {P.nextTitle(nextOpen.title)}
+                            {countdown !== null && countdown > 0 && P.startsIn(countdown)}
+                          </p>
                         )}
-                        <div className="absolute top-1/2 size-5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-bean-500 shadow" style={{ left: `${pct(time)}%` }} />
+                        <div className="mt-3 flex flex-col gap-2 sm:mt-6 sm:flex-row sm:justify-center">
+                          {nextOpen && (
+                            <Link href={`/student/learn/${nextOpen.id}`} className={cn(bigBtn, "relative overflow-hidden bg-white text-ink-950 hover:bg-white/90")}>
+                              {P.nextLesson} <ArrowRight className="size-5" />
+                              {countdown !== null && (
+                                <span aria-hidden className="absolute inset-x-0 bottom-0 h-1 bg-black/10">
+                                  <span className="block h-full bg-bean-600 transition-[width] duration-1000 ease-linear" style={{ width: `${((NEXT_COUNTDOWN - countdown) / NEXT_COUNTDOWN) * 100}%` }} />
+                                </span>
+                              )}
+                            </Link>
+                          )}
+                          {countdown !== null ? (
+                            <button onClick={() => setCountdown(null)} className={cn(bigBtn, "border border-white/25 text-white hover:bg-white/10")}>
+                              {P.stay}
+                            </button>
+                          ) : (
+                            <button onClick={() => start(true)} className={cn(bigBtn, "border border-white/25 text-white hover:bg-white/10")}>
+                              <RotateCcw className="size-5" /> {P.again}
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+
+                {/* Controls: a thin bar and a single row of quiet icons, each with its name on hover */}
+                {started && (
+                  <div className={cn("absolute inset-x-0 bottom-0 z-10 transition-opacity duration-300", showUi ? "opacity-100" : "pointer-events-none opacity-0")}>
+                    <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-36 bg-gradient-to-t from-black/85 via-black/45 to-transparent" />
+                    <div className="relative px-2 pb-1.5 sm:px-4 sm:pb-2.5">
+                      <div
+                        ref={bar}
+                        role="slider"
+                        tabIndex={0}
+                        aria-label={P.position}
+                        aria-valuemin={0}
+                        aria-valuemax={Math.floor(duration)}
+                        aria-valuenow={Math.floor(time)}
+                        aria-valuetext={`${mmss(time)} / ${mmss(duration)}. ${P.watchedUpTo(mmss(maxWatched))}`}
+                        onPointerDown={(e) => {
+                          e.currentTarget.setPointerCapture(e.pointerId);
+                          setScrubbing(true);
+                          seekTo(fromPointer(e.clientX));
+                        }}
+                        onPointerMove={(e) => {
+                          const s = fromPointer(e.clientX);
+                          if (e.pointerType === "mouse") setHover(s);
+                          if (scrubbing) seekTo(s);
+                        }}
+                        onPointerUp={() => setScrubbing(false)}
+                        onPointerCancel={() => setScrubbing(false)}
+                        onPointerLeave={() => setHover(null)}
+                        className="group/bar relative mx-2 cursor-pointer touch-none py-2.5 focus-visible:outline-none"
+                      >
+                        <div className="relative h-1 rounded-full bg-white/20 transition-[height] duration-150 group-hover/bar:h-1.5 group-focus-visible/bar:h-1.5 pointer-coarse:h-1.5">
+                          {/* the part they may move in (all of it once the lesson is done) */}
+                          <div className="absolute inset-y-0 left-0 rounded-full bg-white/35" style={{ width: `${free ? 100 : pct(maxWatched)}%` }} />
+                          <div className="absolute inset-y-0 left-0 rounded-full bg-bean-500" style={{ width: `${pct(time)}%` }} />
+                          {/* "You stopped here" mark: a small gold tick; its name shows while paused */}
+                          {stoppedAt !== null && (
+                            <div className="absolute top-1/2 h-3 w-[3px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-gold-400" style={{ left: `${pct(stoppedAt)}%` }}>
+                              {!playing && hover === null && (
+                                <span className="absolute bottom-full left-1/2 mb-2 -translate-x-1/2 whitespace-nowrap rounded-md bg-gold-400 px-2 py-0.5 text-[11px] font-semibold text-ink-950">{P.stoppedHere}</span>
+                              )}
+                            </div>
+                          )}
+                          <div
+                            className={cn("absolute top-1/2 size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white shadow-[0_0_0_4px_rgb(255_255_255/0.18)] transition-transform duration-150 group-hover/bar:scale-100 group-focus-visible/bar:scale-100 pointer-coarse:scale-100", scrubbing ? "scale-110" : "scale-0")}
+                            style={{ left: `${pct(time)}%` }}
+                          />
+                        </div>
+                        {/* time under the pointer; past the watched part it says it is not open yet */}
+                        {hover !== null && (
+                          <span className="pointer-events-none absolute bottom-full mb-1 -translate-x-1/2 whitespace-nowrap rounded-md bg-black/85 px-2 py-1 text-xs font-semibold tabular-nums text-white" style={{ left: `${pct(hover)}%` }}>
+                            {!free && hover > maxWatched + SEEK_SLACK ? (
+                              <span className="inline-flex items-center gap-1 font-medium">
+                                <Lock className="size-3" /> {P.notWatched}
+                              </span>
+                            ) : (
+                              mmss(hover)
+                            )}
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="flex items-center gap-0.5 sm:gap-1">
+                        <IconBtn label={playing ? P.pause : P.resume} onClick={() => togglePlay()} align="left" className="pointer-coarse:hidden">
+                          {playing ? <Pause className="size-[22px] fill-current" strokeWidth={0} /> : <Play className="size-[22px] translate-x-[8%] fill-current" strokeWidth={0} />}
+                        </IconBtn>
+                        <IconBtn label={P.back10} onClick={back10} className="pointer-coarse:hidden">
+                          <Back10 />
+                        </IconBtn>
+                        <div className="group/vol flex items-center">
+                          <IconBtn label={muted ? P.soundOn : P.soundOff} onClick={toggleMute}>
+                            {muted ? <VolumeX className="size-[22px]" strokeWidth={1.75} /> : volume < 0.5 ? <Volume1 className="size-[22px]" strokeWidth={1.75} /> : <Volume2 className="size-[22px]" strokeWidth={1.75} />}
+                          </IconBtn>
+                          <input
+                            type="range"
+                            min={0}
+                            max={1}
+                            step={0.05}
+                            value={muted ? 0 : volume}
+                            onChange={(e) => changeVolume(Number(e.target.value))}
+                            aria-label={P.volume}
+                            className="h-1 w-0 cursor-pointer opacity-0 accent-white transition-all duration-200 focus-visible:w-20 focus-visible:opacity-100 group-hover/vol:w-20 group-hover/vol:opacity-100 pointer-coarse:hidden"
+                          />
+                        </div>
+                        <span className="ml-1.5 whitespace-nowrap text-[13px] font-medium tabular-nums text-white sm:ml-2.5 sm:text-sm">
+                          {mmss(time)} <span className="text-white/55">/ {mmss(duration)}</span>
+                        </span>
+                        <span className="ml-auto" />
+                        <IconBtn label={full ? P.exitFullscreen : P.fullscreen} onClick={fullscreen} align="right">
+                          {full ? <Minimize className="size-[21px]" strokeWidth={1.75} /> : <Maximize className="size-[21px]" strokeWidth={1.75} />}
+                        </IconBtn>
                       </div>
                     </div>
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <button onClick={togglePlay} className={cn(ctrlBtn, "bg-bean-600 px-4 hover:bg-bean-500")}>
-                        {playing ? <Pause className="size-5 fill-current" /> : <Play className="size-5 fill-current" />}
-                        {playing ? P.pause : P.resume}
-                      </button>
-                      <button onClick={() => seekTo(time - 10)} className={ctrlBtn}>
-                        <RotateCcw className="size-5" /> {P.back10}
-                      </button>
-                      <span className="px-2 font-mono text-sm tabular-nums text-white/80">
-                        {mmss(time)} / {mmss(duration)}
-                      </span>
-                      <span className="ml-auto flex flex-wrap gap-1.5">
-                        <button
-                          onClick={() => {
-                            const v = video.current;
-                            if (v) v.muted = !v.muted;
-                          }}
-                          aria-pressed={!muted}
-                          className={ctrlBtn}
-                        >
-                          {muted ? <VolumeX className="size-5" /> : <Volume2 className="size-5" />}
-                          <span className="hidden sm:inline">{muted ? P.soundOff : P.soundOn}</span>
-                        </button>
-                        <button onClick={fullscreen} className={ctrlBtn}>
-                          {full ? <Minimize className="size-5" /> : <Maximize className="size-5" />}
-                          <span className="hidden sm:inline">{full ? P.exitFullscreen : P.fullscreen}</span>
-                        </button>
-                      </span>
-                    </div>
-                    {!free && (
-                      <p className="px-1 text-sm text-white/55">
-                        {P.watchedUpTo(mmss(maxWatched))}
-                      </p>
-                    )}
                   </div>
                 )}
               </>
             )}
           </div>
 
-          <p className="flex items-center gap-2 text-sm text-fg-muted">
-            <Check className="size-4 text-emerald-600" />
-            {lesson.type === "pdf" ? P.notes : P.length(lengthLabel(lesson.durationSec))} · {P.autosave}
+          <p className="flex items-start gap-2 text-sm text-fg-muted">
+            <Check className="mt-0.5 size-4 shrink-0 text-emerald-600" />
+            <span>
+              {lesson.type === "pdf" ? P.notes : P.length(lengthLabel(lesson.durationSec))}
+              {lesson.type !== "pdf" && !free && maxWatched > 0 && <> · {P.watchedUpTo(mmss(maxWatched))}</>} · {P.autosave}
+            </span>
           </p>
 
           {/* Main actions: big, labelled, stacked on phones */}
@@ -527,13 +690,46 @@ export function LessonPlayer({ course, lesson, prev, next, questions = [] }: Pro
 
 function Placeholder({ icon, title, body, children }: { icon: React.ReactNode; title: string; body: string; children?: React.ReactNode }) {
   return (
-    <div className="grid aspect-video place-items-center bg-gradient-to-br from-ink-900 via-bean-950 to-ink-950 p-6 text-center text-white">
+    <div className="grid aspect-video w-full place-items-center bg-[radial-gradient(ellipse_at_center,#1c1c22_0%,#0b0b0f_70%)] p-6 text-center text-white">
       <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: EASE }} className="max-w-sm">
-        <span className="mx-auto grid size-14 place-items-center rounded-full bg-white/10">{icon}</span>
+        <span className="mx-auto grid size-12 place-items-center rounded-full bg-white/[0.08] text-white/85 ring-1 ring-white/10">{icon}</span>
         <div className="mt-3 text-lg font-semibold sm:text-xl">{title}</div>
         <p className="mt-1 text-sm text-white/70 sm:text-base">{body}</p>
         {children}
       </motion.div>
     </div>
+  );
+}
+
+/** One quiet round control; its name shows above it on hover or keyboard focus (and is read out by screen readers). */
+function IconBtn({ label, onClick, children, align = "center", className }: { label: string; onClick: () => void; children: React.ReactNode; align?: "left" | "center" | "right"; className?: string }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={label}
+      className={cn("group/tip relative grid size-11 shrink-0 place-items-center rounded-full text-white/90 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 sm:size-12", className)}
+    >
+      {children}
+      <span
+        aria-hidden
+        className={cn(
+          "pointer-events-none absolute bottom-full mb-1.5 whitespace-nowrap rounded-md bg-black/85 px-2 py-1 text-xs font-medium text-white opacity-0 transition-opacity duration-150 group-hover/tip:opacity-100 group-focus-visible/tip:opacity-100 pointer-coarse:hidden",
+          align === "left" ? "left-0" : align === "right" ? "right-0" : "left-1/2 -translate-x-1/2",
+        )}
+      >
+        {label}
+      </span>
+    </button>
+  );
+}
+
+/** "10 seconds back": the turning arrow with a small 10 inside. */
+function Back10() {
+  return (
+    <span className="relative grid place-items-center">
+      <RotateCcw className="size-[23px]" strokeWidth={1.6} />
+      <span className="absolute pt-[3px] text-[8.5px] font-bold leading-none">10</span>
+    </span>
   );
 }
