@@ -1,5 +1,5 @@
 import "server-only";
-import { cookies } from "next/headers";
+import { cookies, headers as requestHeaders } from "next/headers";
 
 /**
  * Backend-for-frontend client. The Sanctum token lives in an httpOnly cookie and is only
@@ -22,6 +22,23 @@ export class ApiError extends Error {
   }
 }
 
+/**
+ * Paths are often built from server-action arguments (`/admin/leads/${id}`), and those come from the
+ * browser. fetch() folds "." and ".." segments (also when written %2e), so an id like "../students"
+ * would send the call to another endpoint with the signed-in token. Refuse such paths.
+ */
+function assertSafePath(path: string) {
+  let decoded = path.split(/[?#]/)[0];
+  try {
+    decoded = decodeURIComponent(decoded);
+  } catch {
+    throw new ApiError("Bad request.", 400);
+  }
+  if (!path.startsWith("/") || decoded.includes("\\") || decoded.split("/").some((seg) => seg === "." || seg === "..")) {
+    throw new ApiError("Bad request.", 400);
+  }
+}
+
 export async function getToken() {
   return (await cookies()).get(SESSION_COOKIE)?.value ?? null;
 }
@@ -31,8 +48,12 @@ export async function apiFetch<T>(
   init: RequestInit & { auth?: boolean } = {},
 ): Promise<T> {
   if (!API_URL) throw new Error("apiFetch called in mock mode");
+  assertSafePath(path);
   const { auth = true, headers, ...rest } = init;
   const token = auth ? await getToken() : null;
+  // nginx puts the visitor's address in X-Real-IP. Pass it on so Laravel's per-IP login limits
+  // count each visitor, not this server (Laravel believes it only from TRUSTED_PROXIES).
+  const visitorIp = (await requestHeaders()).get("x-real-ip");
 
   const res = await fetch(`${API_URL}${path}`, {
     ...rest,
@@ -40,6 +61,7 @@ export async function apiFetch<T>(
       Accept: "application/json",
       ...(rest.body ? { "Content-Type": "application/json" } : {}),
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(visitorIp ? { "X-Forwarded-For": visitorIp } : {}),
       ...headers,
     },
     cache: "no-store",

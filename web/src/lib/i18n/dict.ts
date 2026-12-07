@@ -548,6 +548,7 @@ const en = {
     steps: {
       attendance: "Attend 75% or more of the classes",
       lessons: "Finish every lesson",
+      weeks: "Complete all the weeks of the course",
       homework: "Send all your homework",
       final: "Pass the final test",
     } as Record<string, string>,
@@ -1109,6 +1110,7 @@ const hi: Dict = {
     steps: {
       attendance: "75% या उससे ज़्यादा क्लास में आएँ",
       lessons: "सारे पाठ पूरे करें",
+      weeks: "कोर्स के सारे हफ़्ते पूरे करें",
       homework: "सारा होमवर्क भेजें",
       final: "आख़िरी टेस्ट पास करें",
     },

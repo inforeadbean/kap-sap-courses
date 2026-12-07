@@ -228,6 +228,8 @@ export async function getCertificates(): Promise<CertificateEntry[]> {
   const allSteps: CertificateEntry["steps"] = [
     { key: "attendance", label: "Attend 75% or more of the classes", done: e.attendancePct >= 75, current: e.attendancePct, total: 100, unit: "%" },
     { key: "lessons", label: "Finish every lesson", done: lessons.length > 0 && lessonsDone >= lessons.length, current: lessonsDone, total: lessons.length, unit: null },
+    // The program certificate also waits for the batch to finish (a running batch has only part of the lessons out).
+    { key: "weeks", label: `Complete all ${e.program.durationWeeks} weeks of the course`, done: e.currentWeek > e.program.durationWeeks, current: Math.min(e.currentWeek, e.program.durationWeeks), total: e.program.durationWeeks, unit: null },
     { key: "homework", label: "Send all your homework", done: assignments.length > 0 && sent >= assignments.length, current: sent, total: assignments.length, unit: null },
     { key: "final", label: "Pass the final test", done: false, current: 0, total: 1, unit: null, hint: "The final test is in the last week." },
   ];

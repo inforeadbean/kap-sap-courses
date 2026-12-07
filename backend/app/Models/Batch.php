@@ -38,7 +38,7 @@ class Batch extends Model
     /** Week of the program the batch is in today (1-based, clamped to the program length). */
     public function currentWeek(): int
     {
-        $week = (int) floor($this->start_date->startOfDay()->diffInDays(now(), false) / 7) + 1;
+        $week = (int) floor($this->start_date->copy()->startOfDay()->diffInDays(now(), false) / 7) + 1;
 
         return max(1, min($this->program->duration_weeks, $week));
     }

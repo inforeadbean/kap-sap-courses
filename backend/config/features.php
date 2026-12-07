@@ -14,4 +14,8 @@ return [
     'attendance' => (bool) env('FEATURE_ATTENDANCE', false),
     // Fees: payments, instalments and the money numbers.
     'fees' => (bool) env('FEATURE_FEES', false),
+    // Business community: feed, comments, polls, network, chat, shorts, referrals, AI coach. Neither the website
+    // nor the app uses it any more (the app became a course app on Nov 30), so its routes answer 404 while off.
+    // Events stay open: the app shows them on Home.
+    'community' => (bool) env('FEATURE_COMMUNITY', false),
 ];

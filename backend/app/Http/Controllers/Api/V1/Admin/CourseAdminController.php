@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1\Admin;
 
+use App\Enums\Role;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\CoachResource;
 use App\Models\Lesson;
@@ -170,7 +171,8 @@ class CourseAdminController extends Controller
             'tagline' => ['required', 'string', 'min:10', 'max:200'],
             'description' => ['nullable', 'string', 'max:4000'],
             'level' => ['required', Rule::in(self::LEVELS)],
-            'coachId' => ['required', 'integer', Rule::exists('users', 'id')],
+            // The coach shown on the course must be on the team, never a student account.
+            'coachId' => ['required', 'integer', Rule::exists('users', 'id')->whereIn('role', array_map(fn ($r) => $r->value, Role::team()))],
             'publish' => ['required', 'boolean'],
             // Only photos from the site's own library (web/src/lib/course-covers.ts).
             'cover' => ['nullable', 'string', 'max:200', 'regex:#^/photos/[a-z0-9-]+\.(webp|jpg|jpeg|png)$#'],

@@ -14,7 +14,10 @@ use App\Models\User;
 
 /**
  * Who has earned which certificate. The rules match the web portal's checklist:
- *  cohort program: every lesson done, plus (only while switched on in config/features.php) attendance 75% or more, every homework sent and the final test passed;
+ *  cohort program: every lesson done and the course run to its end (the batch's last day has passed, or the team
+ *  set the enrollment to completed), plus (only while switched on in config/features.php) attendance 75% or more,
+ *  every homework sent and the final test passed. Without the course-end step a student could earn the program
+ *  certificate early by finishing the few lessons that are out so far (lessons are added week by week);
  *  self-paced course: every lesson done.
  * A certificate is issued the first time all steps are met, and never taken back automatically.
  */
@@ -86,6 +89,7 @@ class CertificateService
         }
 
         $steps[] = $this->lessonsStep($user, $e->batch->program);
+        $steps[] = $this->courseEndStep($e);
 
         if (config('features.homework')) {
             $assignments = Assignment::where('batch_id', $e->batch_id)->pluck('id');
@@ -95,6 +99,16 @@ class CertificateService
         }
 
         return $steps;
+    }
+
+    /** The program has run its full length: the batch has ended, or the team marked the enrollment completed. */
+    private function courseEndStep(Enrollment $e): array
+    {
+        $batch = $e->batch;
+        $weeks = max(1, (int) $batch->program->duration_weeks);
+        $over = $e->status === 'completed' || ($batch->end_date && $batch->end_date->copy()->endOfDay()->isPast());
+
+        return ['key' => 'weeks', 'label' => "Complete all {$weeks} weeks of the course", 'done' => $over, 'current' => $over ? $weeks : $batch->currentWeek(), 'total' => $weeks, 'unit' => null];
     }
 
     private function lessonsStep(User $user, Program $program): array

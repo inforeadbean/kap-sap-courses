@@ -171,6 +171,13 @@ class AuthController extends Controller
                 return response()->json(['message' => 'Team members sign in from the admin login.'], 422);
             }
             $this->assertActive($user);
+            // Registering with a WhatsApp number asks for an email but never proves it. Joining Google to such an
+            // account would let whoever made it (with any email typed in) see everything the email's real owner
+            // does there. So only an account whose email was proven (email code, Google, or entered by our team)
+            // or that nobody has claimed by phone yet can be opened with Google.
+            if (! $user->email_verified_at && $user->phone_verified_at) {
+                return response()->json(['message' => 'This email belongs to an account made with a WhatsApp number. Please sign in with that number.'], 409);
+            }
         } else {
             try {
                 $user = User::create(['name' => $profile['name'], 'email' => $profile['email'], 'role' => Role::Student]);
