@@ -6,7 +6,8 @@ import { TabPage } from '@/components/kap';
 import { SocialButtons } from '@/components/social-buttons';
 import { Bar, PageTitle, Pill, Segmented } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
-import { brand, font, iconTone } from '@/lib/brand';
+import { GradFill } from '@/components/glass';
+import { brand, font, iconTone, cardSurface, glass, isGlass, softFill } from '@/lib/brand';
 import { summarize, useMyCourses } from '@/lib/courses';
 import { FEATURES } from '@/lib/features';
 import { rupees } from '@/lib/format';
@@ -80,33 +81,36 @@ export default function Profile() {
       <PageTitle title={T.title} sub={T.sub} />
 
       {/* Who you are, and your progress at a glance */}
-      <View style={styles.card}>
+      {/* Glass: a red-to-coral card with white words and see-through stat tiles */}
+      <View style={[styles.card, isGlass && styles.heroCard]}>
+        {isGlass ? <GradFill deep /> : null}
+        {isGlass ? <View style={styles.heroBubble} /> : null}
         <View style={styles.who}>
-          <View style={styles.initials}>
+          <View style={[styles.initials, isGlass && styles.heroInitials]}>
             <Text style={styles.initialsText}>{initials(me?.name ?? '?')}</Text>
           </View>
           <View style={{ flex: 1, minWidth: 0 }}>
-            <Text style={styles.name} numberOfLines={1}>
+            <Text style={[styles.name, isGlass && { color: '#fff' }]} numberOfLines={1}>
               {me?.name}
             </Text>
-            <Text style={styles.muted} numberOfLines={1}>
+            <Text style={[styles.muted, isGlass && { color: 'rgba(255,255,255,0.85)' }]} numberOfLines={1}>
               {batchName}
             </Text>
-            <View style={styles.active}>
-              <View style={styles.dot} />
-              <Text style={styles.activeText}>{T.active}</Text>
+            <View style={[styles.active, isGlass && styles.heroActive]}>
+              <View style={[styles.dot, isGlass && { backgroundColor: '#6ee7b7' }]} />
+              <Text style={[styles.activeText, isGlass && { color: '#fff' }]}>{T.active}</Text>
             </View>
           </View>
         </View>
-        <View style={styles.stats}>
+        <View style={[styles.stats, isGlass && styles.heroStats]}>
           {[
             { value: `${pct}%`, label: t.home.progress },
             { value: `${lessonsDone}/${lessonsTotal}`, label: t.home.lessons },
             { value: `${doneSteps}/${steps.length}`, label: T.certSteps },
           ].map((s, i) => (
-            <View key={s.label} style={[styles.stat, i > 0 && styles.statLine]}>
-              <Text style={styles.statValue}>{s.value}</Text>
-              <Text style={styles.statLabel} numberOfLines={2}>
+            <View key={s.label} style={[styles.stat, i > 0 && !isGlass && styles.statLine, isGlass && styles.heroStat]}>
+              <Text style={[styles.statValue, isGlass && { color: '#fff' }]}>{s.value}</Text>
+              <Text style={[styles.statLabel, isGlass && { color: 'rgba(255,255,255,0.85)' }]} numberOfLines={2}>
                 {s.label}
               </Text>
             </View>
@@ -117,8 +121,10 @@ export default function Profile() {
       {/* Shortcuts */}
       <View style={styles.tiles}>
         {tiles.map((tile) => (
-          <Pressable key={tile.label} accessibilityRole="button" onPress={() => router.push(tile.href)} style={({ pressed }) => [styles.tile, pressed && { backgroundColor: '#f6f6f7' }]}>
-            <Icon name={tile.icon} size={20} color={iconTone} />
+          <Pressable key={tile.label} accessibilityRole="button" onPress={() => router.push(tile.href)} style={({ pressed }) => [styles.tile, pressed && { opacity: 0.85 }]}>
+            <View style={isGlass ? styles.tileIcon : undefined}>
+              <Icon name={tile.icon} size={20} color={iconTone} />
+            </View>
             <Text style={styles.tileText} numberOfLines={2}>
               {tile.label}
             </Text>
@@ -182,7 +188,7 @@ export default function Profile() {
             </View>
           ))}
         </View>
-        <Pressable accessibilityRole="button" onPress={() => router.push('/certificates')} style={({ pressed }) => [styles.secondary, pressed && { backgroundColor: '#f6f6f7' }]}>
+        <Pressable accessibilityRole="button" onPress={() => router.push('/certificates')} style={({ pressed }) => [styles.secondary, pressed && { backgroundColor: softFill }]}>
           <Icon name="ribbon-outline" size={18} color={iconTone} />
           <Text style={styles.secondaryText}>{T.seeCert}</Text>
           <Icon name="arrow-forward" size={16} color={brand.ink} />
@@ -215,7 +221,7 @@ export default function Profile() {
             {me?.email ?? me?.phone}
           </Text>
         </View>
-        <Pressable accessibilityRole="button" onPress={logout} style={({ pressed }) => [styles.secondary, pressed && { backgroundColor: '#f6f6f7' }]}>
+        <Pressable accessibilityRole="button" onPress={logout} style={({ pressed }) => [styles.secondary, pressed && { backgroundColor: softFill }]}>
           <Icon name="log-out-outline" size={18} color={brand.accentDark} />
           <Text style={[styles.secondaryText, { color: brand.accentDark }]}>{t.shell.logout}</Text>
         </Pressable>
@@ -239,7 +245,7 @@ function initials(name: string) {
 }
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: brand.surface, borderRadius: 12, borderWidth: 1, borderColor: brand.line, padding: 16, gap: 12 },
+  card: { ...cardSurface, padding: 16, gap: 12 },
   who: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   initials: { width: 60, height: 60, borderRadius: 30, backgroundColor: '#18181b', alignItems: 'center', justifyContent: 'center' },
   initialsText: { fontFamily: font.bold, fontSize: 20, color: '#fff' },
@@ -253,21 +259,28 @@ const styles = StyleSheet.create({
   stat: { flex: 1, paddingVertical: 12, paddingHorizontal: 6, alignItems: 'center' },
   statLine: { borderLeftWidth: 1, borderLeftColor: brand.line },
   statValue: { fontFamily: font.bold, fontSize: 19, color: brand.ink, fontVariant: ['tabular-nums'] },
+  heroCard: { borderColor: 'rgba(255,255,255,0.35)', boxShadow: glass.glow, overflow: 'hidden', padding: 18 },
+  heroBubble: { position: 'absolute', width: 160, height: 160, borderRadius: 80, right: -50, top: -70, backgroundColor: 'rgba(255,255,255,0.12)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.25)' },
+  heroInitials: { backgroundColor: 'rgba(255,255,255,0.22)', borderWidth: 2, borderColor: 'rgba(255,255,255,0.7)', width: 64, height: 64, borderRadius: 32 },
+  heroActive: { alignSelf: 'flex-start', backgroundColor: 'rgba(255,255,255,0.18)', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3 },
+  heroStats: { borderWidth: 0, gap: 8 },
+  heroStat: { borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.16)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.3)' },
+  tileIcon: { width: 38, height: 38, borderRadius: 12, backgroundColor: brand.tint, alignItems: 'center', justifyContent: 'center' },
   statLabel: { fontFamily: font.regular, fontSize: 12, lineHeight: 15, color: brand.muted, textAlign: 'center', marginTop: 2 },
 
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  tile: { flexBasis: '47%', flexGrow: 1, minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, borderRadius: 12, borderWidth: 1, borderColor: brand.line, backgroundColor: brand.surface },
+  tile: { ...cardSurface, flexBasis: '47%', flexGrow: 1, minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14 },
   tileText: { flex: 1, fontFamily: font.medium, fontSize: 15, color: brand.ink },
 
   section: { fontFamily: font.bold, fontSize: 17, color: brand.ink },
   sectionRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  detail: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 8, borderWidth: 1, borderColor: brand.line },
+  detail: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: isGlass ? 14 : 8, borderWidth: 1, borderColor: isGlass ? glass.edge : brand.line, backgroundColor: isGlass ? 'rgba(255,255,255,0.6)' : undefined },
   label: { fontFamily: font.medium, fontSize: 12.5, color: brand.muted },
   value: { fontFamily: font.medium, fontSize: 15.5, color: brand.ink },
   hint: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
   langHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
 
-  steps: { borderWidth: 1, borderColor: brand.line, borderRadius: 8 },
+  steps: { borderWidth: 1, borderColor: isGlass ? glass.edge : brand.line, borderRadius: isGlass ? 14 : 8, backgroundColor: isGlass ? 'rgba(255,255,255,0.6)' : undefined },
   step: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, padding: 12 },
   stepLine: { borderTopWidth: 1, borderTopColor: brand.line },
   stepDot: { width: 24, height: 24, borderRadius: 12, borderWidth: 1, borderColor: brand.lineStrong, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
@@ -275,7 +288,7 @@ const styles = StyleSheet.create({
   stepN: { fontFamily: font.medium, fontSize: 12, color: brand.muted },
   stepText: { fontFamily: font.regular, fontSize: 15, lineHeight: 21, color: brand.ink },
   stepTextDone: { color: brand.muted, textDecorationLine: 'line-through' },
-  secondary: { minHeight: 48, borderRadius: 8, borderWidth: 1, borderColor: brand.lineStrong, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: brand.surface },
+  secondary: { minHeight: 48, borderRadius: isGlass ? 16 : 8, borderWidth: 1, borderColor: brand.lineStrong, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: brand.surface },
   secondaryText: { fontFamily: font.bold, fontSize: 15.5, color: brand.ink },
 
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60, paddingVertical: 10 },

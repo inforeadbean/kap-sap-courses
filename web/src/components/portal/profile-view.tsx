@@ -12,7 +12,7 @@ import type { TextSize } from "@/lib/i18n/dict";
 import type { ReminderPrefs, User } from "@/lib/types";
 import { FEATURES } from "@/lib/features";
 import { cn, initials } from "@/lib/utils";
-import { Bar, PageHeader, Section, ToggleRow, btnSecondary, card, labelCls, panel } from "./ui";
+import { Bar, PageHeader, Section, ToggleRow, btnSecondary, labelCls, panel } from "./ui";
 import { StudentAccentPicker } from "@/components/theme/student-accent-picker";
 
 type Cert = { attendancePct: number; lessonsDone: number; lessonsTotal: number; homeworkSent: number; homeworkTotal: number };
@@ -67,25 +67,27 @@ export function ProfileView({ user, batchName, since, textSize, prefs: initialPr
       <PageHeader icon={UserRound} title={T.title} sub={T.sub} />
 
       {/* Who you are, and your progress at a glance */}
-      <motion.section initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }} className={cn(card, "@container p-5 sm:p-6")}>
+      <motion.section initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }} className="rb-hero @container relative isolate overflow-hidden rounded-[26px] border border-white/35 p-5 text-white shadow-[0_14px_30px_-12px_rgb(var(--accent-rgb)/0.55)] sm:p-7">
+        <span aria-hidden className="absolute -bottom-20 -left-14 -z-10 size-48 rounded-full border border-white/25 bg-white/10" />
+        <span aria-hidden className="absolute -right-10 -top-12 -z-10 size-40 rounded-full border border-white/20 bg-white/10" />
         <div className="flex flex-col gap-6 @4xl:flex-row @4xl:items-center @4xl:justify-between">
           <div className="flex min-w-0 items-center gap-4">
-            <span className="font-display grid size-16 shrink-0 place-items-center rounded-full bg-ink-900 text-xl font-semibold text-white">{initials(user.name)}</span>
+            <span className="font-display grid size-[4.5rem] shrink-0 place-items-center rounded-full border-2 border-white/80 bg-white/20 text-2xl font-extrabold text-white backdrop-blur">{initials(user.name)}</span>
             <div className="min-w-0">
-              <h2 className="font-display truncate text-xl font-semibold tracking-[-0.015em] text-fg sm:text-[1.4rem]">{user.name}</h2>
-              <p className="mt-0.5 text-[15px] text-fg-muted">
+              <h2 className="font-display truncate text-[1.5rem] font-extrabold tracking-[-0.02em] text-white sm:text-[1.8rem]">{user.name}</h2>
+              <p className="mt-0.5 text-[15px] text-white/85">
                 {batchName} · {T.since(fmtDate(since))}
               </p>
-              <span className="mt-1.5 inline-flex items-center gap-1.5 text-sm font-medium text-emerald-700">
-                <span aria-hidden className="size-1.5 rounded-full bg-emerald-500" /> {T.active}
+              <span className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-white/20 px-2.5 py-1 text-sm font-semibold text-white">
+                <span aria-hidden className="size-1.5 rounded-full bg-emerald-300" /> {T.active}
               </span>
             </div>
           </div>
-          <dl className="grid grid-cols-3 divide-x divide-line rounded-lg border border-line @4xl:w-[26rem] @4xl:shrink-0">
+          <dl className="grid grid-cols-3 gap-2.5 @4xl:w-[28rem] @4xl:shrink-0">
             {stats.map((st) => (
-              <div key={st.label} className="px-3 py-3 text-center">
-                <dd className="font-display text-xl font-semibold tracking-tight text-fg tabular-nums">{st.value}</dd>
-                <dt className="mt-0.5 text-xs leading-tight text-fg-muted">{st.label}</dt>
+              <div key={st.label} className="flex flex-col-reverse rounded-2xl border border-white/40 bg-white/15 px-3 py-3 text-center backdrop-blur">
+                <dt className="mt-0.5 text-xs leading-tight text-white/85">{st.label}</dt>
+                <dd className="font-display text-[1.35rem] font-extrabold tracking-tight text-white tabular-nums">{st.value}</dd>
               </div>
             ))}
           </dl>
@@ -97,8 +99,8 @@ export function ProfileView({ user, batchName, since, textSize, prefs: initialPr
           <Section title={T.details}>
             <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {details.map(({ icon: Icon, label, value }) => (
-                <div key={label} className="flex min-w-0 items-center gap-3 rounded-lg border border-line p-3.5">
-                  <Icon className="size-[18px] shrink-0 text-fg-muted" strokeWidth={1.75} />
+                <div key={label} className="flex min-w-0 items-center gap-3 rounded-2xl border border-line bg-white/50 p-3">
+                  <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-bean-600/10 text-bean-600"><Icon className="size-[18px]" strokeWidth={2} /></span>
                   <span className="min-w-0">
                     <dt className={labelCls}>{label}</dt>
                     <dd className="truncate text-[15px] font-medium text-fg" title={value}>{value}</dd>

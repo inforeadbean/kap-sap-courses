@@ -1,4 +1,5 @@
 import { Icon, type IconName } from '@/components/icon';
+import { Backdrop, BtnFill } from '@/components/glass';
 import { Image } from 'expo-image';
 import { Link, router } from 'expo-router';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
@@ -20,7 +21,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { HelpPill } from '@/components/ui';
 import { ApiError, parseIdentifier } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
-import { brand, font, isMinimal, isRoyal } from '@/lib/brand';
+import { brand, cardSurface, font, glass, glassBtn, isGlass, isMinimal, isRoyal } from '@/lib/brand';
 import { SUPPORT_PHONE } from '@/lib/config';
 import { storage } from '@/lib/storage';
 
@@ -138,6 +139,7 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
 
   return (
     <SafeAreaView style={styles.safe} edges={isRoyal ? ['bottom'] : ['top', 'bottom']}>
+      <Backdrop />
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
           {isRoyal ? <PhotoTop step={step} onBack={back} /> : null}
@@ -437,6 +439,7 @@ function CodeBoxes({ code, onChange, error }: { code: string; onChange: (v: stri
 function PrimaryButton({ label, icon, busy, disabled, onPress }: { label: string; icon?: IconName; busy?: boolean; disabled?: boolean; onPress: () => void }) {
   return (
     <Pressable accessibilityRole="button" disabled={disabled || busy} onPress={onPress} style={({ pressed }) => [styles.primary, (disabled || busy) && { opacity: 0.45 }, pressed && { opacity: 0.85 }]}>
+      <BtnFill />
       {busy ? <ActivityIndicator color="#fff" /> : icon ? <Icon name={icon} size={19} color="#fff" /> : null}
       {!busy ? <Text style={styles.primaryText}>{label}</Text> : null}
     </Pressable>
@@ -472,7 +475,7 @@ const styles = StyleSheet.create({
   backText: { fontFamily: font.bold, fontSize: 15.5, color: brand.ink },
 
   card: isMinimal
-    ? { backgroundColor: brand.surface, borderRadius: 12, borderWidth: 1, borderColor: brand.line, paddingHorizontal: 20, paddingVertical: 24, alignItems: 'center', marginTop: 8 }
+    ? { ...cardSurface, ...(isGlass ? { borderRadius: 28, backgroundColor: 'rgba(255,255,255,0.66)' } : null), paddingHorizontal: 20, paddingVertical: 24, alignItems: 'center', marginTop: 8 }
     : {
         backgroundColor: brand.surface,
         borderRadius: 20,
@@ -487,9 +490,9 @@ const styles = StyleSheet.create({
         elevation: 4,
       },
   // OTP login / Password login switch (website login-panel)
-  methods: { flexDirection: 'row', alignSelf: 'stretch', gap: 4, padding: 4, borderRadius: isMinimal ? 10 : 14, backgroundColor: brand.track, marginBottom: 18 },
-  method: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 44, borderRadius: isMinimal ? 7 : 10, paddingHorizontal: 6 },
-  methodOn: { backgroundColor: brand.surface, shadowColor: brand.ink, shadowOpacity: 0.1, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 1 },
+  methods: { flexDirection: 'row', alignSelf: 'stretch', gap: 4, padding: 4, borderRadius: isGlass ? 16 : isMinimal ? 10 : 14, backgroundColor: brand.track, marginBottom: 18 },
+  method: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 44, borderRadius: isGlass ? 12 : isMinimal ? 7 : 10, paddingHorizontal: 6 },
+  methodOn: isGlass ? { backgroundColor: '#fff', boxShadow: glass.shadowSoft } : { backgroundColor: brand.surface, shadowColor: brand.ink, shadowOpacity: 0.1, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 1 },
   methodText: { fontFamily: font.medium, fontSize: 14.5, color: brand.muted },
   eye: { width: 36, height: 36, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
   // Royal: photo top + form sheet
@@ -507,7 +510,7 @@ const styles = StyleSheet.create({
   h1: { fontFamily: font.heavy, fontSize: 26, lineHeight: 32, color: brand.ink, letterSpacing: -0.4, textAlign: 'center' },
   sub: { fontFamily: font.regular, fontSize: 15.5, lineHeight: 22, color: brand.muted, marginTop: 6, textAlign: 'center' },
   label: { fontFamily: font.bold, fontSize: 15, color: brand.ink },
-  field: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 56, borderRadius: isMinimal ? 8 : 12, borderWidth: isMinimal ? 1 : 1.5, borderColor: brand.line, backgroundColor: brand.surface, paddingHorizontal: 14 },
+  field: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 56, borderRadius: isGlass ? 16 : isMinimal ? 8 : 12, borderWidth: isMinimal ? 1 : 1.5, borderColor: isGlass ? glass.edge : brand.line, backgroundColor: isGlass ? 'rgba(255,255,255,0.85)' : brand.surface, paddingHorizontal: 14, ...(isGlass ? { boxShadow: glass.shadowSoft } : null) },
   fieldFocus: { borderColor: brand.accent, borderWidth: 2 },
   fieldError: { borderColor: brand.bad, backgroundColor: '#fff8f8' },
   fieldInput: { flex: 1, fontFamily: font.medium, fontSize: 17, color: brand.ink, paddingVertical: 12, ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null) },
@@ -518,7 +521,7 @@ const styles = StyleSheet.create({
   check: { width: 22, height: 22, borderRadius: 6, borderWidth: 2, borderColor: brand.lineStrong, alignItems: 'center', justifyContent: 'center' },
   checkOn: { backgroundColor: brand.accent, borderColor: brand.accent },
   rememberText: { fontFamily: font.medium, fontSize: 16, color: brand.ink },
-  primary: { flexDirection: 'row', gap: 8, minHeight: isMinimal ? 50 : 54, borderRadius: isMinimal ? 8 : 12, backgroundColor: brand.accent, alignItems: 'center', justifyContent: 'center', alignSelf: 'stretch', marginTop: 4 },
+  primary: { flexDirection: 'row', gap: 8, minHeight: isMinimal ? 50 : 54, borderRadius: isMinimal ? 8 : 12, backgroundColor: brand.accent, alignItems: 'center', justifyContent: 'center', alignSelf: 'stretch', marginTop: 4, ...glassBtn },
   primaryText: { fontFamily: font.bold, color: '#fff', fontSize: 17 },
   note: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 14 },
   noteText: { fontFamily: font.medium, fontSize: 13.5, color: brand.muted },
@@ -529,7 +532,7 @@ const styles = StyleSheet.create({
   textButton: { minHeight: 46, alignItems: 'center', justifyContent: 'center' },
   terms: { fontFamily: font.regular, textAlign: 'center', fontSize: 12.5, lineHeight: 18, color: brand.placeholder, paddingHorizontal: 16 },
   boxes: { flexDirection: 'row', justifyContent: 'space-between', gap: 7, marginTop: 20, alignSelf: 'stretch' },
-  box: { flex: 1, aspectRatio: 0.85, maxWidth: 56, borderRadius: isMinimal ? 8 : 12, borderWidth: isMinimal ? 1 : 1.5, borderColor: brand.line, alignItems: 'center', justifyContent: 'center', backgroundColor: brand.surface },
+  box: { flex: 1, aspectRatio: 0.85, maxWidth: 56, borderRadius: isGlass ? 14 : isMinimal ? 8 : 12, borderWidth: isMinimal ? 1 : 1.5, borderColor: isGlass ? glass.edge : brand.line, alignItems: 'center', justifyContent: 'center', backgroundColor: isGlass ? 'rgba(255,255,255,0.85)' : brand.surface, ...(isGlass ? { boxShadow: glass.shadowSoft } : null) },
   boxActive: { borderColor: brand.accent, borderWidth: 2.5 },
   boxText: { fontFamily: font.heavy, fontSize: 24, color: brand.ink },
   hiddenInput: { position: 'absolute', opacity: 0.01, width: '100%', height: '100%' },

@@ -20,7 +20,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { LinearGradient } from 'expo-linear-gradient';
 
-import { brand, font, iconTone, isMinimal, isRoyal } from '@/lib/brand';
+import { Backdrop, GradFill } from '@/components/glass';
+import { brand, cardSurface, font, glass, iconTone, isGlass, isMinimal, isRoyal } from '@/lib/brand';
 import { openHelp } from '@/lib/notify';
 
 /** Widest the content gets. Keeps tablets and the browser preview from stretching cards edge to edge. */
@@ -108,6 +109,7 @@ export function Screen({
 
   return (
     <View style={styles.safe}>
+      <Backdrop />
       {keyboard ? (
         <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           {body}
@@ -229,6 +231,7 @@ export function Button({
         style,
       ]}
     >
+      {isGlass && variant === 'primary' ? <GradFill /> : null}
       {busy ? <ActivityIndicator color={fg} /> : icon ? <Icon name={icon} size={small ? 17 : 19} color={fg} /> : null}
       <Text style={[styles.buttonText, small && { fontSize: 15 }, { color: fg }]} numberOfLines={1}>
         {label}
@@ -240,7 +243,7 @@ export function Button({
 /** Light blue square with a blue icon, used at the start of rows and tiles. */
 export function IconBox({ icon, size = 42, dark }: { icon: IconName; size?: number; dark?: boolean }) {
   return (
-    <View style={[styles.iconBox, { width: size, height: size, borderRadius: isMinimal ? Math.round(size * 0.22) : Math.round(size * 0.27) }, dark && { backgroundColor: 'rgba(255,255,255,0.14)' }]}>
+    <View style={[styles.iconBox, { width: size, height: size, borderRadius: isGlass ? Math.round(size * 0.32) : isMinimal ? Math.round(size * 0.22) : Math.round(size * 0.27) }, dark && { backgroundColor: 'rgba(255,255,255,0.14)' }]}>
       <Icon name={icon} size={Math.round(size * 0.48)} color={dark ? '#fff' : iconTone} />
     </View>
   );
@@ -371,6 +374,7 @@ export function Chips<T extends string>({ value, options, onChange }: { value: T
         const on = o.value === value;
         return (
           <Pressable key={o.value} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => onChange(o.value)} style={[styles.chip, on && styles.chipOn]}>
+            {on && isGlass ? <GradFill /> : null}
             <Text style={[styles.chipText, on && { color: '#fff' }]}>{o.label}</Text>
           </Pressable>
         );
@@ -445,7 +449,9 @@ export function Async({ loading, error, onRetry, children }: { loading: boolean;
 export function Bar({ pct, tone, thin }: { pct: number; tone?: 'light' | 'good'; thin?: boolean }) {
   return (
     <View style={[styles.barTrack, tone === 'light' && { backgroundColor: 'rgba(255,255,255,0.16)' }, thin && { height: 4 }]}>
-      <View style={[styles.barFill, { width: `${Math.max(0, Math.min(100, pct))}%` }, tone === 'good' && { backgroundColor: brand.ok }, thin && { height: 4 }]} />
+      <View style={[styles.barFill, { width: `${Math.max(0, Math.min(100, pct))}%` }, tone === 'good' && { backgroundColor: brand.ok }, thin && { height: 4 }]}>
+        {isGlass && tone !== 'good' ? <GradFill /> : null}
+      </View>
     </View>
   );
 }
@@ -490,7 +496,7 @@ const styles = StyleSheet.create({
   kicker: { flex: 1, fontFamily: font.semi, fontSize: 14.5, color: brand.ink },
   back: { flexDirection: 'row', alignItems: 'center', gap: 2, minHeight: 40, paddingRight: 10 },
   backText: { fontFamily: font.bold, fontSize: 15.5, color: brand.ink },
-  help: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 38, paddingHorizontal: 14, borderRadius: isMinimal ? 8 : 999, backgroundColor: brand.surface, borderWidth: 1, borderColor: brand.line },
+  help: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 38, paddingHorizontal: 14, borderRadius: isMinimal ? 8 : 999, backgroundColor: brand.surface, borderWidth: 1, borderColor: brand.line, ...(isGlass ? { borderRadius: 999, borderColor: glass.edge, boxShadow: glass.shadowSoft } : null) },
   helpText: { fontFamily: font.bold, fontSize: 14.5, color: brand.ink },
   title: isMinimal
     ? { fontFamily: font.heavy, fontSize: 26, lineHeight: 32, color: brand.ink, letterSpacing: -0.4 }
@@ -501,15 +507,15 @@ const styles = StyleSheet.create({
 
   sectionRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 8 },
   section: isMinimal
-    ? { flex: 1, fontFamily: font.bold, fontSize: 17, color: brand.ink }
+    ? { flex: 1, fontFamily: font.bold, fontSize: isGlass ? 19 : 17, color: brand.ink }
     : { flex: 1, fontFamily: font.bold, fontSize: 12.5, letterSpacing: 1, color: brand.muted },
   sectionAction: { flexDirection: 'row', alignItems: 'center', gap: 2, minHeight: 28 },
-  sectionActionText: { fontFamily: font.bold, fontSize: 14.5, color: isMinimal ? brand.ink : brand.accent },
+  sectionActionText: { fontFamily: font.bold, fontSize: 14.5, color: isMinimal && !isGlass ? brand.ink : brand.accent },
 
   // Royal: outlined cards (thin line, no shadow), radius 20. Ocean: soft shadow cards, radius 18.
   // Minimal (website look): one hairline border, no shadow, 12px corners.
   card: isMinimal
-    ? { backgroundColor: brand.surface, borderRadius: 12, padding: 16, gap: 8, borderWidth: 1, borderColor: brand.line }
+    ? { ...cardSurface, padding: 16, gap: 8 }
     : isRoyal
       ? { backgroundColor: brand.surface, borderRadius: 20, padding: 16, gap: 8, borderWidth: 1, borderColor: brand.line }
       : { backgroundColor: brand.surface, borderRadius: 18, padding: 16, gap: 8, ...shadow },
@@ -518,13 +524,13 @@ const styles = StyleSheet.create({
   group: { paddingVertical: 2, paddingHorizontal: 14, gap: 0 },
   groupDivider: { borderTopWidth: 1, borderTopColor: brand.line },
 
-  pill: { alignSelf: 'flex-start', borderRadius: isMinimal ? 6 : 999, paddingHorizontal: isMinimal ? 8 : 10, paddingVertical: isMinimal ? 3 : 4 },
+  pill: { alignSelf: 'flex-start', borderRadius: isMinimal && !isGlass ? 6 : 999, paddingHorizontal: isMinimal ? 8 : 10, paddingVertical: isMinimal ? 3 : 4 },
   pillText: { fontFamily: isMinimal ? font.medium : font.bold, fontSize: 13 },
 
   // Minimal: calm 8px rectangles, 48 high (website btnPrimary / btnSecondary)
-  button: { flexDirection: 'row', gap: 8, backgroundColor: brand.accent, borderRadius: isMinimal ? 8 : 12, minHeight: isMinimal ? 48 : 52, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
-  buttonSmall: { minHeight: 44, borderRadius: isMinimal ? 8 : 11, paddingHorizontal: 12, gap: 6 },
-  buttonQuiet: isMinimal ? { backgroundColor: brand.surface, borderWidth: 1, borderColor: brand.lineStrong } : { backgroundColor: 'transparent', borderWidth: 1.5, borderColor: brand.line },
+  button: { flexDirection: 'row', gap: 8, backgroundColor: brand.accent, borderRadius: isMinimal ? 8 : 12, minHeight: isMinimal ? 48 : 52, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16, ...(isGlass ? { borderRadius: 16, minHeight: 52, overflow: 'hidden', boxShadow: glass.glow } : null) },
+  buttonSmall: { minHeight: 44, borderRadius: isGlass ? 14 : isMinimal ? 8 : 11, paddingHorizontal: 12, gap: 6 },
+  buttonQuiet: isGlass ? { backgroundColor: 'rgba(255,255,255,0.75)', borderWidth: 1, borderColor: glass.edge, boxShadow: glass.shadowSoft } : isMinimal ? { backgroundColor: brand.surface, borderWidth: 1, borderColor: brand.lineStrong } : { backgroundColor: 'transparent', borderWidth: 1.5, borderColor: brand.line },
   buttonOnDark: { backgroundColor: 'rgba(255,255,255,0.14)' },
   buttonText: { fontFamily: font.bold, fontSize: isMinimal ? 16 : 16.5 },
 
@@ -533,39 +539,39 @@ const styles = StyleSheet.create({
   rowTitle: { fontFamily: font.bold, fontSize: 16.5, color: brand.ink },
   rowDetail: { fontFamily: font.regular, fontSize: 14, color: brand.muted, marginTop: 1 },
 
-  seg: { flexDirection: 'row', backgroundColor: brand.track, borderRadius: isMinimal ? 10 : 14, padding: 4, gap: 4 },
-  segItem: { flex: 1, minHeight: 42, borderRadius: isMinimal ? 7 : 10, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
-  segOn: { backgroundColor: brand.surface, shadowColor: brand.ink, shadowOpacity: 0.12, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 1 },
+  seg: { flexDirection: 'row', backgroundColor: brand.track, borderRadius: isMinimal ? 10 : 14, padding: 4, gap: 4, ...(isGlass ? { backgroundColor: 'rgba(255,255,255,0.5)', borderRadius: 16, borderWidth: 1, borderColor: glass.edge } : null) },
+  segItem: { flex: 1, minHeight: 42, borderRadius: isGlass ? 12 : isMinimal ? 7 : 10, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
+  segOn: isGlass ? { backgroundColor: '#ffffff', boxShadow: glass.shadowSoft } : { backgroundColor: brand.surface, shadowColor: brand.ink, shadowOpacity: 0.12, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 1 },
   segText: { fontFamily: isMinimal ? font.medium : font.bold, fontSize: 15, color: brand.muted },
   segCount: { fontFamily: font.regular, fontSize: 13, color: brand.muted },
   pageTitle: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingTop: 6, paddingBottom: 2 },
-  pageTitleText: { fontFamily: font.heavy, fontSize: 25, lineHeight: 31, color: brand.ink, letterSpacing: -0.4 },
+  pageTitleText: { fontFamily: font.heavy, fontSize: isGlass ? 28 : 25, lineHeight: 31, color: brand.ink, letterSpacing: -0.4 },
   pageTitleSub: { fontFamily: font.regular, fontSize: 15.5, lineHeight: 22, color: brand.muted },
-  tabsWrap: { borderBottomWidth: 1, borderBottomColor: brand.line },
-  tab: { minHeight: 44, paddingHorizontal: 12, justifyContent: 'center', borderBottomWidth: 2, borderBottomColor: 'transparent', marginBottom: -1 },
-  tabOn: { borderBottomColor: brand.accent },
+  tabsWrap: isGlass ? { padding: 4, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.5)', borderWidth: 1, borderColor: glass.edge } : { borderBottomWidth: 1, borderBottomColor: brand.line },
+  tab: isGlass ? { minHeight: 40, paddingHorizontal: 14, justifyContent: 'center', borderRadius: 12 } : { minHeight: 44, paddingHorizontal: 12, justifyContent: 'center', borderBottomWidth: 2, borderBottomColor: 'transparent', marginBottom: -1 },
+  tabOn: isGlass ? { backgroundColor: '#ffffff', boxShadow: glass.shadowSoft } : { borderBottomColor: brand.accent },
   tabText: { fontFamily: font.medium, fontSize: 15.5, color: brand.muted },
-  search: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48, paddingHorizontal: 12, borderRadius: isMinimal ? 8 : 12, borderWidth: 1, borderColor: brand.lineStrong, backgroundColor: brand.surface },
+  search: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48, paddingHorizontal: 12, borderRadius: isMinimal ? 8 : 12, borderWidth: 1, borderColor: brand.lineStrong, backgroundColor: brand.surface, ...(isGlass ? { minHeight: 52, paddingHorizontal: 16, borderRadius: 18, borderColor: glass.edge, backgroundColor: 'rgba(255,255,255,0.78)', boxShadow: glass.shadowSoft } : null) },
   searchInput: { flex: 1, fontFamily: font.regular, fontSize: 16, color: brand.ink, paddingVertical: 10, ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null) },
-  showMore: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 46, borderRadius: isMinimal ? 8 : 12, borderWidth: 1, borderColor: brand.line, backgroundColor: brand.surface },
+  showMore: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 46, borderRadius: isMinimal ? 8 : 12, borderWidth: 1, borderColor: brand.line, backgroundColor: brand.surface, ...(isGlass ? { borderRadius: 999, borderColor: glass.edge, boxShadow: glass.shadowSoft } : null) },
   showMoreText: { fontFamily: font.medium, fontSize: 15, color: brand.ink },
   playRing: { alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.22)' },
   playBadge: { alignItems: 'center', justifyContent: 'center', backgroundColor: '#ffffff', shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 4 },
-  chip: { height: 38, paddingHorizontal: 15, borderRadius: isMinimal ? 8 : 999, borderWidth: isMinimal ? 1 : 1.5, borderColor: brand.line, alignItems: 'center', justifyContent: 'center', backgroundColor: brand.surface },
-  chipOn: { backgroundColor: brand.ink, borderColor: brand.ink },
+  chip: { height: 38, paddingHorizontal: 15, borderRadius: isMinimal ? 8 : 999, borderWidth: isMinimal ? 1 : 1.5, borderColor: brand.line, alignItems: 'center', justifyContent: 'center', backgroundColor: brand.surface, ...(isGlass ? { borderRadius: 999, borderWidth: 1, borderColor: glass.edge, overflow: 'hidden', boxShadow: glass.shadowSoft } : null) },
+  chipOn: isGlass ? { borderColor: 'transparent', boxShadow: glass.glow } : { backgroundColor: brand.ink, borderColor: brand.ink },
   chipText: { fontFamily: font.bold, fontSize: 14.5, color: brand.ink },
 
-  stat: { flex: 1, backgroundColor: brand.bg, borderRadius: 12, paddingVertical: 11, paddingHorizontal: 8, gap: 1, alignItems: 'center' },
+  stat: { flex: 1, backgroundColor: isGlass ? 'rgba(255,255,255,0.6)' : brand.bg, borderRadius: isGlass ? 16 : 12, paddingVertical: 11, paddingHorizontal: 8, gap: 1, alignItems: 'center' },
   statValue: { fontFamily: font.heavy, fontSize: 21, color: brand.ink },
   statLabel: { fontFamily: font.medium, fontSize: 12.5, color: brand.muted, textAlign: 'center' },
 
   fieldLabel: { fontFamily: font.bold, fontSize: 15, color: brand.ink },
-  input: { fontFamily: font.medium, backgroundColor: brand.surface, borderColor: isMinimal ? brand.lineStrong : brand.line, borderWidth: isMinimal ? 1 : 1.5, borderRadius: isMinimal ? 8 : 12, paddingHorizontal: 14, minHeight: 54, fontSize: 17, color: brand.ink },
+  input: { fontFamily: font.medium, backgroundColor: isGlass ? 'rgba(255,255,255,0.8)' : brand.surface, borderColor: isGlass ? glass.edge : isMinimal ? brand.lineStrong : brand.line, borderWidth: isMinimal ? 1 : 1.5, borderRadius: isGlass ? 16 : isMinimal ? 8 : 12, ...(isGlass ? { boxShadow: glass.shadowSoft } : null), paddingHorizontal: 14, minHeight: 54, fontSize: 17, color: brand.ink },
   error: { fontFamily: font.medium, color: brand.bad, fontSize: 15 },
   toggle: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60, paddingVertical: 8 },
   empty: { alignItems: 'center', gap: 8, paddingVertical: 28 },
   emptyTitle: { fontFamily: font.bold, fontSize: 17, color: brand.ink, marginTop: 4 },
   emptyDetail: { fontFamily: font.regular, fontSize: 15, color: brand.muted, textAlign: 'center' },
   barTrack: { height: isMinimal ? 6 : 7, borderRadius: 99, backgroundColor: brand.track, overflow: 'hidden' },
-  barFill: { height: isMinimal ? 6 : 7, borderRadius: 99, backgroundColor: brand.accent },
+  barFill: { height: isMinimal ? 6 : 7, borderRadius: 99, backgroundColor: brand.accent, overflow: 'hidden' },
 });

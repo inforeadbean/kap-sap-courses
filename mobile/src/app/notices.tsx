@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { TabPage } from '@/components/kap';
 import { Async, PageTitle, Pill, ShowMore } from '@/components/ui';
-import { brand, font } from '@/lib/brand';
+import { brand, font, cardSurface } from '@/lib/brand';
 import { useFmt, useT } from '@/lib/i18n';
 import type { Announcement } from '@/lib/types';
 import { useApi } from '@/lib/use-api';
@@ -38,7 +38,7 @@ export default function Notices() {
 
 const styles = StyleSheet.create({
   none: { fontFamily: font.regular, fontSize: 16, color: brand.muted, textAlign: 'center', padding: 28, borderWidth: 1, borderStyle: 'dashed', borderColor: brand.lineStrong, borderRadius: 12 },
-  card: { backgroundColor: brand.surface, borderRadius: 12, borderWidth: 1, borderColor: brand.line, padding: 16, gap: 6 },
+  card: { ...cardSurface, padding: 16, gap: 6 },
   pinned: { borderColor: brand.lineStrong, borderLeftWidth: 3, borderLeftColor: brand.accent },
   title: { fontFamily: font.bold, fontSize: 17, color: brand.ink },
   body: { fontFamily: font.regular, fontSize: 15.5, lineHeight: 22, color: brand.muted },

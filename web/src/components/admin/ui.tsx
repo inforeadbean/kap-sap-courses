@@ -82,8 +82,10 @@ export function Kpi({
   return (
     <motion.div variants={fadeUp} className="rounded-xl border border-line bg-surface p-5 transition-colors hover:border-line-strong">
       <div className="flex items-center justify-between gap-2">
-        <span className="flex items-center gap-2 text-[13px] font-medium text-fg-muted">
-          <Icon className="size-4" strokeWidth={1.75} />
+        <span className="flex items-center gap-2.5 text-[13px] font-semibold text-fg-muted">
+          <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-bean-600/10 text-bean-600">
+            <Icon className="size-[18px]" strokeWidth={2} />
+          </span>
           {label}
         </span>
         {delta !== undefined && (
@@ -93,7 +95,7 @@ export function Kpi({
           </span>
         )}
       </div>
-      <div className="font-display mt-3 text-[1.75rem] font-semibold leading-none tracking-tight text-fg tabular-nums">
+      <div className="font-display mt-3.5 text-[2rem] font-extrabold leading-none tracking-tight text-fg tabular-nums">
         {prefix}
         <Counter to={value} suffix={suffix} format={format} />
       </div>

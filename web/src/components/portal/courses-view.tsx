@@ -22,9 +22,9 @@ type Pane = "all" | "mine" | "shop";
 type State = "progress" | "new" | "finished" | "shop";
 
 /**
- * The Courses tab ("B · Simple list", picked Dec 4): one row per course, easy to read. The program first,
- * then the self-paced courses. Each row: photo, name, one line about it, facts, and on the right the
- * progress with one button (or the price and View details when it is not bought).
+ * The Courses tab, as cards like the phone app (Dec 8, glass look): the program first, then the self-paced
+ * courses in a grid. Each card: photo with chips, name, one line about it, facts, the progress with one button
+ * (or the price and View details when it is not bought).
  */
 export function CoursesView({ courses, progress = {} }: { courses: CatalogCourse[]; progress?: Record<string, CourseProgress> }) {
   const { t } = useT();
@@ -91,15 +91,16 @@ export function CoursesView({ courses, progress = {} }: { courses: CatalogCourse
 }
 
 function Group({ title, items, count, progress }: { title: string; items: CatalogCourse[]; count?: number; progress: Record<string, CourseProgress> }) {
+  const wide = items.length === 1;
   return (
     <section>
-      <h2 className="font-display flex items-baseline gap-2 text-[1.05rem] font-semibold text-fg">
-        {title} <span className="text-sm font-normal text-fg-muted tabular-nums">{count ?? items.length}</span>
+      <h2 className="font-display flex items-baseline gap-2 text-[1.2rem] font-bold text-fg">
+        {title} <span className="text-sm font-medium text-fg-muted tabular-nums">{count ?? items.length}</span>
       </h2>
-      <ul className={cn(card, "mt-3 divide-y divide-line overflow-hidden")}>
+      <ul className={cn("mt-3 grid grid-cols-1 gap-4 sm:gap-5", !wide && "sm:grid-cols-2 2xl:grid-cols-3")}>
         {items.map((c, i) => (
-          <motion.li key={c.slug} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i, 6) * 0.04, duration: 0.4, ease: EASE }}>
-            <CourseRow c={c} p={progress[c.slug]} />
+          <motion.li key={c.slug} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i, 6) * 0.04, duration: 0.4, ease: EASE }} className="min-w-0">
+            <CourseCard c={c} p={progress[c.slug]} wide={wide} />
           </motion.li>
         ))}
       </ul>
@@ -107,8 +108,12 @@ function Group({ title, items, count, progress }: { title: string; items: Catalo
   );
 }
 
-/** One course as a row: photo · name and facts · progress (or price) and one button. */
-function CourseRow({ c, p }: { c: CatalogCourse; p?: CourseProgress }) {
+/**
+ * One course as a card, like the app: the photo inset with glass chips (kind, and the price or % done), then the
+ * name, one line about it, facts with icons, the progress bar (or next batch) and one button. A lone card (the
+ * program) lies on its side from laptop width up.
+ */
+function CourseCard({ c, p, wide }: { c: CatalogCourse; p?: CourseProgress; wide?: boolean }) {
   const { t, lang } = useT();
   const T = t.courses;
   const detail = `/student/courses/${c.slug}`;
@@ -116,61 +121,70 @@ function CourseRow({ c, p }: { c: CatalogCourse; p?: CourseProgress }) {
   const state: State = !c.owned ? "shop" : p && p.total > 0 && p.done >= p.total ? "finished" : p && (p.done > 0 || p.started) ? "progress" : "new";
   const kind = c.kind === "program" ? `${T.program}${c.durationWeeks ? ` · ${T.weeks(c.durationWeeks)}` : ""}` : T.selfPaced;
   const href = state === "shop" ? detail : learnHref(c);
-  const facts = [kind, p?.coach, `${T.videos(c.lessons, clock(c.durationSec))}`].filter(Boolean) as string[];
+  const chip = "inline-flex items-center gap-1.5 rounded-full border border-white/95 bg-white/85 px-3 py-1 text-xs font-bold text-fg backdrop-blur";
 
   return (
-    <div className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-x-4 gap-y-4 p-4 sm:grid-cols-[10rem_minmax(0,1fr)] sm:p-5 lg:grid-cols-[12rem_minmax(0,1fr)_15rem] lg:items-center lg:gap-x-6">
-      <Link href={href} className="relative block aspect-[16/9] overflow-hidden rounded-lg bg-surface-2" aria-label={c.title} tabIndex={-1}>
-        <Image src={c.coverUrl || DEFAULT_COVER} alt="" fill sizes="(min-width: 1024px) 192px, 160px" className="object-cover transition-transform duration-500 hover:scale-[1.03]" />
+    <div className={cn(card, "group flex h-full flex-col overflow-hidden", wide && "lg:grid lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]")}>
+      <Link href={href} tabIndex={-1} aria-label={c.title} className={cn("relative m-2 mb-0 block aspect-[16/9] overflow-hidden rounded-2xl bg-surface-2", wide && "lg:mb-2 lg:aspect-auto lg:min-h-[15rem]")}>
+        <Image src={c.coverUrl || DEFAULT_COVER} alt="" fill sizes="(min-width: 1024px) 560px, 100vw" className="object-cover transition-transform duration-500 group-hover:scale-[1.03]" />
+        <span className="absolute inset-x-3 bottom-3 flex items-end justify-between gap-2">
+          <span className={chip}>{kind}</span>
+          {state === "shop" ? (
+            <span className="rb-hero inline-flex items-center gap-1 rounded-full border border-white/60 px-3 py-1 text-[13px] font-extrabold text-white">
+              {c.price ? formatINR(c.price) : T.onRequest}
+            </span>
+          ) : (
+            <span className={cn(chip, state === "finished" && "text-emerald-700")}>{state === "finished" ? <><Check className="size-3.5" strokeWidth={3} /> {t.learn.filterFinished}</> : `${pct}%`}</span>
+          )}
+        </span>
       </Link>
 
-      <div className="min-w-0">
-        <Link href={href} className="font-display text-[1.05rem] font-semibold leading-snug text-fg hover:underline sm:text-lg">
-          {c.title}
-        </Link>
-        {c.tagline && <p className={cn("mt-1 hidden text-[15px] leading-snug text-fg-muted sm:line-clamp-1", lang === "hi" && "leading-[1.6]")}>{c.tagline}</p>}
-        <ul className="mt-1.5 flex flex-wrap gap-x-3.5 gap-y-0.5 text-sm text-fg-muted">
-          {facts.map((f) => (
-            <li key={f}>{f}</li>
-          ))}
+      <div className="flex flex-1 flex-col gap-3 p-4 sm:p-5">
+        <div>
+          <Link href={href} className="font-display text-[1.2rem] font-extrabold leading-snug tracking-[-0.01em] text-fg hover:underline">
+            {c.title}
+          </Link>
+          {c.tagline && <p className={cn("mt-1 line-clamp-2 text-[15px] leading-snug text-fg-muted", lang === "hi" && "leading-[1.6]")}>{c.tagline}</p>}
+        </div>
+        <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-fg-muted">
+          {p?.coach && (
+            <li className="flex items-center gap-1.5"><Users className="size-4 text-bean-600" /> {p.coach}</li>
+          )}
+          <li className="flex items-center gap-1.5"><PlayCircle className="size-4 text-bean-600" /> {T.videos(c.lessons, clock(c.durationSec))}</li>
         </ul>
-        {state === "shop" && c.nextBatch && <p className="mt-1.5 text-sm font-medium text-fg">{T.nextBatch(c.nextBatch.name.split(" · ")[0]!, c.nextBatch.seatsLeft)}</p>}
-      </div>
 
-      {/* Right side: what to do next. Under the row on phones and tablets. */}
-      <div className="col-span-2 flex flex-col gap-2.5 lg:col-span-1">
-        {state === "shop" ? (
-          <>
-            <span className="font-display text-lg font-semibold text-fg">
-              {c.price ? formatINR(c.price) : T.onRequest}
-              {c.price ? <span className="ml-1 text-sm font-normal text-fg-muted">+ GST</span> : null}
-            </span>
-            <Link href={detail} className={btnSecondary}>
-              {T.viewDetails} <ArrowRight className="size-4" />
-            </Link>
-          </>
-        ) : (
-          <>
-            <div>
-              <div className="mb-1.5 flex items-center justify-between text-sm">
-                <span className={cn("font-medium", state === "finished" ? "text-emerald-700" : state === "new" ? "text-fg-muted" : "text-fg")}>
-                  {state === "finished" ? t.learn.filterFinished : state === "new" ? t.learn.filterNotStarted : T.pctDone(pct)}
-                </span>
-                {p && p.total > 0 && <span className="text-fg-muted tabular-nums">{p.done}/{p.total}</span>}
+        <div className="mt-auto flex flex-col gap-3 pt-1">
+          {state === "shop" ? (
+            <>
+              {c.price ? <p className="text-sm text-fg-muted">{T.priceGst(formatINR(c.price))}</p> : null}
+              {c.nextBatch && <p className={cn(panel, "px-3 py-2 text-sm font-semibold text-fg")}>{T.nextBatch(c.nextBatch.name.split(" · ")[0]!, c.nextBatch.seatsLeft)}</p>}
+              <Link href={detail} className={btnSecondary}>
+                {T.viewDetails} <ArrowRight className="size-4" />
+              </Link>
+            </>
+          ) : (
+            <>
+              <div>
+                <div className="mb-1.5 flex items-center justify-between text-sm">
+                  <span className={cn("font-semibold", state === "finished" ? "text-emerald-700" : state === "new" ? "text-fg-muted" : "text-fg")}>
+                    {state === "finished" ? t.learn.filterFinished : state === "new" ? t.learn.filterNotStarted : T.pctDone(pct)}
+                  </span>
+                  {p && p.total > 0 && <span className="text-fg-muted tabular-nums">{p.done}/{p.total}</span>}
+                </div>
+                <Bar pct={pct} tone={state === "finished" ? "good" : "brand"} />
               </div>
-              <Bar pct={pct} tone={state === "finished" ? "good" : "brand"} />
-            </div>
-            <Link href={href} className={state === "finished" ? btnSecondary : btnPrimary}>
-              {state === "finished" ? (
-                T.again
-              ) : (
-                <>
-                  <Play className="size-4 fill-current" /> {state === "new" ? T.startShort : t.learn.resume}
-                </>
-              )}
-            </Link>
-          </>
-        )}
+              <Link href={href} className={cn(state === "finished" ? btnSecondary : btnPrimary, "w-full")}>
+                {state === "finished" ? (
+                  T.again
+                ) : (
+                  <>
+                    <Play className="size-4 fill-current" /> {state === "new" ? T.startShort : t.learn.resume}
+                  </>
+                )}
+              </Link>
+            </>
+          )}
+        </div>
       </div>
     </div>
   );

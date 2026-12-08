@@ -6,9 +6,10 @@ import type { ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Backdrop, BtnFill } from '@/components/glass';
 import { Icon, type IconName } from '@/components/icon';
 import { SocialButtons } from '@/components/social-buttons';
-import { brand, font } from '@/lib/brand';
+import { brand, font, glassBtn } from '@/lib/brand';
 import { FEATURES } from '@/lib/features';
 
 const MAX_W = 640;
@@ -60,6 +61,7 @@ export default function Welcome() {
 
   return (
     <View style={styles.root}>
+      <Backdrop />
       {focused ? <StatusBar style="light" /> : null}
       <ScrollView contentContainerStyle={{ paddingBottom: 132 + insets.bottom }} showsVerticalScrollIndicator={false}>
         {/* Hero: team photo, logo badge, name and promise */}
@@ -212,6 +214,7 @@ export default function Welcome() {
             <Text style={[styles.btnText, { color: brand.ink }]}>Create account</Text>
           </Pressable>
           <Pressable accessibilityRole="button" onPress={() => router.push('/login')} style={({ pressed }) => [styles.btn, styles.btnPrimary, pressed && { opacity: 0.85 }]}>
+            <BtnFill />
             <Text style={[styles.btnText, { color: '#fff' }]}>Sign in</Text>
             <Icon name="arrow-forward" size={18} color="#fff" />
           </Pressable>
@@ -322,7 +325,7 @@ const styles = StyleSheet.create({
   bar: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: 12, backgroundColor: `${brand.bg}f7`, borderTopWidth: 1, borderTopColor: brand.line },
   barInner: { flexDirection: 'row', gap: 12 },
   btn: { flex: 1, minHeight: 54, borderRadius: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
-  btnPrimary: { backgroundColor: brand.accent },
+  btnPrimary: { backgroundColor: brand.accent, ...glassBtn },
   btnQuiet: { backgroundColor: '#fff', borderWidth: 1.5, borderColor: brand.line },
   btnText: { fontFamily: font.bold, fontSize: 17 },
 });

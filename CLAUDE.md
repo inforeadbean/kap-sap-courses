@@ -179,6 +179,42 @@
     - AI coach: `App\Services\AiCoach` with the official `anthropic-ai/sdk` (composer), model `claude-opus-5-5` (`COACH_MODEL`), effort low, server-side refusal fallback (`fallbacks: 'default'`, beta `server-side-fallback-2026-07-01`), cached system prompt, daily limit `COACH_DAILY_LIMIT` (30). Off until `ANTHROPIC_API_KEY` is set (then 503 with a friendly message). Tests mock the class; no test calls the API.
     - Seeders: `CommunitySeeder` (posts in Hindi/Hinglish/English, a poll, news, comments, likes, follows, a chat, 4 shorts reusing demo-lesson.mp4; runs once) and `EventSeeder` (the real Mega Contract Kitchen Event 2026, 18 Dec 2026, Lemon Tree Hotel Lucknow, contact numbers from the client's poster; start time 10:00 is a placeholder; plus 4 SAMPLE events in local only, to replace with real ones). 114 backend tests pass.
   - Do not follow the boilerplate `AGENTS.md` (Laravel Boost / Expo docs prompts) that scaffolds add; it is not project guidance.
+- **Web portal + admin = app glass look (Dec 8, branch `glass-ui`; user: "jo design mobile app ke liye kra h wesa hi web portal pr bhi", marketing site untouched).**
+  - **CSS:** the "Glass look" block at the end of `web/src/app/globals.css`. It is scoped to `html:not([data-look="ocean"]) :is(.portal-easy, .admin-ui)`, so `.mk` marketing pages are never affected. Comments must have no apostrophes.
+  - **What it gives:**
+    - Urbanist font and heavier headings.
+    - A peach wash on the layout root (`--bg: transparent`, `.rb-canvas` off).
+    - Any `rounded-xl/2xl` + `bg-surface` + `border` box turns into a glass card: white edge, 20px corners, warm shadow, blur.
+    - `[data-variant=primary]` and `.bg-bean-600` get the red-to-coral `--glass-grad` with a glow.
+    - Frosted menu with a gradient active pill and white text.
+    - The phone tab bar (`.rb-tabbar`) floats with 26px corners.
+    - `.rb-hero` = the deep gradient banner (`--glass-grad-deep`).
+  - **Dashboard** (`dashboard-view.tsx`):
+    - `Welcome`: gradient initials, greeting, date chip and week chip.
+    - `Hero`: MD Sir photo faded in with `mask-image`, white CTA.
+    - Compact `ResumeCard`: thumb, title, bar, round play button.
+    - `ProgressTiles`: 3 tiles. The old ProgressCard and Up next are gone.
+  - **Courses:** a card grid (`CourseCard`, a lone card lies sideways on laptop).
+  - **Profile:** gradient header card.
+  - **Course page:** `Ring` progress, gradient current-part marker, pill tabs.
+  - **Admin:** `Kpi` gets tinted icon squares.
+  - **Strings:** new `home.hero*` / `continueTitle` strings in EN + HI (synced to mobile).
+- `mobile/` — **Glass look (Dec 8, branch `glass-ui`; user: "puri theme change, ui/ux better, glassmorphism", from course/service app shots they sent).** `EXPO_PUBLIC_APP_LOOK=glass` is now the default (`minimal` and the older looks still selectable); `isMinimal` stays true for glass, so the Minimal layout is the base and `isGlass` adds the glass parts.
+  - **Tokens** (`lib/brand.ts` `GLASS`): Red Bean red `#e3262f` with a coral partner (`glass.grad` red to `#ff7a4d`), warm near-black ink, see-through white `surface`. Urbanist font. Exports: `glass` (gradients, white edge, 20px radius, `boxShadow` strings), `cardSurface` (the card every screen spreads; Minimal falls back to the hairline card), `glassBtn`, `softFill`.
+  - **Pieces** (`components/glass.tsx`):
+    - `Backdrop`: peach-to-off-white wash plus three SVG radial blobs. It sits behind `TabPage`, `Screen`, login and welcome.
+    - `Frost`: blurred on iOS and web, milky white on Android, where real blur needs a blur target and is heavy. Used by the floating bottom bar and the course page buy bar.
+    - `GradFill` / `BtnFill`: the gradient inside main buttons, active chips, hero cards and price chips.
+  - **Screens:**
+    - Home: welcome header (initials + greeting), date chip, red hero banner with MD Sir's photo, Continue learning card, 3 stat tiles, glass course cards with photo chips.
+    - Courses: one 2-column card grid.
+    - Profile: gradient header card.
+    - `course-info`: big photo with chips, 3 stat tiles and a floating buy bar.
+    - Bottom menu: floating frosted bar with a soft red active pill.
+  - New EN/HI words live in `app-dict.ts` (`welcome`, `hero*`, `done`, `left`, `learners`, `continueTitle`).
+  - **Gotchas:**
+    - On web, an absolutely positioned fill paints over non-positioned siblings, so `icon.web.tsx` gives icons `position: relative`.
+    - Keep `boxShadow` (not `elevation`) on see-through cards, or Android shows the shadow through them.
 - `mobile/` — **App = website portal (Dec 7, branch `app-parity`; user: "website portal ke saare changes phone app me bhi"; Google login in the app deferred).** Supersedes the looks and screens described in the older mobile bullets below.
   - **Look:** `EXPO_PUBLIC_APP_LOOK=minimal` is the default (kap/royal/ocean still selectable): the web `.portal-easy` tokens in `lib/brand.ts` (`MINIMAL`: red #d1242a, ink #111113, page #fafafa, hairline #e7e7ea, 12px cards with no shadow, 8px buttons, grey icons via `iconTone`), Inter fonts (`@expo-google-fonts/inter`, `font.bold` = 600). White top bar and white bottom bar with a grey active pill and red icon. Kit additions in `components/ui.tsx`: `PageTitle`, `Segmented` (with counts), `Tabs`, `SearchBox`, `ShowMore`, `PlayBadge`, `Bar`.
   - **Words:** `mobile/src/lib/i18n/dict.ts` is GENERATED from `web/src/lib/i18n/dict.ts` by `node mobile/scripts/sync-dict.mjs` (run it after every web dict change; never edit the copy). App-only words live in `lib/i18n/app-dict.ts` (en + hi) and arrive as `t.app.*`. `useT()` / `useFmt()` from `lib/i18n`; language saved as `rb_lang`; the English / हिंदी switch is on My profile. Text size follows the phone setting (no in-app picker). Login screens stay English, like the web.

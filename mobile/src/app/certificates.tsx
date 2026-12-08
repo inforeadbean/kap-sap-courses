@@ -1,4 +1,5 @@
 import * as Clipboard from 'expo-clipboard';
+import { BtnFill } from '@/components/glass';
 import { Linking, Pressable, Share, StyleSheet, Text, View } from 'react-native';
 
 import { CertificateSheet } from '@/components/certificate-sheet';
@@ -6,7 +7,7 @@ import { Icon } from '@/components/icon';
 import { TabPage } from '@/components/kap';
 import { Async, Bar, PageTitle, Pill } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
-import { brand, font, iconTone } from '@/lib/brand';
+import { brand, font, iconTone, cardSurface, glassBtn, softFill } from '@/lib/brand';
 import { useFmt, useT } from '@/lib/i18n';
 import { notify } from '@/lib/notify';
 import type { CertificateEntry, CertificateStep } from '@/lib/types';
@@ -92,10 +93,11 @@ function EarnedCard({ entry }: { entry: CertificateEntry }) {
           </View>
         </View>
         <Pressable accessibilityRole="button" onPress={() => void open()} style={({ pressed }) => [styles.primary, pressed && { backgroundColor: brand.accentDark }]}>
+          <BtnFill />
           <Icon name="download-outline" size={18} color="#fff" />
           <Text style={styles.primaryText}>{t.app.openPdf}</Text>
         </Pressable>
-        <Pressable accessibilityRole="button" onPress={() => void share()} style={({ pressed }) => [styles.secondary, pressed && { backgroundColor: '#f6f6f7' }]}>
+        <Pressable accessibilityRole="button" onPress={() => void share()} style={({ pressed }) => [styles.secondary, pressed && { backgroundColor: softFill }]}>
           <Icon name="share-social-outline" size={18} color={iconTone} />
           <Text style={styles.secondaryText}>{t.app.share}</Text>
         </Pressable>
@@ -155,8 +157,8 @@ function StepRow({ step: s, index, current }: { step: CertificateStep; index: nu
 const styles = StyleSheet.create({
   none: { fontFamily: font.regular, fontSize: 16, color: brand.muted, textAlign: 'center', padding: 28, borderWidth: 1, borderStyle: 'dashed', borderColor: brand.lineStrong, borderRadius: 12 },
   section: { fontFamily: font.bold, fontSize: 17, color: brand.ink, marginTop: 4 },
-  card: { backgroundColor: brand.surface, borderRadius: 12, borderWidth: 1, borderColor: brand.line, overflow: 'hidden' },
-  stage: { backgroundColor: '#f1f1f3', padding: 14, borderBottomWidth: 1, borderBottomColor: brand.line },
+  card: { ...cardSurface, overflow: 'hidden' },
+  stage: { backgroundColor: softFill, padding: 14, borderBottomWidth: 1, borderBottomColor: brand.line },
   shadow: { shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 3, backgroundColor: '#fbf8f2' },
   body: { padding: 16, gap: 12 },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap' },
@@ -167,7 +169,7 @@ const styles = StyleSheet.create({
   value: { fontFamily: font.medium, fontSize: 15, color: brand.ink },
   codeRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   code: { fontFamily: font.bold, fontSize: 15, color: brand.ink, flexShrink: 1 },
-  primary: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 48, borderRadius: 8, backgroundColor: brand.accent },
+  primary: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 48, borderRadius: 8, backgroundColor: brand.accent, ...glassBtn },
   primaryText: { fontFamily: font.bold, fontSize: 16, color: '#fff' },
   secondary: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 48, borderRadius: 8, borderWidth: 1, borderColor: brand.lineStrong },
   secondaryText: { fontFamily: font.bold, fontSize: 16, color: brand.ink },

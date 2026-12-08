@@ -278,7 +278,7 @@ export function MobileTabBar() {
           </>
         )}
       </AnimatePresence>
-      <nav className="fixed inset-x-0 bottom-0 z-[59] rb-nav-surface border-t border-[var(--nav-border)] bg-[var(--nav-bg)] px-1.5 pt-1.5 lg:hidden" style={{ paddingBottom: "max(0.375rem, env(safe-area-inset-bottom))" }}>
+      <nav className="rb-tabbar fixed inset-x-0 bottom-0 z-[59] rb-nav-surface border-t border-[var(--nav-border)] bg-[var(--nav-bg)] px-1.5 pt-1.5 lg:hidden" style={{ paddingBottom: "max(0.375rem, env(safe-area-inset-bottom))" }}>
         <ul className={cn("grid", moreNav.length > 0 ? "grid-cols-5" : "grid-cols-4")}>
           <WithPath>
             {(path) => {

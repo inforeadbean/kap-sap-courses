@@ -9,7 +9,7 @@ import { View } from 'react-native';
 
 import { PosterIntro } from '@/components/poster-intro';
 import { AuthProvider, useAuth } from '@/lib/auth';
-import { brand, isMinimal, isRoyal } from '@/lib/brand';
+import { brand, isGlass, isMinimal, isRoyal } from '@/lib/brand';
 import { LangProvider } from '@/lib/i18n';
 
 SplashScreen.preventAutoHideAsync();
@@ -17,10 +17,12 @@ SplashScreen.preventAutoHideAsync();
 function Routes() {
   const { ready, session } = useAuth();
 
-  // Only the font of the current look is loaded: Inter (Minimal, like the website), Urbanist (KAP / Royal Purple)
+  // Only the font of the current look is loaded: Urbanist (Glass), Inter (Minimal, like the website), Urbanist (KAP / Royal Purple)
   // or Manrope (Ocean Blue). If a font cannot load we carry on with the phone font.
   const [fontsLoaded, fontError] = useFonts(
-    isMinimal
+    isGlass
+      ? { Urbanist_400Regular, Urbanist_500Medium, Urbanist_600SemiBold, Urbanist_700Bold, Urbanist_800ExtraBold }
+      : isMinimal
       ? { Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold }
       : isRoyal
         ? { Urbanist_400Regular, Urbanist_500Medium, Urbanist_600SemiBold, Urbanist_700Bold, Urbanist_800ExtraBold }

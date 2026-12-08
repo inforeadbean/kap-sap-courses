@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
-import { brand, font } from '@/lib/brand';
+import { brand, font, cardSurface } from '@/lib/brand';
 import { FEATURES } from '@/lib/features';
 import { ago, compact } from '@/lib/community';
 import { minutes, rupees } from '@/lib/format';
@@ -110,7 +110,7 @@ const styles = StyleSheet.create({
   videoTitle: { fontFamily: font.bold, fontSize: 14.5, lineHeight: 21, color: brand.ink },
   sub: { fontFamily: font.medium, fontSize: 12.5, color: brand.muted },
 
-  tile: { flexDirection: 'row', minHeight: 150, borderRadius: 16, backgroundColor: brand.surface, borderWidth: 1, borderColor: brand.line, overflow: 'hidden' },
+  tile: { ...cardSurface, flexDirection: 'row', minHeight: 150, overflow: 'hidden' },
   tileCover: { alignSelf: 'stretch', backgroundColor: brand.ink },
   kind: { position: 'absolute', left: 8, top: 8, flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: 'rgba(11,11,15,0.78)', borderRadius: 7, paddingHorizontal: 7, paddingVertical: 3 },
   liveDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#fff' },

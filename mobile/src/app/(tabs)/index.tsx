@@ -8,13 +8,14 @@ import { Icon } from '@/components/icon';
 import { Heading, TabPage } from '@/components/kap';
 import { VideoCard, VideoThumb } from '@/components/media-cards';
 import { openLesson } from '@/components/course-page';
+import { GradFill } from '@/components/glass';
 import { Bar, Button } from '@/components/ui';
 import { assetUrl } from '@/lib/assets';
 import { useAuth } from '@/lib/auth';
-import { brand, font, iconTone } from '@/lib/brand';
-import { clock, DEFAULT_COVER, summarize, useMyCourses, type Mine } from '@/lib/courses';
+import { brand, cardSurface, font, glass, isGlass } from '@/lib/brand';
+import { DEFAULT_COVER, summarize, useMyCourses, type Mine } from '@/lib/courses';
 import { FEATURES } from '@/lib/features';
-import { rupees } from '@/lib/format';
+import { minutes, rupees } from '@/lib/format';
 import { buyCourse, openVideo, type FeaturedCourse, type HomeData, type Testimonial } from '@/lib/home';
 import { useFmt, useT } from '@/lib/i18n';
 import { useApi, useWrite } from '@/lib/use-api';
@@ -30,16 +31,20 @@ export default function Home() {
   const home = useApi<HomeData>('/home');
   const mine = useMyCourses();
   const d = home.data;
+  const { session } = useAuth();
   const reload = async () => {
     await Promise.all([home.reload(), mine.reload()]);
   };
+  const summaries = mine.courses.map(summarize);
+  const hour = Number(new Date().toLocaleString('en-GB', { hour: 'numeric', hour12: false, timeZone: 'Asia/Kolkata' }));
+  const hello = hour < 12 ? t.greet.morning : hour < 17 ? t.greet.afternoon : t.greet.evening;
 
   return (
-    <TabPage onRefresh={reload}>
+    <TabPage onRefresh={reload} hello={session ? { kicker: `${hello} 👋`, name: session.user.name } : undefined}>
       <Greeting week={mine.enrollment ? t.home.week(mine.enrollment.currentWeek, mine.enrollment.program.durationWeeks) : null} />
-      <Learning courses={mine.courses.map(summarize)} />
-
-      <EventsStrip />
+      {/* The hero banner is the first slide, then MD Sir's posters and the next event; slides every 5 s */}
+      <EventsStrip bare lead={<Hero courses={summaries} />} />
+      <Learning courses={summaries} />
 
       <Heading>{A.featured}</Heading>
       {d ? d.featured.map((c) => <CourseCard key={c.slug} course={c} />) : <ActivityIndicator color={brand.accent} style={{ marginVertical: 24 }} />}
@@ -97,43 +102,64 @@ function CourseCard({ course: c }: { course: FeaturedCourse }) {
   const { fmtDay } = useFmt();
   const write = useWrite();
   const details = () => router.push({ pathname: '/course-info/[slug]', params: { slug: c.slug } });
-  const meta = [c.kind === 'program' ? `${A.weeks(c.durationWeeks ?? 16)}${FEATURES.live ? ` · ${A.liveClasses}` : ''}` : A.selfPaced, A.lessons(c.lessons), c.level].filter(Boolean).join(' · ');
+  const kind = c.kind === 'program' ? (FEATURES.live ? A.kindLive : A.kindProgram) : A.kindSelf;
 
   return (
     <View style={styles.course}>
-      <Pressable accessibilityRole="button" accessibilityLabel={`${c.title}, view details`} onPress={details}>
-        <View style={styles.cover}>
-          {c.coverUrl ? <Image source={{ uri: c.coverUrl }} contentFit="cover" style={StyleSheet.absoluteFill} /> : null}
-          <LinearGradient colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.65)']} style={StyleSheet.absoluteFill} />
-          <View style={styles.kindChip}>
-            <Text style={styles.kindText}>{c.kind === 'program' ? (FEATURES.live ? A.kindLive : A.kindProgram) : A.kindSelf}</Text>
+      {/* Photo inset in the glass card, with glass chips on it: kind on top, coach and price at the bottom */}
+      <Pressable accessibilityRole="button" accessibilityLabel={`${c.title}, ${A.viewDetails}`} onPress={details} style={styles.cover}>
+        {c.coverUrl ? <Image source={{ uri: c.coverUrl }} contentFit="cover" style={StyleSheet.absoluteFill} transition={200} /> : null}
+        <LinearGradient colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.35)']} locations={[0.5, 1]} style={StyleSheet.absoluteFill} />
+        <View style={[styles.glassChip, { position: 'absolute', top: 10, left: 10 }]}>
+          <Text style={styles.glassChipText}>{kind}</Text>
+        </View>
+        <View style={styles.coverFoot}>
+          <View style={styles.glassChip}>
+            <Image source={require('../../../assets/photos/md-bobby-singh.webp')} contentFit="cover" style={styles.coachDot} />
+            <Text style={styles.glassChipText} numberOfLines={1}>
+              Bobby Singh
+            </Text>
           </View>
-          <Text style={styles.coverTitle} numberOfLines={2}>
-            {c.title}
-          </Text>
+          {c.owned ? (
+            <View style={[styles.priceChip, { backgroundColor: brand.ok }]}>
+              <Icon name="checkmark-circle" size={14} color="#fff" />
+              <Text style={styles.priceChipText}>{t.courses.enrolled}</Text>
+            </View>
+          ) : c.price ? (
+            <View style={styles.priceChip}>
+              <GradFill />
+              <Text style={styles.priceChipText}>{rupees(c.price)}</Text>
+            </View>
+          ) : null}
         </View>
       </Pressable>
       <View style={styles.courseBody}>
+        <Text style={styles.courseTitle} numberOfLines={2}>
+          {c.title}
+        </Text>
         {c.tagline ? (
-          <Text style={styles.tagline} numberOfLines={3}>
+          <Text style={styles.tagline} numberOfLines={2}>
             {c.tagline}
           </Text>
         ) : null}
-        <Text style={styles.meta}>{meta}</Text>
+        <View style={styles.facts}>
+          <Fact icon="book-outline" text={A.lessons(c.lessons)} />
+          {c.durationSec ? <Fact icon="time-outline" text={minutes(c.durationSec)} /> : c.kind === 'program' ? <Fact icon="calendar-outline" text={A.weeks(c.durationWeeks ?? 16)} /> : null}
+          {c.learners ? <Fact icon="people-outline" text={A.learners(c.learners)} /> : null}
+        </View>
         {c.nextBatch ? (
           <View style={styles.batch}>
-            <Icon name="calendar-outline" size={16} color={brand.ink} />
-            <Text style={styles.batchText}>
-              {A.batchStarts(c.nextBatch.name.split(' · ')[0], fmtDay(c.nextBatch.startDate), c.nextBatch.seatsLeft)}
-            </Text>
+            <Icon name="calendar-outline" size={16} color={brand.accent} />
+            <Text style={styles.batchText}>{A.batchStarts(c.nextBatch.name.split(' · ')[0], fmtDay(c.nextBatch.startDate), c.nextBatch.seatsLeft)}</Text>
           </View>
         ) : null}
-        <View style={styles.priceRow}>
-          <Text style={styles.price}>{c.price ? rupees(c.price) : A.priceOnRequest}</Text>
-          {c.mrp ? <Text style={styles.mrp}>{rupees(c.mrp)}</Text> : null}
-          {c.price ? <Text style={styles.gst}>{A.gst}</Text> : null}
-        </View>
-        {c.owned ? <Text style={styles.owned}>{A.enrolled}</Text> : null}
+        {!c.owned ? (
+          <View style={styles.priceRow}>
+            <Text style={styles.price}>{c.price ? rupees(c.price) : A.priceOnRequest}</Text>
+            {c.mrp ? <Text style={styles.mrp}>{rupees(c.mrp)}</Text> : null}
+            {c.price ? <Text style={styles.gst}>{A.gst}</Text> : null}
+          </View>
+        ) : null}
         <View style={styles.actions}>
           <Button small variant="quiet" label={A.viewDetails} onPress={details} style={{ flex: 1 }} />
           {c.owned ? (
@@ -143,6 +169,15 @@ function CourseCard({ course: c }: { course: FeaturedCourse }) {
           )}
         </View>
       </View>
+    </View>
+  );
+}
+
+function Fact({ icon, text }: { icon: 'book-outline' | 'time-outline' | 'people-outline' | 'calendar-outline'; text: string }) {
+  return (
+    <View style={styles.fact}>
+      <Icon name={icon} size={15} color={brand.muted} />
+      <Text style={styles.factText}>{text}</Text>
     </View>
   );
 }
@@ -193,160 +228,158 @@ function StoryCard({ story: s }: { story: HomeData['story'] }) {
   );
 }
 
-/** "Good morning, Ritesh" with today's date and, in the program, the week chip (website dashboard header). */
+/** Today's date and, in the program, the week chip (the welcome line itself is in the top bar). */
 function Greeting({ week }: { week: string | null }) {
-  const { t } = useT();
   const { fmtDayLong } = useFmt();
-  const { session } = useAuth();
-  const hour = Number(new Date().toLocaleString('en-GB', { hour: 'numeric', hour12: false, timeZone: 'Asia/Kolkata' }));
-  const hello = hour < 12 ? t.greet.morning : hour < 17 ? t.greet.afternoon : t.greet.evening;
-  const first = session?.user.name.split(' ')[0] ?? '';
   return (
-    <View style={ls.greet}>
-      <Text style={ls.hello}>
-        {hello}
-        {first ? `, ${first}` : ''}
-      </Text>
-      <View style={ls.greetRow}>
-        <Text style={ls.muted}>{fmtDayLong(new Date())}</Text>
-        {week ? (
-          <View style={ls.weekChip}>
-            <Text style={ls.weekText}>{week}</Text>
-          </View>
-        ) : null}
+    <View style={ls.greetRow}>
+      <View style={ls.dateChip}>
+        <Icon name="calendar-clear-outline" size={15} color={brand.accent} />
+        <Text style={ls.dateText}>{fmtDayLong(new Date())}</Text>
       </View>
+      {week ? (
+        <View style={ls.weekChip}>
+          <Text style={ls.weekText}>{week}</Text>
+        </View>
+      ) : null}
     </View>
   );
 }
 
 /**
- * The website dashboard's two learning cards: "Carry on where you stopped" (photo, the lesson with its watched bar,
- * Up next, Resume lesson) and the course progress with the next goal. Hidden when the student has no course yet.
+ * The big banner at the top of Home (like the hero cards in the reference shots): red-to-coral gradient, MD Sir's
+ * photo melting into it on the right, the program promise and one white button that carries on the lesson
+ * (or opens My learning / Courses).
+ */
+function Hero({ courses }: { courses: Mine[] }) {
+  const { t } = useT();
+  const A = t.app;
+  const focus = courses.find((m) => m.resume && m.resume.watchedSec > 0) ?? courses.find((m) => m.resume);
+  const resume = focus?.resume ?? null;
+  const go = () => (resume ? openLesson(resume, t.learn.lockedToast) : router.push(courses.length ? '/learn' : '/courses'));
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={`${A.heroTitle}. ${resume ? A.heroContinue : A.heroStart}`} onPress={go} style={({ pressed }) => [hs.card, pressed && { transform: [{ scale: 0.99 }] }]}>
+      <GradFill deep />
+      <View style={hs.photo}>
+        <Image source={require('../../../assets/photos/md-bobby-singh.webp')} contentFit="cover" contentPosition="top" style={StyleSheet.absoluteFill} />
+        <LinearGradient colors={['#e0303a', 'rgba(224,48,58,0)']} start={{ x: 0, y: 0.5 }} end={{ x: 0.6, y: 0.5 }} style={StyleSheet.absoluteFill} />
+      </View>
+      {/* Soft glass circles for depth */}
+      <View style={[hs.bubble, { width: 140, height: 140, left: -50, bottom: -60 }]} />
+      <View style={[hs.bubble, { width: 70, height: 70, left: 120, top: -28 }]} />
+      <View style={hs.body}>
+        <View style={hs.kicker}>
+          <Text style={hs.kickerText}>{A.heroKicker}</Text>
+        </View>
+        <Text style={hs.title}>{A.heroTitle}</Text>
+        <Text style={hs.sub} numberOfLines={3}>
+          {A.heroSub}
+        </Text>
+        <View style={hs.cta}>
+          <Text style={hs.ctaText}>{resume ? A.heroContinue : A.heroStart}</Text>
+          <Icon name="arrow-forward" size={15} color={brand.accent} />
+        </View>
+      </View>
+    </Pressable>
+  );
+}
+
+/**
+ * "Continue learning", kept small (user, Dec 8): one slim card with the course photo, the lesson to carry on, a thin
+ * bar with the course progress, and a round play button. Tapping it opens the lesson (or My learning when every open
+ * lesson is watched). Hidden when the student has no course yet.
  */
 function Learning({ courses }: { courses: Mine[] }) {
   const { t } = useT();
   const H = t.home;
+  const A = t.app;
   if (!courses.length) return null;
   // The course to carry on: one with a lesson already started, else the first with an open lesson.
   const focus = courses.find((m) => m.resume && m.resume.watchedSec > 0) ?? courses.find((m) => m.resume) ?? courses[0];
-  const { course, all, resume, pct, done, modules } = focus;
+  const { course, all, resume, pct, done } = focus;
   const n = resume ? all.findIndex((l) => l.id === resume.id) + 1 : 0;
-  const upNext = resume ? all.slice(n, n + 3) : [];
   const photo = assetUrl(course.cover || DEFAULT_COVER);
-  const goal = modules.find((m) => m.lessons.some((l) => !l.completed));
-  const goalLeft = goal ? goal.lessons.filter((l) => !l.completed).length : 0;
+  const go = () => (resume ? openLesson(resume, t.learn.lockedToast) : router.push('/learn'));
+  const title = resume ? resume.title : H.resumeNone;
+  const line = resume ? `${course.title} · ${H.lessonOf(n, all.length)}` : `${course.title} · ${H.lessonsDone(done, all.length)}`;
 
   return (
     <>
-      <View style={ls.card}>
-        <View style={ls.photo}>
-          {photo ? <Image source={{ uri: photo }} contentFit="cover" style={StyleSheet.absoluteFill} transition={200} /> : null}
-        </View>
-        <View style={ls.body}>
-          <Text style={ls.eyebrow}>{resume ? (resume.watchedSec > 0 ? H.resumeWhere : H.resumeStart) : H.resumeNone}</Text>
-          {resume ? (
-            <>
-              <Text style={ls.small} numberOfLines={1}>
-                {course.title} · {H.lessonOf(n, all.length)}
-              </Text>
-              <Text style={ls.title} numberOfLines={2}>
-                {resume.title}
-              </Text>
-              {resume.durationSec > 0 ? (
-                <View style={{ gap: 6 }}>
-                  <Bar pct={(resume.watchedSec / resume.durationSec) * 100} thin />
-                  <Text style={ls.small}>{H.watchedOf(clock(resume.watchedSec), clock(resume.durationSec))}</Text>
-                </View>
-              ) : null}
-              <Pressable accessibilityRole="button" onPress={() => openLesson(resume, t.learn.lockedToast)} style={({ pressed }) => [ls.primary, pressed && { backgroundColor: brand.accentDark }]}>
-                <Icon name="play" size={16} color="#fff" />
-                <Text style={ls.primaryText}>{resume.watchedSec > 0 ? H.resumeCta : H.startCta}</Text>
-              </Pressable>
-            </>
-          ) : (
-            <Text style={ls.muted}>{H.resumeEmptyTitle}</Text>
-          )}
-        </View>
-        {upNext.length ? (
-          <View style={ls.next}>
-            <Text style={ls.label}>{H.upNext}</Text>
-            {upNext.map((l) => (
-              <Pressable key={l.id} accessibilityRole="button" onPress={() => openLesson(l, t.learn.lockedToast)} style={ls.nextRow}>
-                <Icon name={l.locked ? 'lock-closed-outline' : 'play-circle-outline'} size={18} color={iconTone} />
-                <Text style={[ls.nextTitle, l.locked && { color: brand.muted }]} numberOfLines={1}>
-                  {l.title}
-                </Text>
-                <Text style={ls.small}>{l.locked ? H.opensLater : clock(l.durationSec)}</Text>
-              </Pressable>
-            ))}
-          </View>
-        ) : null}
-      </View>
-
-      <View style={[ls.card, ls.progress]}>
-        <View style={ls.progressTop}>
-          <View style={{ flex: 1 }}>
-            <Text style={ls.label}>{H.progress}</Text>
-            <Text style={ls.small}>{H.lessonsDone(done, all.length)}</Text>
-          </View>
-          <Text style={ls.pct}>{pct}%</Text>
-        </View>
-        <Bar pct={pct} tone={pct >= 100 ? 'good' : undefined} />
-        {goal ? (
-          <View style={ls.goal}>
-            <Icon name="flag-outline" size={18} color={iconTone} />
+      <Heading>{A.continueTitle}</Heading>
+      <Pressable accessibilityRole="button" accessibilityLabel={`${title}. ${line}`} onPress={go} style={({ pressed }) => [ls.card, pressed && { opacity: 0.9 }]}>
+        <View style={ls.thumb}>{photo ? <Image source={{ uri: photo }} contentFit="cover" style={StyleSheet.absoluteFill} transition={200} /> : null}</View>
+        <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
+          <Text style={ls.title} numberOfLines={1}>
+            {title}
+          </Text>
+          <Text style={ls.small} numberOfLines={1}>
+            {line}
+          </Text>
+          <View style={ls.barRow}>
             <View style={{ flex: 1 }}>
-              <Text style={ls.label}>{H.nextGoal}</Text>
-              <Text style={ls.goalText}>{H.finishPart(goal.title, goalLeft)}</Text>
+              <Bar pct={pct} thin tone={pct >= 100 ? 'good' : undefined} />
             </View>
+            <Text style={ls.pct}>{pct}%</Text>
           </View>
-        ) : null}
-      </View>
+        </View>
+        <View style={ls.play}>
+          {isGlass ? <GradFill /> : null}
+          <Icon name={resume ? 'play' : 'arrow-forward'} size={18} color="#fff" />
+        </View>
+      </Pressable>
     </>
   );
 }
 
+const hs = StyleSheet.create({
+  card: { flex: 1, minHeight: 214, borderRadius: 26, overflow: 'hidden', boxShadow: glass.glow, borderWidth: 1, borderColor: 'rgba(255,255,255,0.35)' },
+  photo: { position: 'absolute', top: 0, bottom: 0, right: 0, width: '46%' },
+  bubble: { position: 'absolute', borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.12)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.25)' },
+  body: { width: '64%', padding: 18, gap: 8 },
+  kicker: { alignSelf: 'flex-start', backgroundColor: 'rgba(255,255,255,0.22)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.4)', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
+  kickerText: { fontFamily: font.heavy, fontSize: 10.5, letterSpacing: 1, color: '#fff' },
+  title: { fontFamily: font.heavy, fontSize: 23, lineHeight: 27, color: '#fff', letterSpacing: -0.3 },
+  sub: { fontFamily: font.medium, fontSize: 13.5, lineHeight: 18, color: 'rgba(255,255,255,0.88)' },
+  cta: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', marginTop: 4, backgroundColor: '#fff', borderRadius: 14, paddingHorizontal: 14, paddingVertical: 10, boxShadow: '0px 6px 14px -6px rgba(0,0,0,0.3)' },
+  ctaText: { fontFamily: font.heavy, fontSize: 14.5, color: brand.accent },
+});
+
 const ls = StyleSheet.create({
-  greet: { gap: 4, marginTop: 2 },
-  hello: { fontFamily: font.bold, fontSize: 24, lineHeight: 30, color: brand.ink, letterSpacing: -0.3 },
-  greetRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 },
-  weekChip: { backgroundColor: brand.okBg, borderRadius: 6, paddingHorizontal: 8, paddingVertical: 3 },
-  weekText: { fontFamily: font.medium, fontSize: 13, color: brand.ok },
-  muted: { fontFamily: font.regular, fontSize: 15, lineHeight: 21, color: brand.muted },
-  small: { fontFamily: font.regular, fontSize: 13.5, color: brand.muted },
-  label: { fontFamily: font.medium, fontSize: 13, color: brand.muted },
-  card: { backgroundColor: brand.surface, borderRadius: 12, borderWidth: 1, borderColor: brand.line, overflow: 'hidden' },
-  photo: { aspectRatio: 16 / 7, backgroundColor: brand.track },
-  body: { padding: 16, gap: 8 },
-  eyebrow: { fontFamily: font.bold, fontSize: 13.5, color: brand.accent },
-  title: { fontFamily: font.bold, fontSize: 19, lineHeight: 25, color: brand.ink },
-  primary: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 48, borderRadius: 8, backgroundColor: brand.accent, marginTop: 4 },
-  primaryText: { fontFamily: font.bold, fontSize: 16, color: '#fff' },
-  next: { borderTopWidth: 1, borderTopColor: brand.line, paddingHorizontal: 16, paddingVertical: 12, gap: 4 },
-  nextRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 40 },
-  nextTitle: { flex: 1, fontFamily: font.medium, fontSize: 15, color: brand.ink },
-  progress: { padding: 16, gap: 12 },
-  progressTop: { flexDirection: 'row', alignItems: 'flex-end', gap: 12 },
-  pct: { fontFamily: font.heavy, fontSize: 30, color: brand.ink, letterSpacing: -0.5 },
-  goal: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, padding: 12, borderRadius: 8, backgroundColor: '#f6f6f7' },
-  goalText: { fontFamily: font.medium, fontSize: 15, lineHeight: 21, color: brand.ink },
+  greetRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginTop: -4 },
+  dateChip: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(255,255,255,0.7)', borderWidth: 1, borderColor: glass.edge, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
+  dateText: { fontFamily: font.bold, fontSize: 13.5, color: brand.ink },
+  weekChip: { backgroundColor: brand.okBg, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 7 },
+  weekText: { fontFamily: font.bold, fontSize: 13, color: brand.ok },
+  card: { ...cardSurface, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 10 },
+  thumb: { width: 58, height: 58, borderRadius: 14, overflow: 'hidden', backgroundColor: brand.track },
+  title: { fontFamily: font.heavy, fontSize: 15.5, lineHeight: 20, color: brand.ink },
+  small: { fontFamily: font.medium, fontSize: 12.5, color: brand.muted },
+  barRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 3 },
+  pct: { fontFamily: font.bold, fontSize: 12.5, color: brand.ink },
+  play: { width: 44, height: 44, borderRadius: 22, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: brand.accent, paddingLeft: 2, boxShadow: isGlass ? glass.glow : undefined },
 });
 
 const styles = StyleSheet.create({
   bleed: { marginHorizontal: -16 },
   row: { gap: 12, paddingHorizontal: 16 },
-  errorBox: { gap: 10, padding: 14, borderRadius: 12, backgroundColor: brand.surface, borderWidth: 1, borderColor: brand.line },
+  errorBox: { ...cardSurface, gap: 10, padding: 14 },
   errorText: { fontFamily: font.medium, fontSize: 15, color: brand.ink },
 
-  course: { borderRadius: 12, backgroundColor: brand.surface, borderWidth: 1, borderColor: brand.line, overflow: 'hidden' },
-  cover: { height: 170, backgroundColor: brand.ink, justifyContent: 'flex-end', padding: 14 },
-  kindChip: { position: 'absolute', top: 12, left: 12, backgroundColor: 'rgba(11,11,15,0.75)', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 4 },
-  kindText: { fontFamily: font.heavy, fontSize: 11, letterSpacing: 1.2, color: '#fff' },
-  coverTitle: { fontFamily: font.heavy, fontSize: 24, lineHeight: 28, color: '#fff' },
+  course: { ...cardSurface, overflow: 'hidden' },
+  cover: { height: 178, margin: 8, marginBottom: 0, borderRadius: 16, overflow: 'hidden', backgroundColor: brand.track },
+  coverFoot: { position: 'absolute', left: 10, right: 10, bottom: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  glassChip: { flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1, backgroundColor: 'rgba(255,255,255,0.82)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.95)', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 },
+  glassChipText: { fontFamily: font.bold, fontSize: 12, color: brand.ink, letterSpacing: 0.2 },
+  coachDot: { width: 20, height: 20, borderRadius: 10, marginLeft: -4 },
+  priceChip: { flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 999, overflow: 'hidden', paddingHorizontal: 12, paddingVertical: 6, borderWidth: 1, borderColor: 'rgba(255,255,255,0.6)' },
+  priceChipText: { fontFamily: font.heavy, fontSize: 13.5, color: '#fff' },
   courseBody: { padding: 14, gap: 8 },
-  tagline: { fontFamily: font.medium, fontSize: 15, lineHeight: 21, color: brand.ink },
-  meta: { fontFamily: font.bold, fontSize: 13, color: brand.muted },
-  batch: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', backgroundColor: brand.bg, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 6 },
+  courseTitle: { fontFamily: font.heavy, fontSize: 20, lineHeight: 25, color: brand.ink, letterSpacing: -0.2 },
+  tagline: { fontFamily: font.medium, fontSize: 14.5, lineHeight: 20, color: brand.muted },
+  facts: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
+  fact: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  factText: { fontFamily: font.bold, fontSize: 13.5, color: brand.muted },
+  batch: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', backgroundColor: brand.tint, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 7 },
   batchText: { fontFamily: font.bold, fontSize: 13, color: brand.ink, flexShrink: 1 },
   priceRow: { flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', gap: 8, marginTop: 2 },
   price: { fontFamily: font.heavy, fontSize: 24, color: brand.ink },
@@ -356,17 +389,17 @@ const styles = StyleSheet.create({
   actions: { flexDirection: 'row', gap: 10, marginTop: 4 },
 
   play: { width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(224,20,38,0.92)', alignItems: 'center', justifyContent: 'center', paddingLeft: 3 },
-  channel: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, minHeight: 64, borderRadius: 12, backgroundColor: brand.surface, borderWidth: 1, borderColor: brand.line },
+  channel: { ...cardSurface, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, minHeight: 64 },
   channelTitle: { fontFamily: font.bold, fontSize: 15.5, color: brand.ink },
   channelSub: { fontFamily: font.medium, fontSize: 13, color: brand.muted },
 
-  testimonial: { width: 230, borderRadius: 12, backgroundColor: brand.surface, borderWidth: 1, borderColor: brand.line, overflow: 'hidden' },
+  testimonial: { ...cardSurface, width: 230, overflow: 'hidden' },
   testimonialBody: { padding: 12, gap: 4 },
   quote: { fontFamily: font.medium, fontSize: 14, lineHeight: 20, color: brand.ink, minHeight: 60 },
   who: { fontFamily: font.heavy, fontSize: 14.5, color: brand.ink, marginTop: 4 },
   whoSub: { fontFamily: font.medium, fontSize: 12.5, color: brand.muted },
 
-  story: { borderRadius: 12, overflow: 'hidden', marginBottom: 8 },
+  story: { borderRadius: 24, overflow: 'hidden', marginBottom: 8, boxShadow: glass.shadow },
   storyMedia: { height: 200, alignItems: 'center', justifyContent: 'center' },
   storyPlay: { width: 60, height: 60, borderRadius: 30 },
   storyBody: { padding: 16, paddingTop: 4, gap: 6 },

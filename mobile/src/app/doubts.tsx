@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { TabPage } from '@/components/kap';
 import { Async, Button, Field, PageTitle, Pill, SearchBox, Segmented, ShowMore } from '@/components/ui';
 import { ApiError } from '@/lib/api';
-import { brand, font } from '@/lib/brand';
+import { brand, font, cardSurface } from '@/lib/brand';
 import { matches } from '@/lib/courses';
 import { FEATURES } from '@/lib/features';
 import { useFmt, useT } from '@/lib/i18n';
@@ -153,7 +153,7 @@ function QuestionCard({ d, when }: { d: Doubt; when: string }) {
 }
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: brand.surface, borderRadius: 12, borderWidth: 1, borderColor: brand.line, padding: 16, gap: 14 },
+  card: { ...cardSurface, padding: 16, gap: 14 },
   section: { fontFamily: font.bold, fontSize: 17, color: brand.ink, marginTop: 4 },
   label: { fontFamily: font.medium, fontSize: 15, color: brand.ink },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },

@@ -7,7 +7,7 @@ import { Icon } from '@/components/icon';
 import { Heading, Pills, TabPage } from '@/components/kap';
 import { Async, Button, Chips, Empty, Pill, text } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
-import { brand, font } from '@/lib/brand';
+import { brand, font, cardSurface } from '@/lib/brand';
 import { canJoinNow, minutes } from '@/lib/format';
 import { joinClass } from '@/lib/notify';
 import type { ClassSession } from '@/lib/types';
@@ -166,7 +166,7 @@ const styles = StyleSheet.create({
   dayHead: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 },
   todayTag: { fontFamily: font.heavy, fontSize: 11, letterSpacing: 1, color: '#fff', backgroundColor: brand.accent, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2, overflow: 'hidden' },
   dayText: { fontFamily: font.heavy, fontSize: 16, color: brand.ink },
-  classCard: { flexDirection: 'row', minHeight: 124, backgroundColor: brand.surface, borderRadius: 16, overflow: 'hidden', borderWidth: 1, borderColor: brand.line },
+  classCard: { ...cardSurface, flexDirection: 'row', minHeight: 124, overflow: 'hidden' },
   classCardDark: { backgroundColor: brand.ink, borderColor: brand.ink },
   photo: { alignSelf: 'stretch', backgroundColor: brand.ink },
   photoShade: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(0,0,0,0.12)' },

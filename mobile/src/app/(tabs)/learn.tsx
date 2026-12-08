@@ -1,4 +1,5 @@
 import { Image } from 'expo-image';
+import { BtnFill } from '@/components/glass';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -8,7 +9,7 @@ import { Icon } from '@/components/icon';
 import { TabPage } from '@/components/kap';
 import { Async, Bar, PageTitle, SearchBox, Segmented, ShowMore } from '@/components/ui';
 import { assetUrl } from '@/lib/assets';
-import { brand, font } from '@/lib/brand';
+import { brand, font, cardSurface, glassBtn, softFill } from '@/lib/brand';
 import { clock, DEFAULT_COVER, matches, summarize, useMyCourses, type Mine } from '@/lib/courses';
 import { useT } from '@/lib/i18n';
 
@@ -38,7 +39,10 @@ export default function Learn() {
     <TabPage onRefresh={data.reload}>
       <Async loading={data.loading} error={data.error} onRetry={data.reload}>
         {only ? (
-          <CoursePage mine={only} />
+          <>
+            <PageTitle title={t.learn.title} sub={t.learn.sub} />
+            <CoursePage mine={only} />
+          </>
         ) : (
           <>
             <PageTitle title={t.learn.title} sub={t.learn.sub} />
@@ -101,7 +105,7 @@ function CourseCard({ mine }: { mine: Mine }) {
         </Text>
         {resume ? (
           <View style={styles.next}>
-            <Icon name="play-circle-outline" size={20} color={brand.muted} />
+            <Icon name="play-circle" size={30} color={brand.accent} />
             <View style={{ flex: 1, minWidth: 0 }}>
               <Text style={styles.label}>{t.home.upNext}</Text>
               <Text style={styles.nextTitle} numberOfLines={1}>
@@ -123,7 +127,8 @@ function CourseCard({ mine }: { mine: Mine }) {
         </View>
         <Bar pct={pct} tone={pct >= 100 ? 'good' : undefined} />
         <View style={styles.btn}>
-          <Icon name="play" size={15} color="#fff" />
+          <BtnFill />
+          <Icon name="play" size={19} color="#fff" />
           <Text style={styles.btnText}>{cta}</Text>
         </View>
       </View>
@@ -133,19 +138,19 @@ function CourseCard({ mine }: { mine: Mine }) {
 
 const styles = StyleSheet.create({
   none: { fontFamily: font.regular, fontSize: 16, color: brand.muted, textAlign: 'center', padding: 28, borderWidth: 1, borderStyle: 'dashed', borderColor: brand.lineStrong, borderRadius: 12 },
-  card: { backgroundColor: brand.surface, borderRadius: 12, borderWidth: 1, borderColor: brand.line, overflow: 'hidden' },
-  photo: { margin: 14, marginBottom: 0, aspectRatio: 16 / 9, borderRadius: 8, overflow: 'hidden', backgroundColor: brand.track },
-  kind: { position: 'absolute', left: 10, top: 10, backgroundColor: 'rgba(255,255,255,0.95)', borderRadius: 6, paddingHorizontal: 8, paddingVertical: 3 },
-  kindText: { fontFamily: font.medium, fontSize: 12, color: brand.ink },
-  body: { padding: 16, gap: 4 },
-  title: { fontFamily: font.bold, fontSize: 19, lineHeight: 25, color: brand.ink },
-  muted: { fontFamily: font.regular, fontSize: 14.5, color: brand.muted },
-  next: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, marginTop: 10, padding: 12, borderRadius: 8, backgroundColor: '#f6f6f7' },
-  label: { fontFamily: font.medium, fontSize: 12.5, color: brand.muted },
-  nextTitle: { fontFamily: font.medium, fontSize: 15.5, color: brand.ink },
+  card: { ...cardSurface, overflow: 'hidden' },
+  photo: { margin: 8, marginBottom: 0, aspectRatio: 16 / 9, borderRadius: 16, overflow: 'hidden', backgroundColor: brand.track },
+  kind: { position: 'absolute', left: 10, top: 10, backgroundColor: 'rgba(255,255,255,0.9)', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 5 },
+  kindText: { fontFamily: font.bold, fontSize: 13, color: brand.ink },
+  body: { padding: 16, gap: 6 },
+  title: { fontFamily: font.heavy, fontSize: 21, lineHeight: 27, color: brand.ink },
+  muted: { fontFamily: font.medium, fontSize: 15, color: brand.muted },
+  next: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 8, padding: 12, borderRadius: 14, backgroundColor: softFill },
+  label: { fontFamily: font.bold, fontSize: 13, color: brand.accent },
+  nextTitle: { fontFamily: font.bold, fontSize: 16, color: brand.ink },
   foot: { gap: 12, padding: 16, borderTopWidth: 1, borderTopColor: brand.line },
   pctRow: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' },
-  pct: { fontFamily: font.heavy, fontSize: 28, color: brand.ink, letterSpacing: -0.5 },
-  btn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 48, borderRadius: 8, backgroundColor: brand.accent },
-  btnText: { fontFamily: font.bold, fontSize: 16, color: '#fff' },
+  pct: { fontFamily: font.heavy, fontSize: 30, color: brand.ink, letterSpacing: -0.5 },
+  btn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, minHeight: 56, borderRadius: 16, backgroundColor: brand.accent, ...glassBtn },
+  btnText: { fontFamily: font.heavy, fontSize: 17.5, color: '#fff' },
 });
