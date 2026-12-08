@@ -8,7 +8,16 @@ export interface User {
   email: string | null;
   phone: string | null;
   role: Role;
+  /** Full URL of the profile photo, or null. */
   avatar: string | null;
+  city?: string | null;
+  state?: string | null;
+  lang?: 'en' | 'hi' | null;
+  /** A proven number / email is the sign-in, so "Complete your profile" shows it read-only. */
+  phoneVerified?: boolean;
+  emailVerified?: boolean;
+  /** A student who still has to fill "Complete your profile" (name, number, email, city, state, language). */
+  needsProfile?: boolean;
 }
 
 export class ApiError extends Error {

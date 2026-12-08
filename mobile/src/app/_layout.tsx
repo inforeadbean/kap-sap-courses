@@ -50,7 +50,11 @@ function Routes() {
             <Stack.Screen name="login" />
             <Stack.Screen name="register" />
           </Stack.Protected>
-          <Stack.Protected guard={!!session} redirectTo="/welcome">
+          {/* "Complete your profile": the only screen while a student's details are missing; later "Edit my details" */}
+          <Stack.Protected guard={!!session}>
+            <Stack.Screen name="complete-profile" />
+          </Stack.Protected>
+          <Stack.Protected guard={!!session && !session.user.needsProfile} redirectTo="/welcome">
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name="course/[slug]" />
             <Stack.Screen name="lesson/[id]" />

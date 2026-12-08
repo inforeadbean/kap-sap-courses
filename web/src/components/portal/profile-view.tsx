@@ -3,7 +3,7 @@
 import { motion } from "motion/react";
 import { useState, useTransition } from "react";
 import Link from "next/link";
-import { ArrowRight, Award, Check, Info, Languages, LogOut, Mail, Palette, Phone, UserRound, Users } from "lucide-react";
+import { ArrowRight, Award, Check, Info, Languages, LogOut, Mail, MapPin, Palette, Pencil, Phone, UserRound, Users } from "lucide-react";
 import { toast } from "sonner";
 import { LangToggle, TextSizePicker, useT, useFmt } from "@/components/i18n";
 import { logout } from "@/lib/actions/auth";
@@ -11,7 +11,8 @@ import { saveReminderPrefs } from "@/lib/actions/student";
 import type { TextSize } from "@/lib/i18n/dict";
 import type { ReminderPrefs, User } from "@/lib/types";
 import { FEATURES } from "@/lib/features";
-import { cn, initials } from "@/lib/utils";
+import { cn } from "@/lib/utils";
+import { Avatar } from "./avatar";
 import { Bar, PageHeader, Section, ToggleRow, btnSecondary, labelCls, panel } from "./ui";
 import { StudentAccentPicker } from "@/components/theme/student-accent-picker";
 
@@ -59,6 +60,7 @@ export function ProfileView({ user, batchName, since, textSize, prefs: initialPr
     { icon: UserRound, label: T.name, value: user.name },
     { icon: Phone, label: T.phone, value: user.phone ?? "—" },
     { icon: Mail, label: T.email, value: user.email ?? "—" },
+    { icon: MapPin, label: `${T.city}, ${T.state}`, value: [user.city, user.state].filter(Boolean).join(", ") || "—" },
     { icon: Users, label: T.batch, value: batchName },
   ];
 
@@ -72,7 +74,7 @@ export function ProfileView({ user, batchName, since, textSize, prefs: initialPr
         <span aria-hidden className="absolute -right-10 -top-12 -z-10 size-40 rounded-full border border-white/20 bg-white/10" />
         <div className="flex flex-col gap-6 @4xl:flex-row @4xl:items-center @4xl:justify-between">
           <div className="flex min-w-0 items-center gap-4">
-            <span className="font-display grid size-[4.5rem] shrink-0 place-items-center rounded-full border-2 border-white/80 bg-white/20 text-2xl font-extrabold text-white backdrop-blur">{initials(user.name)}</span>
+            <Avatar name={user.name} src={user.avatar} className="size-[4.5rem] border-2 border-white/80 bg-white/20 backdrop-blur" textClassName="font-display text-2xl font-extrabold text-white" />
             <div className="min-w-0">
               <h2 className="font-display truncate text-[1.5rem] font-extrabold tracking-[-0.02em] text-white sm:text-[1.8rem]">{user.name}</h2>
               <p className="mt-0.5 text-[15px] text-white/85">
@@ -108,9 +110,14 @@ export function ProfileView({ user, batchName, since, textSize, prefs: initialPr
                 </div>
               ))}
             </dl>
-            <p className="mt-3 flex items-start gap-2 text-sm leading-snug text-fg-muted">
-              <Info className="mt-0.5 size-4 shrink-0" /> {T.changeHint}
-            </p>
+            <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <p className="flex items-start gap-2 text-sm leading-snug text-fg-muted">
+                <Info className="mt-0.5 size-4 shrink-0" /> {T.changeHint}
+              </p>
+              <Link href="/complete-profile?edit=1" className={cn(btnSecondary, "min-h-11 shrink-0 px-4 text-[15px]")}>
+                <Pencil className="size-4" /> {T.editDetails}
+              </Link>
+            </div>
           </Section>
 
           <Section title={T.comfort}>

@@ -101,7 +101,7 @@ class Community
             'name' => $u->name,
             'headline' => $u->headline ?? ($u->isTeam() ? ($u->title ?? 'Kitchen Auto Pilot team') : null),
             'city' => $u->city,
-            'avatarUrl' => $this->url($u->avatar),
+            'avatarUrl' => $u->avatarUrl(),
             'isTeam' => $u->isTeam(),
             'isMe' => $u->id === $viewer->id,
             'isFollowing' => isset($following[$u->id]),

@@ -667,6 +667,20 @@ html:not([data-look="ocean"]) :is(.portal-easy, .admin-ui) :is(input, select, te
   border-radius: 14px;
   box-shadow: var(--glass-shadow-soft);
 }
+/* Drawers and pop-up windows stay solid, so the page behind never shows through their text */
+html:not([data-look="ocean"]) :is(.portal-easy, .admin-ui) [role="dialog"]:is(.bg-surface, .bg-white),
+html:not([data-look="ocean"]) .rb-themed [role="dialog"]:is(.bg-surface, .bg-white) {
+  background-color: #fffaf8;
+}
+/* A box with a mistake keeps a red edge, and a locked (read-only) box looks greyed */
+html:not([data-look="ocean"]) :is(.portal-easy, .admin-ui) :is(input, select, textarea):not([type="checkbox"]):not([type="radio"]):not([type="range"])[aria-invalid="true"] {
+  border-color: var(--color-bean-600);
+  box-shadow: 0 0 0 3px rgb(var(--accent-rgb) / 0.14);
+}
+html:not([data-look="ocean"]) :is(.portal-easy, .admin-ui) input:not([type="checkbox"]):not([type="radio"]):not([type="range"])[readonly] {
+  background-color: rgb(80 40 30 / 0.05);
+  box-shadow: none;
+}
 /* Main buttons: the shared Button, btnPrimary and other solid red buttons get the gradient and a red glow */
 html:not([data-look="ocean"]) :is(.portal-easy, .admin-ui) :is([data-variant="primary"], .bg-bean-600) {
   background-image: var(--glass-grad);

@@ -9,6 +9,7 @@ import { store } from "../api/mock-store";
 import { isDirectLoginIdentifier, matchesSuperAdmin, safeEqual, signMockToken, superAdmin } from "../auth-config";
 import { maskIdentifier, parseIdentifier } from "../utils";
 import type { ActionResult, Role, User } from "../types";
+import { LANG_COOKIE } from "../i18n/dict";
 
 const MOCK_OTP = "123456";
 const RESEND_SECONDS = 30;
@@ -26,14 +27,17 @@ function safeRedirect(path: string | null | undefined, fallback = "/student") {
   return path;
 }
 
-async function setSession(token: string, remember: boolean) {
-  (await cookies()).set(SESSION_COOKIE, token, {
+async function setSession(token: string, remember: boolean, user?: User) {
+  const jar = await cookies();
+  jar.set(SESSION_COOKIE, token, {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
     path: "/",
     ...(remember ? { maxAge: 60 * 60 * 24 * 30 } : {}),
   });
+  // The language picked on "Complete your profile" follows the student to a new phone or browser.
+  if (user?.lang === "en" || user?.lang === "hi") jar.set(LANG_COOKIE, user.lang, { path: "/", sameSite: "lax", maxAge: 60 * 60 * 24 * 365 });
 }
 
 /** Who is logging in, in mock mode. The super admin's phone/email maps to the super admin. */
@@ -132,7 +136,7 @@ export async function verifyOtp(input: {
     }
   }
 
-  await setSession(token, input.remember);
+  await setSession(token, input.remember, user);
   return { ok: true, data: { redirectTo: safeRedirect(input.redirectTo), firstName: firstName(user) } };
 }
 
@@ -176,7 +180,7 @@ export async function passwordLogin(input: {
     }
   }
 
-  await setSession(token, input.remember);
+  await setSession(token, input.remember, user);
   return { ok: true, data: { redirectTo: safeRedirect(input.redirectTo), firstName: firstName(user) } };
 }
 
@@ -236,7 +240,7 @@ export async function googleLogin(input: { credential: string; redirectTo?: stri
       auth: false,
       body: JSON.stringify({ credential: input.credential, device_name: "web" }),
     });
-    await setSession(res.token, true);
+    await setSession(res.token, true, res.user);
     return { ok: true, data: { redirectTo: safeRedirect(input.redirectTo), firstName: firstName(res.user) } };
   } catch (e) {
     if (e instanceof ApiError && e.status === 429) return { ok: false, error: "Too many attempts. Try again in a minute." };

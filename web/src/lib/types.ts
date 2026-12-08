@@ -12,7 +12,16 @@ export interface User {
   email: string | null;
   phone: string | null;
   role: Role;
+  /** Full URL of the profile photo, or null. */
   avatar: string | null;
+  city?: string | null;
+  state?: string | null;
+  lang?: "en" | "hi" | null;
+  /** A proven number / email is the sign-in, so "Complete your profile" shows it read-only. */
+  phoneVerified?: boolean;
+  emailVerified?: boolean;
+  /** A student who still has to fill "Complete your profile" (name, number, email, city, state, language). */
+  needsProfile?: boolean;
 }
 
 export interface Coach {
@@ -223,6 +232,26 @@ export interface StudentRow {
   total: number;
   nextDue: string | null;
   joinedAt: string;
+  /** From "Complete your profile" (empty until the student fills it). */
+  city?: string;
+  state?: string;
+  lang?: "en" | "hi" | null;
+  avatar?: string | null;
+}
+
+/** A student who made an account (Google or WhatsApp sign-up) but is not in a batch yet. */
+export interface SignupRow {
+  id: number;
+  name: string;
+  email: string;
+  phone: string;
+  city: string;
+  state: string;
+  lang: "en" | "hi" | null;
+  avatar: string | null;
+  profileComplete: boolean;
+  isActive: boolean;
+  joinedAt: string;
 }
 
 export interface PaymentRow {
@@ -358,6 +387,9 @@ export interface LearningAnalytics {
 export interface StudentProfile {
   student: StudentRow;
   city: string;
+  state?: string;
+  lang?: "en" | "hi" | null;
+  profileComplete?: boolean;
   businessType: string;
   lastActiveAt: string;
   watchTimeSec: number;

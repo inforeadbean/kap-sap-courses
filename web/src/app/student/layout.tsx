@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { getCurrentUser } from "@/lib/api/data";
 import { LangProvider } from "@/components/i18n";
 import { HelpButton, MobileTabBar, Sidebar, Topbar } from "@/components/portal/shell";
 import { AdminSwitch, UserChip, UserChipSkeleton } from "@/components/portal/user-chip";
@@ -23,7 +25,9 @@ export default function StudentLayout({ children }: LayoutProps<"/student">) {
 }
 
 async function StudentShell({ children }: { children: React.ReactNode }) {
-  const [lang, size] = await Promise.all([getLang(), getTextSize()]);
+  const [lang, size, user] = await Promise.all([getLang(), getTextSize(), getCurrentUser()]);
+  // A student whose details are missing fills "Complete your profile" first (asked once; the photo can be skipped).
+  if (user?.needsProfile) redirect("/complete-profile");
   const chip = (compact = false, dark = false) => (
     <Suspense fallback={<UserChipSkeleton compact={compact} dark={dark} />}>
       <UserChip compact={compact} dark={dark} href="/student/profile" />

@@ -31,6 +31,30 @@ class StudentAdminController extends Controller
         return response()->json(['data' => $this->stats->studentRows($this->stats->studentEnrollments())]);
     }
 
+    /**
+     * GET /admin/signups: students who made an account themselves (Google or WhatsApp sign-up) but are not in a
+     * batch yet, with what they filled on "Complete your profile". Newest first.
+     */
+    public function signups(): JsonResponse
+    {
+        $rows = User::where('role', Role::Student)->whereDoesntHave('enrollments')->latest()->limit(1000)->get()
+            ->map(fn (User $u) => [
+                'id' => $u->id,
+                'name' => $u->name,
+                'email' => (string) $u->email,
+                'phone' => (string) $u->phone,
+                'city' => (string) $u->city,
+                'state' => (string) $u->state,
+                'lang' => $u->lang,
+                'avatar' => $u->avatarUrl(),
+                'profileComplete' => ! $u->needsProfile(),
+                'isActive' => (bool) $u->is_active,
+                'joinedAt' => $u->created_at->toIso8601String(),
+            ]);
+
+        return response()->json(['data' => $rows->values()]);
+    }
+
     /** GET /admin/students/{id}: everything the student profile page shows. Money parts are hidden from coaches. */
     public function show(Request $request, int $id): JsonResponse
     {
@@ -79,7 +103,10 @@ class StudentAdminController extends Controller
 
         return response()->json(['data' => [
             'student' => $this->stats->studentRow($e),
-            'city' => (string) ($lead?->city ?? ''),
+            'city' => (string) ($user->city ?: ($lead?->city ?? '')),
+            'state' => (string) $user->state,
+            'lang' => $user->lang,
+            'profileComplete' => ! $user->needsProfile(),
             'businessType' => '',
             'lastActiveAt' => ($lastActive ?? $user->created_at)->toIso8601String(),
             'watchTimeSec' => (int) $progressRows->sum('watched_sec'),

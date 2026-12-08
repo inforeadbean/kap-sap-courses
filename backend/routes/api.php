@@ -22,6 +22,7 @@ use App\Http\Controllers\Api\V1\LessonController;
 use App\Http\Controllers\Api\V1\StudentController;
 use App\Http\Controllers\Api\V1\MyController;
 use App\Http\Controllers\Api\V1\HomeController;
+use App\Http\Controllers\Api\V1\ProfileController;
 use App\Http\Controllers\Api\V1\ProgramController;
 use App\Http\Controllers\Api\V1\SessionController;
 use Illuminate\Support\Facades\Route;
@@ -32,6 +33,7 @@ Route::prefix('v1')->group(function () {
     Route::get('programs', [ProgramController::class, 'index']);
     Route::get('programs/{slug}', [ProgramController::class, 'show']);
     Route::get('certificates/{code}', [CertificateController::class, 'verify'])->middleware('throttle:60,1');
+    Route::get('avatars/{file}', [ProfileController::class, 'show'])->where('file', '[A-Za-z0-9]{20,64}\\.(jpg|jpeg|png|webp)')->name('avatars.show');
 
     // The video bytes. Authority comes from the signature, which is only issued by /lessons/{id}/stream.
     Route::get('lessons/{id}/video', [LessonController::class, 'video'])->whereNumber('id')->middleware('signed')->name('lessons.video');
@@ -52,6 +54,9 @@ Route::prefix('v1')->group(function () {
     // Signed in (and the account still switched on)
     Route::middleware(['auth:sanctum', 'active'])->group(function () {
         Route::get('me', [AuthController::class, 'me']);
+        Route::put('my/details', [ProfileController::class, 'update']);
+        Route::post('my/photo', [ProfileController::class, 'photo'])->middleware('throttle:20,1');
+        Route::delete('my/photo', [ProfileController::class, 'removePhoto']);
 
         Route::get('my/enrollments', [MyController::class, 'enrollments']);
         Route::get('my/schedule', [MyController::class, 'schedule']);
@@ -147,6 +152,7 @@ Route::prefix('v1')->group(function () {
             Route::get('leads', [LeadAdminController::class, 'index']);
             Route::get('students', [StudentAdminController::class, 'index']);
             Route::get('students/{id}', [StudentAdminController::class, 'show'])->whereNumber('id');
+            Route::get('signups', [StudentAdminController::class, 'signups']);
             Route::get('batches', [BatchAdminController::class, 'index']);
             Route::get('courses', [CourseAdminController::class, 'index']);
             Route::get('courses/{slug}', [CourseAdminController::class, 'show']);

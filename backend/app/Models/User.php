@@ -14,7 +14,7 @@ use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Str;
 use Laravel\Sanctum\HasApiTokens;
 
-#[Fillable(['name', 'email', 'phone', 'username', 'password', 'role', 'title', 'headline', 'city', 'bio', 'avatar', 'is_active', 'referred_by'])]
+#[Fillable(['name', 'email', 'phone', 'username', 'password', 'role', 'title', 'headline', 'city', 'state', 'lang', 'bio', 'avatar', 'is_active', 'referred_by'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -35,6 +35,44 @@ class User extends Authenticatable
     public function isTeam(): bool
     {
         return $this->role->isTeam();
+    }
+
+    /** Fields a student fills on "Complete your profile" after signing in. The photo is optional. */
+    public const PROFILE_FIELDS = ['name', 'phone', 'email', 'city', 'state', 'lang'];
+
+    /** A student who still has to fill "Complete your profile". The team never has to. */
+    public function needsProfile(): bool
+    {
+        if ($this->isTeam()) {
+            return false;
+        }
+        foreach (self::PROFILE_FIELDS as $f) {
+            if (blank($this->{$f})) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Full URL of the profile photo. Uploads live on the public disk under avatars/ and are served by the API
+     * (GET /api/v1/avatars/{file}), so they work behind nginx without a storage link; /photos/... are bundled.
+     */
+    public function avatarUrl(): ?string
+    {
+        $a = $this->avatar;
+        if (! $a) {
+            return null;
+        }
+        if (preg_match('#^https?://#', $a)) {
+            return $a;
+        }
+        if (str_starts_with($a, '/')) {
+            return url($a);
+        }
+
+        return route('avatars.show', ['file' => basename($a)]);
     }
 
     public function enrollments(): HasMany
