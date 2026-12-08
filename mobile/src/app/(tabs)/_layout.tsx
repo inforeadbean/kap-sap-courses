@@ -6,7 +6,8 @@ import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { brand, font, isMinimal } from '@/lib/brand';
+import { Frost } from '@/components/glass';
+import { brand, font, glass, isGlass, isMinimal } from '@/lib/brand';
 import { FEATURES } from '@/lib/features';
 import { useT, type Dict } from '@/lib/i18n';
 
@@ -29,7 +30,7 @@ const TABS: Record<string, { label: (t: Dict) => string; icon: [IconName, IconNa
  */
 const INACTIVE = isMinimal ? brand.muted : 'rgba(255,255,255,0.6)';
 const ACTIVE_ICON = isMinimal ? brand.accent : '#fff';
-const ACTIVE_TEXT = isMinimal ? brand.ink : '#fff';
+const ACTIVE_TEXT = isGlass ? brand.accent : isMinimal ? brand.ink : '#fff';
 const SPRING = { damping: 16, stiffness: 240, mass: 0.7, useNativeDriver: true } as const;
 
 /** True when the phone asks for less motion; follows changes while the app is open. */
@@ -66,20 +67,32 @@ function BottomBar({ state, emitter, navigateToTab }: BarProps) {
   const current = state.routes[state.index]?.name;
   const { t } = useT();
 
+  const items = state.routes.map((route) => {
+    const tab = TABS[route.name];
+    if (!tab?.show) return null;
+    const on = current === route.name;
+    const press = () => {
+      const e = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
+      if (!on && !e.defaultPrevented) navigateToTab(route.key);
+    };
+    const Item = tab.center ? CenterItem : TabItem;
+    return <Item key={route.key} label={tab.label(t)} icon={tab.icon} on={on} onPress={press} labelSize={labelSize} reduce={reduce} />;
+  });
+
+  // Glass: a frosted bar floating above the page with round ends, like the reference shots.
+  if (isGlass)
+    return (
+      <View pointerEvents="box-none" style={[styles.floatWrap, { bottom: Math.max(insets.bottom, 10) }]} accessibilityRole="tablist">
+        <Frost strong style={styles.float}>
+          <View style={[styles.row, { paddingVertical: 7 }]}>{items}</View>
+        </Frost>
+      </View>
+    );
+
   return (
     <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, 6) }]} accessibilityRole="tablist">
       <View style={styles.row}>
-        {state.routes.map((route) => {
-          const tab = TABS[route.name];
-          if (!tab?.show) return null;
-          const on = current === route.name;
-          const press = () => {
-            const e = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
-            if (!on && !e.defaultPrevented) navigateToTab(route.key);
-          };
-          const Item = tab.center ? CenterItem : TabItem;
-          return <Item key={route.key} label={tab.label(t)} icon={tab.icon} on={on} onPress={press} labelSize={labelSize} reduce={reduce} />;
-        })}
+        {items}
       </View>
     </View>
   );
@@ -207,8 +220,10 @@ const styles = StyleSheet.create({
   bar: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: isMinimal ? brand.surface : brand.ink, borderTopWidth: 1, borderTopColor: isMinimal ? brand.line : 'rgba(255,255,255,0.08)', paddingTop: 6 },
   row: { flexDirection: 'row', alignItems: 'flex-end', width: '100%', maxWidth: 640, alignSelf: 'center', paddingHorizontal: 4 },
   item: { flex: 1, alignItems: 'center', justifyContent: 'flex-end', minHeight: 54 },
-  iconWrap: { width: 54, height: 28, alignItems: 'center', justifyContent: 'center' },
-  pill: { borderRadius: isMinimal ? 8 : 999, backgroundColor: isMinimal ? brand.pill : brand.accent },
+  iconWrap: { width: isGlass ? 58 : 54, height: isGlass ? 32 : 28, alignItems: 'center', justifyContent: 'center' },
+  pill: { borderRadius: isMinimal && !isGlass ? 8 : 999, backgroundColor: isMinimal ? brand.pill : brand.accent },
+  floatWrap: { position: 'absolute', left: 14, right: 14, alignItems: 'center' },
+  float: { width: '100%', maxWidth: 520, borderRadius: 30, borderWidth: 1, borderColor: glass.edge, boxShadow: '0px 14px 34px -10px rgba(90,30,20,0.28)' },
   label: { lineHeight: 14 },
   centerItem: { flex: 1, alignItems: 'center', justifyContent: 'flex-end', gap: 3, minHeight: 54 },
   centerRing: { marginTop: -26, padding: 4, borderRadius: 34, backgroundColor: isMinimal ? brand.surface : brand.ink },

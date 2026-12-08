@@ -1,4 +1,5 @@
 import { LinearGradient } from 'expo-linear-gradient';
+import { BtnFill } from '@/components/glass';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
@@ -11,7 +12,7 @@ import { LessonTabs } from '@/components/lesson-tabs';
 import { Async, Bar, Card, PlayBadge } from '@/components/ui';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
-import { brand, font } from '@/lib/brand';
+import { brand, font, cardSurface, glassBtn, softFill } from '@/lib/brand';
 import { clock, summarize, useMyCourses, type Mine } from '@/lib/courses';
 import { useT } from '@/lib/i18n';
 import { notify } from '@/lib/notify';
@@ -149,8 +150,9 @@ function LessonBody({ mine, lesson }: { mine: Mine; lesson: Lesson }) {
           <Pressable
             accessibilityRole="button"
             onPress={() => (nextOpen ? goNext() : router.canGoBack() ? router.back() : router.replace(`/course/${course.slug}`))}
-            style={[styles.bigBtn, { backgroundColor: brand.accent }]}
+            style={[styles.bigBtn, { backgroundColor: brand.accent }, glassBtn]}
           >
+            <BtnFill />
             <Text style={[styles.bigBtnText, { color: '#fff' }]}>{nextOpen ? P.nextLesson : P.back}</Text>
             {nextOpen ? <Icon name="arrow-forward" size={20} color="#fff" /> : null}
           </Pressable>
@@ -671,14 +673,14 @@ const styles = StyleSheet.create({
   bigBtnText: { fontFamily: font.bold, fontSize: 16 },
   outlineBtn: { borderWidth: 1, borderColor: brand.lineStrong, backgroundColor: brand.surface },
   doneBtn: { backgroundColor: brand.okBg },
-  prev: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 12, borderWidth: 1, borderColor: brand.line, backgroundColor: brand.surface },
+  prev: { ...cardSurface, flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingHorizontal: 14, paddingVertical: 8 },
   prevTitle: { fontFamily: font.medium, fontSize: 15.5, color: brand.ink },
 
-  list: { borderRadius: 12, borderWidth: 1, borderColor: brand.line, backgroundColor: brand.surface, overflow: 'hidden' },
+  list: { ...cardSurface, overflow: 'hidden' },
   listHead: { padding: 16, gap: 6, borderBottomWidth: 1, borderBottomColor: brand.line },
   listTitle: { fontFamily: font.bold, fontSize: 16.5, color: brand.ink },
   listMeta: { flexDirection: 'row', justifyContent: 'space-between' },
   listPct: { fontFamily: font.bold, fontSize: 13.5, color: brand.ink },
-  partHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 10, paddingHorizontal: 16, paddingVertical: 10, backgroundColor: '#f6f6f7', borderBottomWidth: 1, borderBottomColor: brand.line },
+  partHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 10, paddingHorizontal: 16, paddingVertical: 10, backgroundColor: softFill, borderBottomWidth: 1, borderBottomColor: brand.line },
   partTitle: { fontFamily: font.bold, fontSize: 14, color: brand.ink, flex: 1 },
 });

@@ -305,21 +305,25 @@ function CoursePage({ mine, canGoBack }: { mine: Mine; canGoBack: boolean }) {
   const progressCard = (
     <section className={cn(card, "p-5")}>
       <h3 className="font-display text-base font-semibold text-fg">{L.progressTitle}</h3>
-      <dl className="mt-3 grid grid-cols-3 divide-x divide-line rounded-lg border border-line text-center">
-        {[
-          [L.statDone, done, "text-emerald-700"],
-          [L.statToWatch, toWatch.length, "text-fg"],
-          [L.statLater, later.length, "text-fg-muted"],
-        ].map(([label, n, cls]) => (
-          <div key={label as string} className="px-2 py-3">
-            <dd className={cn("font-display text-xl font-semibold tabular-nums", cls as string)}>{n as number}</dd>
-            <dt className="mt-0.5 text-xs leading-tight text-fg-muted">{label as string}</dt>
-          </div>
-        ))}
-      </dl>
+      <div className="mt-3 flex items-center gap-5">
+        <Ring pct={pct} good={step === "finished"} />
+        <dl className="min-w-0 flex-1 space-y-2">
+          {[
+            [L.statDone, done, "bg-emerald-500"],
+            [L.statToWatch, toWatch.length, "bg-bean-600"],
+            [L.statLater, later.length, "bg-ink-300"],
+          ].map(([label, n, dot]) => (
+            <div key={label as string} className="flex items-center gap-2.5 text-[15px]">
+              <span aria-hidden className={cn("size-2.5 shrink-0 rounded-full", dot as string)} />
+              <dt className="flex-1 text-fg-muted">{label as string}</dt>
+              <dd className="font-display font-extrabold text-fg tabular-nums">{n as number}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
       {leftSec > 0 && step !== "finished" && (
-        <p className="mt-3 flex items-center gap-2 text-sm text-fg-muted">
-          <Clock className="size-4 shrink-0" strokeWidth={1.75} /> {L.timeLeft(clock(leftSec))}
+        <p className="mt-4 flex items-center gap-2 rounded-xl bg-surface-2 px-3 py-2.5 text-sm font-medium text-fg">
+          <Clock className="size-4 shrink-0 text-bean-600" strokeWidth={2} /> {L.timeLeft(clock(leftSec))}
         </p>
       )}
     </section>
@@ -328,7 +332,7 @@ function CoursePage({ mine, canGoBack }: { mine: Mine; canGoBack: boolean }) {
     <section className={cn(card, "p-5")}>
       <div className="flex items-center justify-between gap-2">
         <h3 className="font-display flex items-center gap-2 text-base font-semibold text-fg">
-          <Award className="size-[18px] text-fg-muted" strokeWidth={1.75} /> {L.certTitle}
+          <span className="grid size-8 place-items-center rounded-lg bg-bean-600/10 text-bean-600"><Award className="size-[18px]" strokeWidth={2} /></span> {L.certTitle}
         </h3>
         {step !== "finished" && all.length > 0 && <span className="text-sm text-fg-muted">{L.certLeft(all.length - done)}</span>}
       </div>
@@ -351,7 +355,7 @@ function CoursePage({ mine, canGoBack }: { mine: Mine; canGoBack: boolean }) {
       <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_380px] lg:grid-rows-[auto_1fr]">
         <div className="min-w-0 space-y-4 lg:col-start-1 lg:row-start-1">
           {/* 1. The player card: the next lesson, or what to do now */}
-          <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, ease: EASE }} className="relative aspect-video overflow-hidden rounded-xl bg-ink-950">
+          <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, ease: EASE }} className="relative aspect-video overflow-hidden rounded-[24px] bg-ink-950 shadow-[0_14px_30px_-14px_rgb(60_20_10/0.45)]">
             <Image src={poster} alt="" fill priority sizes="(min-width: 1024px) 900px, 100vw" className={cn("object-cover", (step === "waiting" || step === "finished" || step === "empty") && "opacity-40")} />
             <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent" />
             {(step === "continue" || step === "start") && resume ? (
@@ -443,7 +447,7 @@ function CoursePage({ mine, canGoBack }: { mine: Mine; canGoBack: boolean }) {
               return (
                 <section key={m.id} className="border-b border-line last:border-b-0">
                   <button type="button" onClick={() => toggle(m.id)} aria-expanded={isOpen} className={cn("flex w-full items-center gap-3 px-4 py-3.5 text-left transition-colors hover:bg-surface-2/70 sm:px-5", isOpen ? "bg-surface-2/70" : "bg-surface-2/30")}>
-                    <span className={cn("grid size-7 shrink-0 place-items-center rounded-full text-xs font-semibold", finished ? "bg-emerald-600 text-white" : here ? "bg-ink-900 text-white" : "border border-line-strong bg-surface text-fg-muted")}>
+                    <span className={cn("grid size-9 shrink-0 place-items-center rounded-full text-sm font-bold", finished ? "bg-emerald-600 text-white" : here ? "bg-bean-600 text-white shadow-[0_8px_18px_-8px_rgb(var(--accent-rgb)/0.6)]" : closed ? "bg-ink-100 text-fg-muted" : "border border-line-strong bg-surface text-fg-muted")}>
                       {finished ? <Check className="size-3.5" strokeWidth={3} /> : closed ? <Lock className="size-3" /> : mi + 1}
                     </span>
                     <span className="min-w-0 flex-1">
@@ -478,7 +482,7 @@ function CoursePage({ mine, canGoBack }: { mine: Mine; canGoBack: boolean }) {
 
         {/* 3. Tabs: overview, about, certificate (after the lesson list on phones) */}
         <div className="min-w-0 lg:col-start-1 lg:row-start-2">
-          <div role="tablist" aria-label={course.title} className="flex gap-1 overflow-x-auto border-b border-line">
+          <div role="tablist" aria-label={course.title} className="flex w-full gap-1 overflow-x-auto rounded-2xl sm:w-fit border border-white/90 bg-white/60 p-1 backdrop-blur">
             {(
               [
                 ["overview", L.tabOverview],
@@ -492,7 +496,7 @@ function CoursePage({ mine, canGoBack }: { mine: Mine; canGoBack: boolean }) {
                 role="tab"
                 aria-selected={tab === k}
                 onClick={() => setTab(k)}
-                className={cn("-mb-px min-h-11 shrink-0 whitespace-nowrap border-b-2 px-3.5 text-[15px] font-medium transition-colors", tab === k ? "border-bean-600 text-fg" : "border-transparent text-fg-muted hover:text-fg")}
+                className={cn("min-h-11 flex-1 shrink-0 whitespace-nowrap rounded-xl px-3 text-[15px] font-semibold sm:flex-none sm:px-4 transition-colors", tab === k ? "bg-bean-600 text-white shadow-[0_8px_18px_-8px_rgb(var(--accent-rgb)/0.6)]" : "text-fg-muted hover:bg-white/70 hover:text-fg")}
               >
                 {label}
               </button>
@@ -515,8 +519,8 @@ function CoursePage({ mine, canGoBack }: { mine: Mine; canGoBack: boolean }) {
                   ].map(([Icon, text], i) => {
                     const I = Icon as typeof Play;
                     return (
-                      <li key={i} className="flex items-start gap-3">
-                        <I className="mt-0.5 size-[18px] shrink-0 text-fg-muted" strokeWidth={1.75} />
+                      <li key={i} className="flex items-center gap-3">
+                        <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-bean-600/10 text-bean-600"><I className="size-[18px]" strokeWidth={2} /></span>
                         <span>{text as string}</span>
                       </li>
                     );
@@ -529,6 +533,28 @@ function CoursePage({ mine, canGoBack }: { mine: Mine; canGoBack: boolean }) {
         </div>
       </div>
     </div>
+  );
+}
+
+/** Round progress ring like the app: brand gradient (green when the course is finished) with the % in the middle. */
+function Ring({ pct, good }: { pct: number; good?: boolean }) {
+  const r = 44;
+  const c = 2 * Math.PI * r;
+  const v = Math.max(0, Math.min(100, pct));
+  return (
+    <span className="relative grid size-[104px] shrink-0 place-items-center">
+      <svg viewBox="0 0 104 104" className="absolute inset-0 -rotate-90" aria-hidden>
+        <defs>
+          <linearGradient id="rb-ring" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" style={{ stopColor: "var(--color-bean-600)" }} />
+            <stop offset="1" style={{ stopColor: "var(--color-bean-400)" }} />
+          </linearGradient>
+        </defs>
+        <circle cx="52" cy="52" r={r} fill="none" strokeWidth="10" style={{ stroke: "var(--color-ink-100)" }} />
+        <circle cx="52" cy="52" r={r} fill="none" strokeWidth="10" strokeLinecap="round" stroke={good ? "#059669" : "url(#rb-ring)"} strokeDasharray={c} strokeDashoffset={c * (1 - v / 100)} className="transition-[stroke-dashoffset] duration-700" />
+      </svg>
+      <span className="font-display text-[1.4rem] font-extrabold text-fg tabular-nums">{Math.round(v)}%</span>
+    </span>
   );
 }
 
@@ -580,7 +606,7 @@ function LessonRow({
     <li
       className={cn(
         "border-t border-line",
-        current && "bg-surface-2/70",
+        current && "bg-bean-600/[0.06]",
       )}
     >
       <button
@@ -596,7 +622,9 @@ function LessonRow({
             "grid size-7 shrink-0 place-items-center rounded-full text-xs font-medium",
             l.completed
               ? "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-600/20"
-              : l.locked
+              : current
+                ? "bg-bean-600 font-bold text-white"
+                : l.locked
                 ? "text-fg-muted"
                 : "text-fg-muted ring-1 ring-line-strong",
           )}
@@ -639,10 +667,10 @@ function LessonRow({
         {action && (
           <span
             className={cn(
-              compact ? "inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg px-3 text-[13px] font-semibold" : "inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-lg px-3.5 text-sm font-semibold",
+              compact ? "inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-bold" : "inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full px-4 text-sm font-bold",
               current
-                ? "bg-bean-600 text-white"
-                : "border border-line text-fg",
+                ? "bg-bean-600 text-white shadow-[0_8px_18px_-8px_rgb(var(--accent-rgb)/0.6)]"
+                : "border border-line bg-white/70 text-fg",
             )}
           >
             {l.type === "pdf" ? (

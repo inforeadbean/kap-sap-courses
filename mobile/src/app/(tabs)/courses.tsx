@@ -1,13 +1,15 @@
 import { Image } from 'expo-image';
+import { BtnFill, GradFill } from '@/components/glass';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { TabPage } from '@/components/kap';
 import { Async, Bar, PageTitle, SearchBox, Segmented, ShowMore } from '@/components/ui';
 import { assetUrl } from '@/lib/assets';
-import { brand, font } from '@/lib/brand';
+import { brand, font, cardSurface, glass, glassBtn, isGlass } from '@/lib/brand';
 import { clock, DEFAULT_COVER, matches, useMyCourses } from '@/lib/courses';
 import { rupees } from '@/lib/format';
 import type { FeaturedCourse } from '@/lib/home';
@@ -85,8 +87,19 @@ export default function Courses() {
       ) : null}
 
       <Async loading={home.loading} error={home.error} onRetry={reload}>
-        {programs.length > 0 ? <Group title={T.groupProgram} items={programs} progress={progress} /> : null}
-        {shorts.length > 0 ? <Group title={T.groupShort} items={shorts.slice(0, limit)} count={shorts.length} progress={progress} /> : null}
+        {isGlass ? (
+          // Glass: every course in one two-column grid, the program first (a lone course gets the full width)
+          <View style={styles.grid}>
+            {[...programs, ...shorts.slice(0, limit)].map((c, _i, all) => (
+              <CourseCard key={c.slug} c={c} p={progress[c.slug]} full={all.length === 1} />
+            ))}
+          </View>
+        ) : (
+          <>
+            {programs.length > 0 ? <Group title={T.groupProgram} items={programs} progress={progress} /> : null}
+            {shorts.length > 0 ? <Group title={T.groupShort} items={shorts.slice(0, limit)} count={shorts.length} progress={progress} /> : null}
+          </>
+        )}
         <ShowMore shown={limit} total={shorts.length} step={STEP} onChange={setLimit} moreLabel={t.common.showMore} lessLabel={t.common.showLess} />
         {shown.length === 0 ? <Text style={styles.none}>{q ? t.common.noMatch : T.noMine}</Text> : null}
       </Async>
@@ -111,12 +124,82 @@ function Group({ title, items, count, progress }: { title: string; items: Featur
   );
 }
 
+function courseState(c: FeaturedCourse, p?: Progress): State {
+  return !c.owned ? 'shop' : p && p.total > 0 && p.done >= p.total ? 'finished' : p && (p.done > 0 || p.started) ? 'progress' : 'new';
+}
+
+/**
+ * Glass look: a course as a tall card in a two-column grid (like the reference shots): photo with glass chips
+ * (kind on top, coach and price or % done at the bottom), name, videos and time, then the bar and one button.
+ */
+function CourseCard({ c, p, full }: { c: FeaturedCourse; p?: Progress; full?: boolean }) {
+  const { t } = useT();
+  const T = t.courses;
+  const width = useWindowDimensions().width;
+  const w = full ? Math.min(width, 640) - 32 : Math.floor((Math.min(width, 640) - 32 - 12) / 2);
+  const pct = p && p.total ? Math.round((p.done / p.total) * 100) : 0;
+  const state = courseState(c, p);
+  const open = () => router.push(state === 'shop' ? `/course-info/${c.slug}` : `/course/${c.slug}`);
+  const photo = c.coverUrl ?? assetUrl(DEFAULT_COVER);
+  const coach = p?.coach ?? 'Bobby Singh';
+  const label = state === 'shop' ? T.viewDetails : state === 'finished' ? T.again : state === 'new' ? T.startShort : t.learn.resume;
+
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={`${c.title}. ${label}`} onPress={open} style={({ pressed }) => [styles.card, { width: w }, pressed && { transform: [{ scale: 0.98 }] }]}>
+      <View style={[styles.cardPhoto, full && { height: 190 }]}>
+        {photo ? <Image source={{ uri: photo }} contentFit="cover" style={StyleSheet.absoluteFill} transition={200} /> : null}
+        <LinearGradient colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.3)']} locations={[0.45, 1]} style={StyleSheet.absoluteFill} />
+        <View style={[styles.chip, { position: 'absolute', top: 8, left: 8 }]}>
+          <Text style={styles.chipText}>{c.kind === 'program' ? T.program : T.selfPaced}</Text>
+        </View>
+        <View style={styles.cardFoot}>
+          <View style={[styles.chip, { flexShrink: 1 }]}>
+            <Image source={require('../../../assets/photos/md-bobby-singh.webp')} contentFit="cover" style={styles.coachDot} />
+            <Text style={styles.chipText} numberOfLines={1}>
+              {coach.split(' ')[0]}
+            </Text>
+          </View>
+          {state === 'shop' && c.price ? (
+            <View style={styles.priceChip}>
+              <GradFill />
+              <Text style={styles.priceChipText}>{rupees(c.price)}</Text>
+            </View>
+          ) : state !== 'shop' ? (
+            <View style={[styles.priceChip, state === 'finished' && { backgroundColor: brand.ok }]}>
+              {state === 'finished' ? null : <GradFill />}
+              <Text style={styles.priceChipText}>{pct}%</Text>
+            </View>
+          ) : null}
+        </View>
+      </View>
+      <View style={styles.cardBody}>
+        <Text style={styles.cardTitle} numberOfLines={2}>
+          {c.title}
+        </Text>
+        <View style={styles.cardFacts}>
+          <Icon name="play-circle-outline" size={14} color={brand.muted} />
+          <Text style={styles.cardFact} numberOfLines={1}>
+            {T.videos(c.lessons, clock(c.durationSec))}
+          </Text>
+        </View>
+        {state !== 'shop' ? <Bar pct={pct} thin tone={state === 'finished' ? 'good' : undefined} /> : c.nextBatch ? <Text style={styles.cardFact} numberOfLines={2}>{T.nextBatch(c.nextBatch.name.split(' · ')[0]!, c.nextBatch.seatsLeft)}</Text> : null}
+        <View style={[styles.cardBtn, state === 'finished' || state === 'shop' ? styles.cardBtnQuiet : glassBtn]}>
+          <BtnFill when={state === 'progress' || state === 'new'} />
+          <Text style={[styles.cardBtnText, (state === 'finished' || state === 'shop') && { color: brand.ink }]} numberOfLines={1}>
+            {label}
+          </Text>
+        </View>
+      </View>
+    </Pressable>
+  );
+}
+
 /** One course as a row: photo · name and facts, then the progress (or price) and one button. */
 function CourseRow({ c, p }: { c: FeaturedCourse; p?: Progress }) {
   const { t } = useT();
   const T = t.courses;
   const pct = p && p.total ? Math.round((p.done / p.total) * 100) : 0;
-  const state: State = !c.owned ? 'shop' : p && p.total > 0 && p.done >= p.total ? 'finished' : p && (p.done > 0 || p.started) ? 'progress' : 'new';
+  const state = courseState(c, p);
   const kind = c.kind === 'program' ? `${T.program}${c.durationWeeks ? ` · ${T.weeks(c.durationWeeks)}` : ''}` : T.selfPaced;
   const facts = [kind, p?.coach, T.videos(c.lessons, clock(c.durationSec))].filter(Boolean).join('  ·  ');
   const open = () => router.push(state === 'shop' ? `/course-info/${c.slug}` : `/course/${c.slug}`);
@@ -162,6 +245,7 @@ function CourseRow({ c, p }: { c: FeaturedCourse; p?: Progress }) {
             <Bar pct={pct} tone={state === 'finished' ? 'good' : undefined} />
           </View>
           <Pressable accessibilityRole="button" onPress={open} style={({ pressed }) => [state === 'finished' ? styles.btnQuiet : styles.btnMain, pressed && { opacity: 0.85 }]}>
+            <BtnFill when={state !== 'finished'} />
             {state === 'finished' ? null : <Icon name="play" size={15} color="#fff" />}
             <Text style={state === 'finished' ? styles.btnQuietText : styles.btnMainText}>{state === 'finished' ? T.again : state === 'new' ? T.startShort : t.learn.resume}</Text>
           </Pressable>
@@ -175,7 +259,7 @@ const styles = StyleSheet.create({
   none: { fontFamily: font.regular, fontSize: 16, color: brand.muted, textAlign: 'center', padding: 28, borderWidth: 1, borderStyle: 'dashed', borderColor: brand.lineStrong, borderRadius: 12 },
   groupTitle: { fontFamily: font.bold, fontSize: 17, color: brand.ink, marginTop: 6 },
   groupCount: { fontFamily: font.regular, fontSize: 14, color: brand.muted },
-  list: { backgroundColor: brand.surface, borderRadius: 12, borderWidth: 1, borderColor: brand.line, overflow: 'hidden' },
+  list: { ...cardSurface, overflow: 'hidden' },
   divider: { borderTopWidth: 1, borderTopColor: brand.line },
   row: { padding: 14, gap: 14 },
   top: { flexDirection: 'row', gap: 14 },
@@ -189,8 +273,25 @@ const styles = StyleSheet.create({
   pctRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   pctText: { fontFamily: font.medium, fontSize: 14.5, color: brand.ink },
   count: { fontFamily: font.regular, fontSize: 14, color: brand.muted },
-  btnMain: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 48, borderRadius: 8, backgroundColor: brand.accent },
+  btnMain: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 48, borderRadius: 8, backgroundColor: brand.accent, ...glassBtn },
   btnMainText: { fontFamily: font.bold, fontSize: 16, color: '#fff' },
   btnQuiet: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 48, paddingHorizontal: 16, borderRadius: 8, borderWidth: 1, borderColor: brand.lineStrong, backgroundColor: brand.surface },
   btnQuietText: { fontFamily: font.bold, fontSize: 15.5, color: brand.ink },
+
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
+  card: { ...cardSurface, overflow: 'hidden' },
+  cardPhoto: { height: 128, margin: 6, marginBottom: 0, borderRadius: 15, overflow: 'hidden', backgroundColor: brand.track },
+  cardFoot: { position: 'absolute', left: 7, right: 7, bottom: 7, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: 'rgba(255,255,255,0.84)', borderWidth: 1, borderColor: glass.edge, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3 },
+  chipText: { fontFamily: font.bold, fontSize: 11, color: brand.ink },
+  coachDot: { width: 16, height: 16, borderRadius: 8, marginLeft: -3 },
+  priceChip: { borderRadius: 999, overflow: 'hidden', paddingHorizontal: 9, paddingVertical: 4, borderWidth: 1, borderColor: 'rgba(255,255,255,0.6)' },
+  priceChipText: { fontFamily: font.heavy, fontSize: 12, color: '#fff' },
+  cardBody: { padding: 10, paddingTop: 10, gap: 7, flex: 1 },
+  cardTitle: { fontFamily: font.heavy, fontSize: 16, lineHeight: 20, color: brand.ink, minHeight: 40 },
+  cardFacts: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  cardFact: { fontFamily: font.medium, fontSize: 12.5, lineHeight: 17, color: brand.muted, flexShrink: 1 },
+  cardBtn: { marginTop: 'auto', minHeight: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8, backgroundColor: brand.accent },
+  cardBtnQuiet: { backgroundColor: 'rgba(255,255,255,0.8)', borderWidth: 1, borderColor: brand.lineStrong },
+  cardBtnText: { fontFamily: font.bold, fontSize: 14, color: '#fff' },
 });

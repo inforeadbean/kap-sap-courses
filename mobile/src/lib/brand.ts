@@ -1,5 +1,9 @@
 /**
  * App look. Set EXPO_PUBLIC_APP_LOOK in mobile/.env and restart `expo start`:
+ * - "glass" (default since Dec 8 2026, user: "puri theme change", soft glassmorphism like the course and service
+ *   app shots they sent): a warm peach-to-rose wash behind every page, see-through white cards with a white edge
+ *   and a soft warm shadow, 20px corners, red-to-coral gradient for the main button, active chips and the hero
+ *   banner, a floating frosted bottom menu, Urbanist. It keeps the Minimal layout (isMinimal is true for it too).
  * - "minimal" (default since Dec 7 2026, user: the app should match the student website): the website's
  *   "Minimal" portal look. Near-white page, white cards with one hairline border and no shadow, 12px corners,
  *   Inter, neutral grey icons, a white top bar and bottom menu; red only for the main button, progress bars and
@@ -9,10 +13,12 @@
  * - "ocean" = Look 9 Ocean Blue: calm blue, plain tops, navy floating menu, Manrope.
  * The mockups for royal and ocean are in design/app-looks-22/index.html (look ids 19 and 9).
  */
-export type AppLook = "minimal" | "kap" | "royal" | "ocean";
+export type AppLook = "glass" | "minimal" | "kap" | "royal" | "ocean";
 const raw = process.env.EXPO_PUBLIC_APP_LOOK;
-export const APP_LOOK: AppLook = raw === "ocean" || raw === "royal" || raw === "kap" ? raw : "minimal";
-export const isMinimal = APP_LOOK === "minimal";
+export const APP_LOOK: AppLook = raw === "ocean" || raw === "royal" || raw === "kap" || raw === "minimal" ? raw : "glass";
+/** Glass: the soft frosted look. It is built on the Minimal layout, so isMinimal is true for it as well. */
+export const isGlass = APP_LOOK === "glass";
+export const isMinimal = APP_LOOK === "minimal" || isGlass;
 /** Looks with a coloured band at the top of each page (kap and royal). Ocean and minimal have plain tops. */
 export const isRoyal = APP_LOOK === "royal" || APP_LOOK === "kap";
 export const isKap = APP_LOOK === "kap";
@@ -153,17 +159,81 @@ const MINIMAL: typeof OCEAN = {
   logoRed: "#e01426",
 };
 
-export const brand = isMinimal ? MINIMAL : isKap ? KAP : isRoyal ? ROYAL : OCEAN;
+/** Glass: warm near-black text, Red Bean red with a coral partner, see-through white surfaces over a peach wash. */
+const GLASS: typeof OCEAN = {
+  accent: "#e3262f",
+  accentDark: "#b9141e",
+  /** Soft red behind icons */
+  tint: "rgba(227,38,47,0.09)",
+  accentSoft: "#ffc9bd",
+  ink: "#1c1412",
+  /** Page colour under the wash (and the bottom of the wash) */
+  bg: "#fbf6f4",
+  surface: "rgba(255,255,255,0.72)",
+  /** Dividers inside cards and quiet outlines */
+  line: "rgba(80,40,30,0.09)",
+  lineStrong: "rgba(80,40,30,0.16)",
+  muted: "#6d6260",
+  placeholder: "#a9a09d",
+  track: "rgba(80,40,30,0.08)",
+  ok: "#059669",
+  okBg: "rgba(16,185,129,0.12)",
+  bad: "#c81e1e",
+  badBg: "rgba(239,68,68,0.1)",
+  warn: "#b45309",
+  warnBg: "rgba(245,158,11,0.14)",
+  onDark: "#ffffff",
+  onDarkMuted: "rgba(255,255,255,0.78)",
+  /** Active bottom-menu tab: a soft red pill with the red icon */
+  pill: "rgba(227,38,47,0.1)",
+  onPill: "#e3262f",
+  highlight: "#ff7a59",
+  highlightSoft: "#ffb39e",
+  band: ["#1c1412", "#3a1418", "#b9141e"],
+  rgb: { ink: "28,20,18", mid: "58,20,24", accent: "227,38,47" },
+  logoRed: "#e01426",
+};
+
+export const brand = isGlass ? GLASS : isMinimal ? MINIMAL : isKap ? KAP : isRoyal ? ROYAL : OCEAN;
 
 /** Grey for icons in the Minimal look (the website's ink-600); the other looks colour icons with the accent. */
-export const iconTone = isMinimal ? "#52525b" : brand.accent;
+export const iconTone = isGlass ? brand.accent : isMinimal ? "#52525b" : brand.accent;
+
+/**
+ * Glass pieces shared by every screen (only the glass look uses them; `cardSurface` falls back to the Minimal card).
+ * `boxShadow` draws only outside the card, so see-through cards stay clean on Android too.
+ */
+export const glass = {
+  /** Main buttons, the active chip, the hero banner */
+  grad: ["#ef3340", "#ff7a4d"] as [string, string],
+  gradDeep: ["#c8141f", "#ef3340", "#ff8a5c"] as [string, string, string],
+  /** White edge of a glass card */
+  edge: "rgba(255,255,255,0.92)",
+  radius: 20,
+  shadow: "0px 10px 28px -10px rgba(120,45,30,0.22)",
+  shadowSoft: "0px 6px 18px -8px rgba(120,45,30,0.18)",
+  glow: "0px 10px 22px -8px rgba(227,38,47,0.55)",
+};
+
+/** The card every screen uses: a frosted glass card in the glass look, the hairline white card in Minimal. */
+export const cardSurface = isGlass
+  ? { backgroundColor: "rgba(255,255,255,0.7)", borderRadius: glass.radius, borderWidth: 1, borderColor: glass.edge, boxShadow: glass.shadow }
+  : { backgroundColor: brand.surface, borderRadius: 12, borderWidth: 1, borderColor: brand.line };
 
 /**
  * Font names loaded in app/_layout.tsx. Android cannot mix custom fonts with fontWeight, so use these names.
  * Minimal uses Inter like the website, one step lighter than the other looks (bold = 600, heavy = 700).
  */
-export const font = isMinimal
+export const font = isGlass
+  ? { regular: 'Urbanist_500Medium', medium: 'Urbanist_600SemiBold', semi: 'Urbanist_600SemiBold', bold: 'Urbanist_700Bold', heavy: 'Urbanist_800ExtraBold' }
+  : isMinimal
   ? { regular: 'Inter_400Regular', medium: 'Inter_500Medium', semi: 'Inter_600SemiBold', bold: 'Inter_600SemiBold', heavy: 'Inter_700Bold' }
   : isRoyal
     ? { regular: 'Urbanist_400Regular', medium: 'Urbanist_500Medium', semi: 'Urbanist_600SemiBold', bold: 'Urbanist_700Bold', heavy: 'Urbanist_800ExtraBold' }
     : { regular: 'Manrope_400Regular', medium: 'Manrope_500Medium', semi: 'Manrope_600SemiBold', bold: 'Manrope_700Bold', heavy: 'Manrope_800ExtraBold' };
+
+/** Extra style for a main (red) button in the glass look: rounder, clips the gradient, red glow under it. */
+export const glassBtn = isGlass ? { borderRadius: 16, overflow: "hidden" as const, boxShadow: glass.glow } : {};
+
+/** Quiet panel inside a card (part headers, hint boxes, pressed rows): a faint warm tint in glass, light grey in Minimal. */
+export const softFill = isGlass ? "rgba(80,40,30,0.045)" : "#f6f6f7";

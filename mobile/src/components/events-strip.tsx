@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
-import { type ComponentRef, useEffect, useRef, useState } from 'react';
+import { type ComponentRef, type ReactNode, useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
@@ -31,10 +31,11 @@ const POSTERS: Poster[] = [
   { key: 'coach', src: require('../../assets/photos/slide-coach.jpg'), label: "Mr. Bobby Singh, India's leading kitchen and cafe business coach" },
 ];
 
-type Slide = { key: string; poster: Poster } | { key: string; event: AppEvent };
+type Slide = { key: string; poster: Poster } | { key: string; event: AppEvent } | { key: string; lead: true };
 
 const GAP = 10;
-const AUTO_MS = 4500;
+/** Slides on its own every 5 seconds (user, Dec 8). */
+const AUTO_MS = 5000;
 /** After the student swipes, wait this long before sliding on its own again. */
 const PAUSE_MS = 8000;
 
@@ -45,11 +46,12 @@ const PAUSE_MS = 8000;
  * reduced motion), and shows dots under it. An event with a speaker photo or poster shows it; without one it
  * draws a red-black event card.
  */
-export function EventsStrip() {
+export function EventsStrip({ lead, bare }: { /** Drawn as the first slide (Home's hero banner) */ lead?: ReactNode; /** No "Coming up" heading */ bare?: boolean } = {}) {
   const { t } = useT();
   const events = useApi<AppEvent[]>('/events');
   const { width } = useWindowDimensions();
-  const w = Math.min(width, 640) - 24;
+  // Same width as the page column (16px sides in Minimal and Glass, 12px in the older looks)
+  const w = Math.min(width, 640) - (isMinimal ? 32 : 24);
   const step = w + GAP;
   const slideH = Math.round((w * 9) / 16);
   // Row height = the tallest event card, so poster slides match it on narrow phones too
@@ -57,6 +59,7 @@ export function EventsStrip() {
   const next = (events.data ?? [])[0];
 
   const slides: Slide[] = [
+    ...(lead ? [{ key: 'lead', lead: true as const }] : []),
     { key: POSTERS[0]!.key, poster: POSTERS[0]! },
     ...(next ? [{ key: `event-${next.id}`, event: next }] : []),
     ...POSTERS.slice(1).map((p) => ({ key: p.key, poster: p })),
@@ -115,13 +118,15 @@ export function EventsStrip() {
 
   return (
     <View style={{ gap: 8 }}>
-      <View style={styles.head}>
-        {isMinimal ? null : <View style={styles.tick} />}
-        <Text style={styles.headText}>{t.app.comingUp}</Text>
-        <Text style={styles.count}>
-          {index + 1}/{total}
-        </Text>
-      </View>
+      {bare ? null : (
+        <View style={styles.head}>
+          {isMinimal ? null : <View style={styles.tick} />}
+          <Text style={styles.headText}>{t.app.comingUp}</Text>
+          <Text style={styles.count}>
+            {index + 1}/{total}
+          </Text>
+        </View>
+      )}
       <ScrollView
         ref={ref}
         horizontal
@@ -150,7 +155,11 @@ export function EventsStrip() {
         }}
       >
         {looped.map((sl, i) =>
-          'poster' in sl ? (
+          'lead' in sl ? (
+            <View key={`lead-${i}`} style={{ width: w, minHeight: Math.max(slideH, rowH) }}>
+              {lead}
+            </View>
+          ) : 'poster' in sl ? (
             // Same height as the event card: the whole poster shows, a blurred copy of it fills any space above and below.
             <View key={`${sl.key}-${i}`} style={[styles.slide, { width: w, height: Math.max(slideH, rowH) }]}>
               <Image source={sl.poster.src} contentFit="cover" blurRadius={18} style={StyleSheet.absoluteFill} />

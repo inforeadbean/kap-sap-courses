@@ -40,6 +40,16 @@ const en = {
   tomorrow: 'Tomorrow',
   inDays: (n: number) => `In ${n} days`,
   online: 'Online',
+  welcome: 'Welcome back',
+  heroKicker: 'MD SIR’S PROGRAM',
+  heroTitle: 'Run your kitchen on auto pilot',
+  heroSub: 'Systems, costing and a team that works without you, taught by Bobby Singh.',
+  heroStart: 'Start learning',
+  heroContinue: 'Continue learning',
+  done: 'Done',
+  left: 'Left',
+  learners: (n: number) => `${n} learning`,
+  continueTitle: 'Continue learning',
 };
 
 export type AppDict = typeof en;
@@ -82,6 +92,16 @@ const hi: AppDict = {
   tomorrow: 'कल',
   inDays: (n) => `${n} दिन में`,
   online: 'ऑनलाइन',
+  welcome: 'फिर से स्वागत है',
+  heroKicker: 'MD सर का प्रोग्राम',
+  heroTitle: 'अपना किचन ऑटो पायलट पर चलाएँ',
+  heroSub: 'सिस्टम, कॉस्टिंग और ऐसी टीम जो आपके बिना भी काम करे, बॉबी सिंह से सीखें।',
+  heroStart: 'सीखना शुरू करें',
+  heroContinue: 'सीखना जारी रखें',
+  done: 'पूरे',
+  left: 'बाकी',
+  learners: (n) => `${n} सीख रहे हैं`,
+  continueTitle: 'जहाँ छोड़ा था वहीं से',
 };
 
 export const appDictionaries = { en, hi };

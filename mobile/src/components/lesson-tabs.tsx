@@ -4,7 +4,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 
 import { Icon, type IconName } from '@/components/icon';
 import { Tabs } from '@/components/ui';
 import { ApiError } from '@/lib/api';
-import { brand, font } from '@/lib/brand';
+import { brand, font, cardSurface, softFill } from '@/lib/brand';
 import { useFmt, useT } from '@/lib/i18n';
 import { lessonExtras, sizeLabel } from '@/lib/lesson-extras';
 import { useLessonNotes } from '@/lib/lesson-notes';
@@ -219,7 +219,7 @@ function SmallButton({ icon, label, onPress, disabled, busy, dark }: { icon: Ico
 }
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: brand.surface, borderRadius: 12, borderWidth: 1, borderColor: brand.line, overflow: 'hidden' },
+  card: { ...cardSurface, overflow: 'hidden' },
   body: { padding: 16 },
   muted: { fontFamily: font.regular, fontSize: 14, lineHeight: 20, color: brand.muted },
   h3: { fontFamily: font.bold, fontSize: 17, color: brand.ink },
@@ -229,11 +229,11 @@ const styles = StyleSheet.create({
   noteHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   stamp: { fontFamily: font.medium, fontSize: 13, color: '#fff', backgroundColor: brand.ink, borderRadius: 6, paddingHorizontal: 7, paddingVertical: 2, overflow: 'hidden' },
   input: { fontFamily: font.regular, fontSize: 16, color: brand.ink, borderWidth: 1, borderColor: brand.lineStrong, borderRadius: 8, paddingHorizontal: 12, minHeight: 48, backgroundColor: brand.surface },
-  empty: { fontFamily: font.regular, fontSize: 15, lineHeight: 21, color: brand.muted, backgroundColor: '#f4f4f5', borderRadius: 10, padding: 14 },
+  empty: { fontFamily: font.regular, fontSize: 15, lineHeight: 21, color: brand.muted, backgroundColor: softFill, borderRadius: 10, padding: 14 },
   list: { borderWidth: 1, borderColor: brand.line, borderRadius: 8 },
   divider: { borderTopWidth: 1, borderTopColor: brand.line },
   noteRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, padding: 12 },
-  stampBtn: { backgroundColor: '#f4f4f5', borderRadius: 6, paddingHorizontal: 8, paddingVertical: 4 },
+  stampBtn: { backgroundColor: softFill, borderRadius: 6, paddingHorizontal: 8, paddingVertical: 4 },
   stampBtnText: { fontFamily: font.medium, fontSize: 13.5, color: brand.ink },
   iconBtn: { width: 34, height: 34, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
   iconBtnBorder: { width: 42, height: 42, borderRadius: 8, borderWidth: 1, borderColor: brand.line, alignItems: 'center', justifyContent: 'center' },
