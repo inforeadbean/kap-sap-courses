@@ -2,7 +2,7 @@
  * App look. Set EXPO_PUBLIC_APP_LOOK in mobile/.env and restart `expo start`:
  * - "glass" (default since Dec 8 2026, user: "puri theme change", soft glassmorphism like the course and service
  *   app shots they sent): a warm peach-to-rose wash behind every page, see-through white cards with a white edge
- *   and a soft warm shadow, 20px corners, red-to-coral gradient for the main button, active chips and the hero
+ *   and a soft warm shadow, 20px corners, red-to-light-red gradient for the main button, active chips and the hero
  *   banner, a floating frosted bottom menu, Urbanist. It keeps the Minimal layout (isMinimal is true for it too).
  * - "minimal" (default since Dec 7 2026, user: the app should match the student website): the website's
  *   "Minimal" portal look. Near-white page, white cards with one hairline border and no shadow, 12px corners,
@@ -159,7 +159,7 @@ const MINIMAL: typeof OCEAN = {
   logoRed: "#e01426",
 };
 
-/** Glass: warm near-black text, Red Bean red with a coral partner, see-through white surfaces over a peach wash. */
+/** Glass: warm near-black text, Red Bean red fading to a lighter red, see-through white surfaces over a peach wash. */
 const GLASS: typeof OCEAN = {
   accent: "#e3262f",
   accentDark: "#b9141e",
@@ -205,8 +205,8 @@ export const iconTone = isGlass ? brand.accent : isMinimal ? "#52525b" : brand.a
  */
 export const glass = {
   /** Main buttons, the active chip, the hero banner */
-  grad: ["#ef3340", "#ff7a4d"] as [string, string],
-  gradDeep: ["#c8141f", "#ef3340", "#ff8a5c"] as [string, string, string],
+  grad: ["#e3262f", "#f26369"] as [string, string],
+  gradDeep: ["#d42029", "#e3262f", "#f0666c"] as [string, string, string],
   /** White edge of a glass card */
   edge: "rgba(255,255,255,0.92)",
   radius: 20,

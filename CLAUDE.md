@@ -183,9 +183,9 @@
   - **CSS:** the "Glass look" block at the end of `web/src/app/globals.css`. It is scoped to `html:not([data-look="ocean"]) :is(.portal-easy, .admin-ui)`, so `.mk` marketing pages are never affected. Comments must have no apostrophes.
   - **What it gives:**
     - Urbanist font and heavier headings.
-    - A peach wash on the layout root (`--bg: transparent`, `.rb-canvas` off).
+    - A peach wash on the layout root (`--bg: transparent`, `.rb-canvas` off). A plain white page was tried on Dec 8 and the user wanted the wash back.
     - Any `rounded-xl/2xl` + `bg-surface` + `border` box turns into a glass card: white edge, 20px corners, warm shadow, blur.
-    - `[data-variant=primary]` and `.bg-bean-600` get the red-to-coral `--glass-grad` with a glow.
+    - `[data-variant=primary]` and `.bg-bean-600` get the red-to-light-red `--glass-grad` with a glow.
     - Frosted menu with a gradient active pill and white text.
     - The phone tab bar (`.rb-tabbar`) floats with 26px corners.
     - `.rb-hero` = the deep gradient banner (`--glass-grad-deep`).
@@ -200,9 +200,9 @@
   - **Admin:** `Kpi` gets tinted icon squares.
   - **Strings:** new `home.hero*` / `continueTitle` strings in EN + HI (synced to mobile).
 - `mobile/` — **Glass look (Dec 8, branch `glass-ui`; user: "puri theme change, ui/ux better, glassmorphism", from course/service app shots they sent).** `EXPO_PUBLIC_APP_LOOK=glass` is now the default (`minimal` and the older looks still selectable); `isMinimal` stays true for glass, so the Minimal layout is the base and `isGlass` adds the glass parts.
-  - **Tokens** (`lib/brand.ts` `GLASS`): Red Bean red `#e3262f` with a coral partner (`glass.grad` red to `#ff7a4d`), warm near-black ink, see-through white `surface`. Urbanist font. Exports: `glass` (gradients, white edge, 20px radius, `boxShadow` strings), `cardSurface` (the card every screen spreads; Minimal falls back to the hairline card), `glassBtn`, `softFill`.
+  - **Tokens** (`lib/brand.ts` `GLASS`): Red Bean red `#e3262f` fading to a lighter red (`glass.grad` #e3262f to #f26369, `gradDeep` #d42029 to #f0666c; Dec 8 user: no orange, no dark red; web `--glass-grad` uses the same), warm near-black ink, see-through white `surface`. Urbanist font. Exports: `glass` (gradients, white edge, 20px radius, `boxShadow` strings), `cardSurface` (the card every screen spreads; Minimal falls back to the hairline card), `glassBtn`, `softFill`.
   - **Pieces** (`components/glass.tsx`):
-    - `Backdrop`: peach-to-off-white wash plus three SVG radial blobs. It sits behind `TabPage`, `Screen`, login and welcome.
+    - `Backdrop`: peach-to-off-white wash plus three SVG radial blobs (a plain white page was tried on Dec 8; the user preferred the wash). It sits behind `TabPage`, `Screen`, login and welcome.
     - `Frost`: blurred on iOS and web, milky white on Android, where real blur needs a blur target and is heavy. Used by the floating bottom bar and the course page buy bar.
     - `GradFill` / `BtnFill`: the gradient inside main buttons, active chips, hero cards and price chips.
   - **Screens:**
@@ -210,7 +210,7 @@
     - Courses: one 2-column card grid.
     - Profile: gradient header card.
     - `course-info`: big photo with chips, 3 stat tiles and a floating buy bar.
-    - Bottom menu: floating frosted bar with a soft red active pill.
+    - Bottom menu: floating frosted bar with one liquid-glass bubble (`LiquidBubble` in `(tabs)/_layout.tsx`, Dec 8): `useLiquid` springs a shared `pos` (in tabs) to the new tab; the bubble lifts, stretches wide and wobbles like jelly as it lands; mostly clear glass with a white rim, top shine, bottom-edge light, a glint and a faint red tint. Lens: each tab scales up to 1.13 (and lifts 4 px) as `pos` passes over it, so the open tab looks magnified and the tabs it crosses grow on the way. RN `Animated` (native driver), instant with reduced motion. Animated values are made with `useState(() => new Animated.Value())[0]`, not `useRef().current` (lint rule react-hooks/refs).
   - New EN/HI words live in `app-dict.ts` (`welcome`, `hero*`, `done`, `left`, `learners`, `continueTitle`).
   - **Gotchas:**
     - On web, an absolutely positioned fill paints over non-positioned siblings, so `icon.web.tsx` gives icons `position: relative`.

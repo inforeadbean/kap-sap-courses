@@ -262,7 +262,7 @@ function Hero({ courses }: { courses: Mine[] }) {
       <GradFill deep />
       <View style={hs.photo}>
         <Image source={require('../../../assets/photos/md-bobby-singh.webp')} contentFit="cover" contentPosition="top" style={StyleSheet.absoluteFill} />
-        <LinearGradient colors={['#e0303a', 'rgba(224,48,58,0)']} start={{ x: 0, y: 0.5 }} end={{ x: 0.6, y: 0.5 }} style={StyleSheet.absoluteFill} />
+        <LinearGradient colors={['#e6363d', 'rgba(230,54,61,0)']} start={{ x: 0, y: 0.5 }} end={{ x: 0.6, y: 0.5 }} style={StyleSheet.absoluteFill} />
       </View>
       {/* Soft glass circles for depth */}
       <View style={[hs.bubble, { width: 140, height: 140, left: -50, bottom: -60 }]} />

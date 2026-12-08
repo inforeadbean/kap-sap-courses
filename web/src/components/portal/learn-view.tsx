@@ -482,7 +482,7 @@ function CoursePage({ mine, canGoBack }: { mine: Mine; canGoBack: boolean }) {
 
         {/* 3. Tabs: overview, about, certificate (after the lesson list on phones) */}
         <div className="min-w-0 lg:col-start-1 lg:row-start-2">
-          <div role="tablist" aria-label={course.title} className="flex w-full gap-1 overflow-x-auto rounded-2xl sm:w-fit border border-white/90 bg-white/60 p-1 backdrop-blur">
+          <div role="tablist" aria-label={course.title} className="flex w-full gap-1 overflow-x-auto rounded-2xl border border-white/90 bg-white/60 p-1 backdrop-blur sm:w-fit">
             {(
               [
                 ["overview", L.tabOverview],

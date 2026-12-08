@@ -57,7 +57,7 @@ export function Frost({ children, style, strong }: { children?: ReactNode; style
   );
 }
 
-/** The red-to-coral gradient laid under a button, chip or banner (fills its parent, which needs overflow hidden). */
+/** The red-to-light-red gradient laid under a button, chip or banner (fills its parent, which needs overflow hidden). */
 export function GradFill({ deep, radius }: { deep?: boolean; radius?: number }) {
   return (
     <LinearGradient
