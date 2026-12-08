@@ -614,7 +614,7 @@ html:not([data-look="ocean"]):not([data-nav]) .rb-themed:is(.portal-easy, .admin
 
 /* ───────── Glass look (Dec 8, same as the phone app; student portal and admin console only) ─────────
    User: the app design on the web portal too. Warm peach wash behind the page, see-through white cards with a
-   white edge, a soft warm shadow and a blur, 20px corners, red-to-coral gradient on the main buttons and the
+   white edge, a soft warm shadow and a blur, 20px corners, red-to-light-red gradient on the main buttons and the
    active menu item, a frosted menu, Urbanist. The public website does not use these classes, so it is not touched.
    Plain CSS outside any layer, so it wins over the Tailwind utilities on the same elements. */
 html:not([data-look="ocean"]) :is(.portal-easy, .admin-ui) {
@@ -649,7 +649,7 @@ html:not([data-look="ocean"]):not([data-accent]) :is(.portal-easy, .admin-ui) {
   --color-bean-600: #e3262f;
   --color-bean-700: #b9141e;
   --accent-rgb: 227 38 47;
-  --glass-grad: linear-gradient(120deg, #ef3340, #ff7a4d);
+  --glass-grad: linear-gradient(120deg, #e3262f, #f26369);
 }
 html:not([data-look="ocean"]) :is(.portal-easy, .admin-ui) .rb-canvas { background-image: none; }
 /* Cards: any bordered surface box with large corners */
@@ -712,7 +712,7 @@ html:not([data-look="ocean"]) :is(.portal-easy, .admin-ui) {
   --glass-grad-deep: linear-gradient(120deg, var(--color-bean-700), var(--color-bean-600) 55%, var(--color-bean-400));
 }
 html:not([data-look="ocean"]):not([data-accent]) :is(.portal-easy, .admin-ui) {
-  --glass-grad-deep: linear-gradient(120deg, #c8141f, #ef3340 50%, #ff8a5c);
+  --glass-grad-deep: linear-gradient(120deg, #d42029, #e3262f 50%, #f0666c);
 }
 /* Headings: heavier, like the app (Urbanist 700 and 800) */
 html:not([data-look="ocean"]) :is(.portal-easy, .admin-ui) :is(h1, h2, h3):is(.font-semibold, .font-medium) { font-weight: 700; }
@@ -733,5 +733,5 @@ html:not([data-look="ocean"]) :is(.portal-easy, .admin-ui) .rounded-full.bg-bean
   }
   html:not([data-look="ocean"]) :is(.portal-easy, .admin-ui) .rb-tabbar .rb-nav-pill { border-radius: 18px; }
 }
-/* Brand banner (dashboard hero, profile header): deep red to coral like the app; plain brand gradient in other looks */
+/* Brand banner (dashboard hero, profile header): red to a lighter red like the app; plain brand gradient in other looks */
 .rb-hero { background-color: var(--color-bean-600); background-image: var(--glass-grad-deep, linear-gradient(120deg, var(--color-bean-700), var(--color-bean-500))); }
