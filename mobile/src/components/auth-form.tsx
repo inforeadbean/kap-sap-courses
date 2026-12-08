@@ -159,8 +159,11 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
               {SUPPORT_PHONE ? <HelpPill /> : null}
             </View>
 
+            {/* Glass: who and what, above the card (like the website login): MD Sir, the app name, the two courses */}
+            {isGlass && step === 'identify' ? <LoginHero /> : null}
+
             <View style={[styles.card, isRoyal && styles.cardSheet]}>
-              {isRoyal ? null : (
+              {isRoyal || (isGlass && step === 'identify') ? null : (
                 <View style={styles.mark}>
                   <Image source={require('../../assets/brand/redbean-logo.png')} contentFit="contain" style={styles.markImg} accessibilityLabel="Red Bean Hospitality" />
                 </View>
@@ -466,6 +469,39 @@ function friendly(e: unknown, phase: 'send' | 'verify') {
   return 'Something went wrong. Please try again.';
 }
 
+/** Glass login top: MD Sir in a glass ring with the logo badge, the app name, his title, and the two courses. */
+function LoginHero() {
+  return (
+    <View style={styles.hero}>
+      <View>
+        <View style={styles.heroRing}>
+          <Image source={require('../../assets/photos/md-bobby-singh.webp')} contentFit="cover" contentPosition="top" style={styles.heroPhoto} accessibilityLabel="Bobby Singh" />
+        </View>
+        <View style={styles.heroLogo}>
+          <Image source={require('../../assets/brand/redbean-logo.png')} contentFit="contain" style={{ width: 34, height: 34 }} accessibilityLabel="Red Bean Hospitality" />
+        </View>
+      </View>
+      <Text style={styles.heroTitle}>Kitchen Auto Pilot</Text>
+      <Text style={styles.heroSub}>with Bobby Singh · MD, Red Bean Hospitality</Text>
+      <View style={styles.heroCourses}>
+        {(
+          [
+            [require('../../assets/photos/course-kap.webp'), 'Kitchen Auto Pilot'],
+            [require('../../assets/photos/course-sap.webp'), 'Sales Auto Pilot'],
+          ] as const
+        ).map(([src, name]) => (
+          <View key={name} style={styles.heroCourse}>
+            <Image source={src} contentFit="cover" style={styles.heroCourseImg} />
+            <Text style={styles.heroCourseText} numberOfLines={1}>
+              {name}
+            </Text>
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: brand.bg },
   scroll: { flexGrow: 1, alignItems: 'center' },
@@ -505,6 +541,16 @@ const styles = StyleSheet.create({
   photoTitle: { fontFamily: font.heavy, fontSize: 30, lineHeight: 35, color: '#fff', letterSpacing: -0.4 },
   sheet: { maxWidth: '100%', marginTop: -28, backgroundColor: brand.bg, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingTop: 10 },
   cardSheet: { backgroundColor: 'transparent', shadowOpacity: 0, elevation: 0, marginTop: 0, paddingTop: 10, alignItems: 'stretch', width: '100%', maxWidth: 440, alignSelf: 'center' },
+  hero: { alignItems: 'center', gap: 4, marginTop: 2 },
+  heroRing: { width: 112, height: 112, borderRadius: 56, padding: 5, backgroundColor: 'rgba(255,255,255,0.7)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.95)', boxShadow: '0px 14px 30px -14px rgba(227,38,47,0.55), inset 0px 1px 0px #fff' },
+  heroPhoto: { width: '100%', height: '100%', borderRadius: 52, backgroundColor: brand.tint },
+  heroLogo: { position: 'absolute', right: -4, bottom: -2, width: 44, height: 44, borderRadius: 22, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center', boxShadow: '0px 6px 14px -6px rgba(90,30,20,0.35)' },
+  heroTitle: { marginTop: 12, fontFamily: font.heavy, fontSize: 26, lineHeight: 31, color: brand.ink, letterSpacing: -0.4 },
+  heroSub: { fontFamily: font.medium, fontSize: 13.5, color: brand.muted, textAlign: 'center' },
+  heroCourses: { flexDirection: 'row', gap: 8, marginTop: 10, flexWrap: 'wrap', justifyContent: 'center' },
+  heroCourse: { flexDirection: 'row', alignItems: 'center', gap: 7, height: 38, paddingLeft: 4, paddingRight: 12, borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.78)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.95)', boxShadow: glass.shadowSoft },
+  heroCourseImg: { width: 30, height: 30, borderRadius: 15 },
+  heroCourseText: { fontFamily: font.bold, fontSize: 13, color: brand.ink },
   mark: { width: 84, height: 72, alignItems: 'center', justifyContent: 'center', marginBottom: 14 },
   markImg: { width: 62, height: 52 },
   h1: { fontFamily: font.heavy, fontSize: 26, lineHeight: 32, color: brand.ink, letterSpacing: -0.4, textAlign: 'center' },

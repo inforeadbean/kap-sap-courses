@@ -19,6 +19,8 @@ export interface ClassSession {
   recordingAvailable: boolean;
   attended: boolean | null;
   attendedSec: number | null;
+  /** Recording link the team pasted after the class (Zoom cloud, YouTube, Drive). */
+  recordingUrl?: string | null;
 }
 
 export interface Enrollment {

@@ -55,6 +55,34 @@ class StudentAdminController extends Controller
         return response()->json(['data' => $rows->values()]);
     }
 
+    /**
+     * POST /admin/signups/{id}/enroll {batchName, status, total}: put a student who signed up on their own into a
+     * batch (they keep their account, sign-in and profile). Refused when they are already in a batch.
+     */
+    public function enroll(Request $request, int $id): JsonResponse
+    {
+        $user = User::where('role', Role::Student)->findOrFail($id);
+        $d = $request->validate([
+            'batchName' => ['required', 'string', \Illuminate\Validation\Rule::exists('batches', 'name')],
+            'status' => ['required', \Illuminate\Validation\Rule::in(['pending', 'active', 'completed', 'cancelled'])],
+            'total' => ['required', 'integer', 'min:0', 'max:10000000'],
+        ], ['batchName.exists' => 'Pick a batch from the list.']);
+        if (Enrollment::where('user_id', $user->id)->exists()) {
+            return response()->json(['message' => "{$user->name} is already in a batch. Edit them under In a batch."], 422);
+        }
+        $batch = \App\Models\Batch::where('name', $d['batchName'])->firstOrFail();
+
+        $enrollment = Enrollment::create([
+            'user_id' => $user->id,
+            'batch_id' => $batch->id,
+            'status' => $d['status'],
+            'fee_total' => $d['total'] === (int) $batch->price ? null : $d['total'],
+            'enrolled_at' => now(),
+        ]);
+
+        return response()->json(['data' => $this->stats->studentRow($enrollment->load('user', 'batch.program', 'installments', 'payments'))], 201);
+    }
+
     /** GET /admin/students/{id}: everything the student profile page shows. Money parts are hidden from coaches. */
     public function show(Request $request, int $id): JsonResponse
     {

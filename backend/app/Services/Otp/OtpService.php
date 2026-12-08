@@ -25,7 +25,15 @@ class OtpService
         $code = $this->generate($allowFixedCode);
         $this->cache->put($this->key('code', $to), ['hash' => Hash::make($code), 'attempts' => 0], config('otp.ttl_seconds'));
 
-        $this->sender->send($to, $code);
+        try {
+            $this->sender->send($to, $code);
+        } catch (\Throwable $e) {
+            // Brevo / WhatsApp down or refusing: forget this code and the cool-down, so the student can try again.
+            $this->cache->forget($this->key('code', $to));
+            $this->cache->forget($cooldownKey);
+            report($e);
+            throw OtpException::notSent();
+        }
     }
 
     /** Throws OtpException unless the code is right. A right code is consumed (single use). */

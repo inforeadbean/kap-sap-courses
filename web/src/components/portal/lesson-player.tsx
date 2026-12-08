@@ -5,7 +5,7 @@ import { Bar, PlayBadge } from "./ui";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, Check, CheckCircle2, FileText, Loader2, Lock, Maximize, Minimize, Pause, Play, RotateCcw, Volume1, Volume2, VolumeX } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, CheckCircle2, Clock, FileText, Layers, Loader2, Lock, Maximize, Minimize, Pause, Play, RotateCcw, SkipBack, Trophy, Volume1, Volume2, VolumeX } from "lucide-react";
 import { toast } from "sonner";
 import { useFmt, useT } from "@/components/i18n";
 import type { Course, Lesson } from "@/lib/types";
@@ -281,6 +281,8 @@ export function LessonPlayer({ course, lesson, prev, next, questions = [] }: Pro
     return Math.min(1, Math.max(0, (clientX - r.left) / r.width)) * duration;
   };
   const canMark = free || maxWatched / (duration || 1) >= DONE_AT;
+  const watchedPct = lesson.durationSec ? Math.min(100, Math.round((maxWatched / lesson.durationSec) * 100)) : 0;
+  const part = course.modules.find((m) => m.id === lesson.moduleId)?.title;
 
   const markDone = () => {
     if (!canMark) return void toast(P.markDoneHint);
@@ -296,13 +298,6 @@ export function LessonPlayer({ course, lesson, prev, next, questions = [] }: Pro
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div className="min-w-0 space-y-6">
-          <div>
-            <div className="text-sm font-semibold text-bean-600">
-              {course.title} · {t.learn.lessonOf(position, all.length)}
-            </div>
-            <h1 className="font-display mt-1 text-[1.45rem] font-semibold leading-tight tracking-[-0.02em] text-fg sm:text-[1.7rem]">{lesson.title}</h1>
-          </div>
-
           {/* Player: the video fills the frame; minimal controls float over it and fade away while it plays */}
           <div
             ref={frame}
@@ -310,7 +305,7 @@ export function LessonPlayer({ course, lesson, prev, next, questions = [] }: Pro
             onKeyDown={onKeys}
             onPointerMove={(e) => e.pointerType === "mouse" && started && wake()}
             onMouseLeave={() => playing && !scrubbing && setUiAwake(false)}
-            className={cn("group/player relative isolate overflow-hidden bg-black outline-none", full ? "flex h-full w-full items-center" : "rounded-xl", started && !showUi && "cursor-none")}
+            className={cn("group/player relative isolate overflow-hidden bg-black outline-none", full ? "flex h-full w-full items-center" : "rounded-2xl shadow-[0_24px_48px_-24px_rgb(40_10_10/0.55),0_2px_8px_rgb(0_0_0/0.12)]", started && !showUi && "cursor-none")}
           >
             {lesson.locked ? (
               <Placeholder icon={<Lock className="size-6" />} title={P.notOpenTitle} body={P.notOpenBody} />
@@ -567,46 +562,82 @@ export function LessonPlayer({ course, lesson, prev, next, questions = [] }: Pro
             )}
           </div>
 
-          <p className="flex items-start gap-2 text-sm text-fg-muted">
-            <Check className="mt-0.5 size-4 shrink-0 text-emerald-600" />
-            <span>
-              {lesson.type === "pdf" ? P.notes : P.length(lengthLabel(lesson.durationSec))}
-              {lesson.type !== "pdf" && !free && maxWatched > 0 && <> · {P.watchedUpTo(mmss(maxWatched))}</>} · {P.autosave}
-            </span>
-          </p>
+          {/* About this lesson (Dec 8, same as the app): where it sits, its name, length and state, and the one
+              action that matters, with the previous lesson beside it */}
+          <section className="space-y-4 rounded-2xl border border-line bg-surface p-5 sm:p-6">
+            <div className="flex flex-wrap gap-2">
+              <span className="max-w-full truncate rounded-full bg-bean-600/10 px-3 py-1 text-[13px] font-semibold text-bean-600">{course.title}</span>
+              <span className="rounded-full bg-surface-2 px-3 py-1 text-[13px] font-semibold text-fg-muted">{t.learn.lessonOf(position, all.length)}</span>
+            </div>
+            <h1 className="font-display text-[1.45rem] font-extrabold leading-tight tracking-[-0.02em] text-fg sm:text-[1.75rem]">{lesson.title}</h1>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-fg-muted">
+              <span className="inline-flex items-center gap-1.5">
+                {lesson.type === "pdf" ? <FileText className="size-4" /> : <Clock className="size-4" />}
+                {lesson.type === "pdf" ? P.notes : lengthLabel(lesson.durationSec)}
+              </span>
+              {part && (
+                <span className="inline-flex min-w-0 items-center gap-1.5">
+                  <Layers className="size-4 shrink-0" /> <span className="truncate">{part}</span>
+                </span>
+              )}
+              {lesson.locked && <Lock className="size-4" />}
+            </div>
 
-          {/* Main actions: big, labelled, stacked on phones */}
-          {!lesson.locked && (
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <button
-                onClick={markDone}
-                disabled={current.completed}
-                aria-disabled={!canMark}
-                className={cn(bigBtn, current.completed ? "bg-emerald-50 text-emerald-800 ring-1 ring-inset ring-emerald-700/15" : canMark ? "border border-line-strong bg-surface text-fg hover:bg-surface-2" : "border border-dashed border-line-strong bg-surface text-fg-muted")}
-              >
-                <CheckCircle2 className="size-5" /> {current.completed ? P.done : P.markDone}
-              </button>
-              {nextOpen ? (
-                <Link href={`/student/learn/${nextOpen.id}`} className={cn(bigBtn, "bg-bean-600 text-white hover:bg-bean-700")}>
-                  {P.nextLesson} <ArrowRight className="size-5" />
+            {lesson.type !== "pdf" && !current.completed && !lesson.locked && (
+              <div className="space-y-1.5">
+                <div className="flex items-baseline justify-between gap-3 text-sm">
+                  <span className="text-fg-muted">{maxWatched > 0 ? P.watchedUpTo(mmss(maxWatched)) : P.autosave}</span>
+                  <span className="font-semibold tabular-nums text-fg">{watchedPct}%</span>
+                </div>
+                <Bar pct={watchedPct} />
+              </div>
+            )}
+
+            {!lesson.locked && (
+              <div className="flex gap-3">
+                <button
+                  onClick={markDone}
+                  disabled={current.completed}
+                  aria-disabled={!canMark}
+                  className={cn(
+                    bigBtn,
+                    "flex-1",
+                    current.completed ? "bg-emerald-50 text-emerald-800 ring-1 ring-inset ring-emerald-700/15" : canMark ? "bg-bean-600 text-white hover:bg-bean-700" : "border border-line-strong bg-surface-2 text-fg-muted",
+                  )}
+                >
+                  <CheckCircle2 className="size-5" /> {current.completed ? P.done : P.markDone}
+                </button>
+                {prev && !prev.locked && (
+                  <Link href={`/student/learn/${prev.id}`} aria-label={`${P.prevLesson}: ${prev.title}`} title={`${P.prevLesson}: ${prev.title}`} className="grid min-h-12 w-14 shrink-0 place-items-center rounded-xl border border-line-strong bg-surface text-fg transition-colors hover:bg-surface-2">
+                    <SkipBack className="size-5" />
+                  </Link>
+                )}
+              </div>
+            )}
+            {!current.completed && !canMark && lesson.type !== "pdf" && !lesson.locked && <p className="text-sm text-fg-muted">{P.markDoneHint}</p>}
+          </section>
+
+          {/* Up next: the next lesson as one big card (or the way back when this was the last one) */}
+          {!lesson.locked &&
+            (next ? (
+              nextOpen ? (
+                <Link href={`/student/learn/${nextOpen.id}`} className="rb-hero group relative isolate flex items-center gap-4 overflow-hidden rounded-[22px] border border-white/35 p-5 text-white shadow-[0_14px_30px_-14px_rgb(var(--accent-rgb)/0.6)] sm:p-6">
+                  <UpNextBody next={next} n={position + 1} total={all.length} label={t.home.upNext} length={next.type === "pdf" ? P.notes : lengthLabel(next.durationSec)} open />
                 </Link>
               ) : (
-                <Link href={`/student/learn?course=${course.slug}`} className={cn(bigBtn, "bg-bean-600 text-white hover:bg-bean-700")}>
-                  {P.back}
-                </Link>
-              )}
-              {!current.completed && !canMark && lesson.type !== "pdf" && <p className="text-sm text-fg-muted sm:col-span-2">{P.markDoneHint}</p>}
-            </div>
-          )}
-          {prev && !prev.locked && (
-            <Link href={`/student/learn/${prev.id}`} className="flex min-h-14 items-center gap-3 rounded-xl border border-line bg-surface px-4 py-2 transition-colors hover:bg-surface-2">
-              <ArrowLeft className="size-5 shrink-0 text-fg-muted" />
-              <span className="min-w-0">
-                <span className="block text-sm text-fg-muted">{P.prevLesson}</span>
-                <span className="block truncate font-medium text-fg">{prev.title}</span>
-              </span>
-            </Link>
-          )}
+                <button onClick={() => toast(t.learn.lockedToast)} className="rb-hero relative isolate flex w-full items-center gap-4 overflow-hidden rounded-[22px] border border-white/35 p-5 text-left text-white opacity-90 sm:p-6">
+                  <UpNextBody next={next} n={position + 1} total={all.length} label={t.home.upNext} length={next.type === "pdf" ? P.notes : lengthLabel(next.durationSec)} open={false} />
+                </button>
+              )
+            ) : (
+              <Link href={`/student/learn?course=${course.slug}`} className="flex min-h-16 items-center gap-3 rounded-2xl border border-line bg-surface px-5 transition-colors hover:bg-surface-2">
+                <span className="grid size-10 place-items-center rounded-xl bg-emerald-50 text-emerald-700">
+                  <Trophy className="size-5" />
+                </span>
+                <span className="flex-1 font-semibold text-fg">{P.back}</span>
+                <ArrowRight className="size-5 text-fg-muted" />
+              </Link>
+            ))}
 
           {!lesson.locked && (
             <LessonTabs
@@ -685,6 +716,26 @@ export function LessonPlayer({ course, lesson, prev, next, questions = [] }: Pro
         </aside>
       </div>
     </div>
+  );
+}
+
+/** The inside of the red "Up next" card: kicker, next title, length, and a white round play (or lock) button. */
+function UpNextBody({ next, n, total, label, length, open }: { next: Lesson; n: number; total: number; label: string; length: string; open: boolean }) {
+  const { t } = useT();
+  return (
+    <>
+      <span aria-hidden className="absolute -right-8 -top-12 -z-10 size-36 rounded-full border border-white/25 bg-white/10" />
+      <span className="min-w-0 flex-1">
+        <span className="block text-xs font-bold uppercase tracking-[0.08em] text-white/85">
+          {label} · {t.learn.lessonOf(n, total)}
+        </span>
+        <span className="font-display mt-1 block text-lg font-extrabold leading-snug sm:text-xl">{next.title}</span>
+        <span className="mt-0.5 block text-sm text-white/85">{length}</span>
+      </span>
+      <span className="grid size-14 shrink-0 place-items-center rounded-full bg-white text-bean-600 shadow-[0_6px_16px_-6px_rgb(0_0_0/0.35)] transition-transform group-hover:scale-105">
+        {open ? <Play className="ml-0.5 size-6 fill-current" /> : <Lock className="size-5" />}
+      </span>
+    </>
   );
 }
 

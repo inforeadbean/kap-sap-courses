@@ -48,6 +48,15 @@ class SessionController extends Controller
             return response()->json(['message' => 'The class link is not ready yet. Please try again in a minute.'], 409);
         }
 
+        // Note that the student joined (the first time), so the class shows as attended. Zoom webhooks can later fill
+        // the real minutes; until then a join counts.
+        if (! $user->isTeam()) {
+            \App\Models\Attendance::firstOrCreate(
+                ['class_session_id' => $session->id, 'user_id' => $user->id],
+                ['joined_at' => now()],
+            );
+        }
+
         return response()->json(['data' => ['join_url' => $session->join_url]]);
     }
 }

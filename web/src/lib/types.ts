@@ -65,6 +65,10 @@ export interface ClassSession {
   /** Attendance for the current user, when the session is over (from Zoom participant webhooks). */
   attended: boolean | null;
   attendedSec: number | null;
+  /** Pasted recording link (Zoom cloud, YouTube, Drive); opens as it is. */
+  recordingUrl?: string | null;
+  /** The Zoom link; only sent to the team. */
+  joinUrl?: string | null;
 }
 
 export type LessonType = "video" | "pdf" | "live";

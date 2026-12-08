@@ -1,5 +1,5 @@
 import { LinearGradient } from 'expo-linear-gradient';
-import { BtnFill } from '@/components/glass';
+import { BtnFill, GradFill } from '@/components/glass';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
@@ -12,7 +12,7 @@ import { LessonTabs } from '@/components/lesson-tabs';
 import { Async, Bar, Card, PlayBadge } from '@/components/ui';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
-import { brand, font, cardSurface, glassBtn, softFill } from '@/lib/brand';
+import { brand, font, cardSurface, glass, softFill } from '@/lib/brand';
 import { clock, summarize, useMyCourses, type Mine } from '@/lib/courses';
 import { useT } from '@/lib/i18n';
 import { notify } from '@/lib/notify';
@@ -93,83 +93,133 @@ function LessonBody({ mine, lesson }: { mine: Mine; lesson: Lesson }) {
   const doneCount = all.filter((l) => (l.id === lesson.id ? completed : l.completed)).length;
   const goNext = () => nextOpen && router.replace(`/lesson/${nextOpen.id}?title=${encodeURIComponent(nextOpen.title)}`);
 
+  const part = modules.find((m) => m.id === lesson.moduleId)?.title;
+  const watchedPct = isVideo && lesson.durationSec ? Math.min(100, Math.round((watched / lesson.durationSec) * 100)) : 0;
+
   return (
     <>
-      <View>
-        <Text style={styles.eyebrow}>
-          {course.title} · {t.learn.lessonOf(index + 1, all.length)}
-        </Text>
-        <Text style={styles.h1}>{lesson.title}</Text>
+      {/* The player sits first, like a cinema screen; everything about the lesson follows under it */}
+      <View style={styles.stage}>
+        {lesson.locked ? (
+          <Placeholder icon="lock-closed-outline" title={P.notOpenTitle} body={P.notOpenBody} />
+        ) : !isVideo ? (
+          <Placeholder icon="document-text-outline" title={P.pdfTitle} body={P.pdfBody}>
+            <Pressable accessibilityRole="button" onPress={() => notify(P.downloadSoon, '')} style={styles.lightBtn}>
+              <Text style={styles.lightBtnText}>{P.download}</Text>
+            </Pressable>
+          </Placeholder>
+        ) : (
+          <StreamPlayer
+            lesson={lesson}
+            completed={completed}
+            nextOpen={nextOpen}
+            onNext={goNext}
+            onTime={setTime}
+            onWatched={setWatched}
+            onCompleted={() => setCompleted(true)}
+            seekRef={seekRef}
+            markRef={markRef}
+          />
+        )}
       </View>
 
-      {lesson.locked ? (
-        <Placeholder icon="lock-closed-outline" title={P.notOpenTitle} body={P.notOpenBody} />
-      ) : !isVideo ? (
-        <Placeholder icon="document-text-outline" title={P.pdfTitle} body={P.pdfBody}>
-          <Pressable accessibilityRole="button" onPress={() => notify(P.downloadSoon, '')} style={styles.lightBtn}>
-            <Text style={styles.lightBtnText}>{P.download}</Text>
-          </Pressable>
-        </Placeholder>
-      ) : (
-        <StreamPlayer
-          lesson={lesson}
-          completed={completed}
-          nextOpen={nextOpen}
-          onNext={goNext}
-          onTime={setTime}
-          onWatched={setWatched}
-          onCompleted={() => setCompleted(true)}
-          seekRef={seekRef}
-          markRef={markRef}
-        />
-      )}
-
-      <View style={styles.lengthRow}>
-        <Icon name="checkmark" size={16} color={brand.ok} />
-        <Text style={[styles.muted, { flex: 1 }]}>
-          {isVideo ? P.length(lengthLabel(lesson.durationSec)) : P.notes}
-          {isVideo && !completed && watched > 0 ? ` · ${P.watchedUpTo(mmss(watched))}` : ''} · {P.autosave}
-        </Text>
-      </View>
-
-      {!lesson.locked ? (
-        <View style={{ gap: 10 }}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityState={{ disabled: completed || !canMark }}
-            onPress={() => {
-              if (completed) return;
-              if (!canMark) return notify(P.markDoneHint, '');
-              markRef.current?.();
-            }}
-            style={[styles.bigBtn, completed ? styles.doneBtn : styles.outlineBtn, !completed && !canMark && { opacity: 0.6 }]}
-          >
-            <Icon name="checkmark-circle-outline" size={20} color={completed ? brand.ok : brand.ink} />
-            <Text style={[styles.bigBtnText, { color: completed ? brand.ok : brand.ink }]}>{completed ? P.done : P.markDone}</Text>
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => (nextOpen ? goNext() : router.canGoBack() ? router.back() : router.replace(`/course/${course.slug}`))}
-            style={[styles.bigBtn, { backgroundColor: brand.accent }, glassBtn]}
-          >
-            <BtnFill />
-            <Text style={[styles.bigBtnText, { color: '#fff' }]}>{nextOpen ? P.nextLesson : P.back}</Text>
-            {nextOpen ? <Icon name="arrow-forward" size={20} color="#fff" /> : null}
-          </Pressable>
-          {!completed && !canMark && isVideo ? <Text style={styles.muted}>{P.markDoneHint}</Text> : null}
-        </View>
-      ) : null}
-
-      {prev && !prev.locked ? (
-        <Pressable accessibilityRole="button" onPress={() => router.replace(`/lesson/${prev.id}?title=${encodeURIComponent(prev.title)}`)} style={styles.prev}>
-          <Icon name="arrow-back" size={20} color={brand.muted} />
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <Text style={styles.small}>{P.prevLesson}</Text>
-            <Text style={styles.prevTitle} numberOfLines={1}>
-              {prev.title}
+      {/* About this lesson: where it sits, its name, length and state, and the one action that matters */}
+      <View style={styles.info}>
+        <View style={styles.chips}>
+          <View style={[styles.chip, styles.chipAccent]}>
+            <Text style={[styles.chipText, { color: brand.accent }]} numberOfLines={1}>
+              {course.title}
             </Text>
           </View>
-        </Pressable>
+          <View style={styles.chip}>
+            <Text style={styles.chipText}>{t.learn.lessonOf(index + 1, all.length)}</Text>
+          </View>
+        </View>
+        <Text style={styles.h1}>{lesson.title}</Text>
+        <View style={styles.meta}>
+          <Meta icon={isVideo ? 'time-outline' : 'document-text-outline'} text={isVideo ? lengthLabel(lesson.durationSec) : P.notes} />
+          {part ? <Meta icon="layers-outline" text={part} /> : null}
+          {/* Done shows once, on the big button below; a locked lesson gets a small lock here */}
+          {lesson.locked ? (
+            <View style={styles.state}>
+              <Icon name="lock-closed-outline" size={13} color={brand.muted} />
+            </View>
+          ) : null}
+        </View>
+
+        {isVideo && !completed && !lesson.locked ? (
+          <View style={{ gap: 6 }}>
+            <View style={styles.progressHead}>
+              <Text style={styles.small}>{watched > 0 ? P.watchedUpTo(mmss(watched)) : P.autosave}</Text>
+              <Text style={styles.progressPct}>{watchedPct}%</Text>
+            </View>
+            <Bar pct={watchedPct} thin />
+          </View>
+        ) : null}
+
+        {!lesson.locked ? (
+          <View style={styles.actions}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ disabled: completed || !canMark }}
+              onPress={() => {
+                if (completed) return;
+                if (!canMark) return notify(P.markDoneHint, '');
+                markRef.current?.();
+              }}
+              style={({ pressed }) => [styles.markBtn, completed && styles.markDone, !completed && canMark && styles.markReady, pressed && !completed && { opacity: 0.85 }]}
+            >
+              {!completed && canMark ? <BtnFill /> : null}
+              <Icon name={completed ? 'checkmark-circle' : 'checkmark-circle-outline'} size={20} color={completed ? brand.ok : canMark ? '#fff' : brand.muted} />
+              <Text style={[styles.markText, { color: completed ? brand.ok : canMark ? '#fff' : brand.muted }]}>{completed ? P.done : P.markDone}</Text>
+            </Pressable>
+            {prev && !prev.locked ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`${P.prevLesson}: ${prev.title}`}
+                onPress={() => router.replace(`/lesson/${prev.id}?title=${encodeURIComponent(prev.title)}`)}
+                style={({ pressed }) => [styles.prevBtn, pressed && { opacity: 0.8 }]}
+              >
+                <Icon name="play-back" size={18} color={brand.ink} />
+              </Pressable>
+            ) : null}
+          </View>
+        ) : null}
+        {!completed && !canMark && isVideo && !lesson.locked ? <Text style={styles.small}>{P.markDoneHint}</Text> : null}
+      </View>
+
+      {/* Up next: the next lesson as one big card (or the way back when this was the last one) */}
+      {!lesson.locked ? (
+        next ? (
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => (nextOpen ? goNext() : openLesson(next, t.learn.lockedToast))}
+            style={({ pressed }) => [styles.upNext, pressed && { opacity: 0.92 }]}
+          >
+            <GradFill deep />
+            <View style={styles.upBubble} />
+            <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
+              <Text style={styles.upKicker}>
+                {t.home.upNext} · {t.learn.lessonOf(index + 2, all.length)}
+              </Text>
+              <Text style={styles.upTitle} numberOfLines={2}>
+                {next.title}
+              </Text>
+              <Text style={styles.upMeta}>{next.type === 'pdf' ? P.notes : lengthLabel(next.durationSec)}</Text>
+            </View>
+            <View style={styles.upPlay}>
+              <Icon name={nextOpen ? 'play' : 'lock-closed'} size={nextOpen ? 22 : 18} color={brand.accent} />
+            </View>
+          </Pressable>
+        ) : (
+          <Pressable accessibilityRole="button" onPress={() => (router.canGoBack() ? router.back() : router.replace(`/course/${course.slug}`))} style={({ pressed }) => [styles.finishCard, pressed && { opacity: 0.9 }]}>
+            <View style={styles.finishIcon}>
+              <Icon name="trophy-outline" size={22} color={brand.ok} />
+            </View>
+            <Text style={[styles.prevTitle, { flex: 1 }]}>{P.back}</Text>
+            <Icon name="chevron-forward" size={18} color={brand.placeholder} />
+          </Pressable>
+        )
       ) : null}
 
       {!lesson.locked ? (
@@ -212,6 +262,17 @@ function LessonBody({ mine, lesson }: { mine: Mine; lesson: Lesson }) {
         ))}
       </View>
     </>
+  );
+}
+
+function Meta({ icon, text }: { icon: IconName; text: string }) {
+  return (
+    <View style={styles.metaItem}>
+      <Icon name={icon} size={14} color={brand.muted} />
+      <Text style={styles.metaText} numberOfLines={1}>
+        {text}
+      </Text>
+    </View>
   );
 }
 
@@ -621,7 +682,34 @@ const styles = StyleSheet.create({
   muted: { fontFamily: font.regular, fontSize: 14.5, lineHeight: 21, color: brand.muted },
   small: { fontFamily: font.regular, fontSize: 13.5, color: brand.muted },
 
-  frame: { width: '100%', aspectRatio: 16 / 9, borderRadius: 12, overflow: 'hidden', backgroundColor: '#000' },
+  frame: { width: '100%', aspectRatio: 16 / 9, borderRadius: 18, overflow: 'hidden', backgroundColor: '#000' },
+  // The player as a cinema screen: a deep shadow under it so it lifts off the page
+  stage: { borderRadius: 18, backgroundColor: '#000', boxShadow: '0px 18px 36px -18px rgba(40,10,10,0.55), 0px 2px 8px rgba(0,0,0,0.12)' },
+  info: { ...cardSurface, padding: 16, gap: 12 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  chip: { flexShrink: 1, height: 28, paddingHorizontal: 10, borderRadius: 999, justifyContent: 'center', backgroundColor: softFill },
+  chipAccent: { backgroundColor: 'rgba(227,38,47,0.09)' },
+  chipText: { fontFamily: font.bold, fontSize: 12.5, color: brand.muted },
+  meta: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 14, marginTop: -4 },
+  metaItem: { flexDirection: 'row', alignItems: 'center', gap: 5, flexShrink: 1 },
+  metaText: { fontFamily: font.medium, fontSize: 13.5, color: brand.muted, flexShrink: 1 },
+  state: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 26, paddingHorizontal: 9, borderRadius: 999, backgroundColor: softFill },
+  progressHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 },
+  progressPct: { fontFamily: font.bold, fontSize: 13, color: brand.ink },
+  actions: { flexDirection: 'row', gap: 10 },
+  markBtn: { flex: 1, minHeight: 52, borderRadius: 14, overflow: 'hidden', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 14, backgroundColor: softFill, borderWidth: 1, borderColor: brand.line },
+  markReady: { backgroundColor: brand.accent, borderColor: 'transparent', boxShadow: glass.glow },
+  markDone: { backgroundColor: brand.okBg, borderColor: 'transparent' },
+  markText: { fontFamily: font.bold, fontSize: 15.5 },
+  prevBtn: { width: 52, minHeight: 52, borderRadius: 14, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: brand.line, backgroundColor: 'rgba(255,255,255,0.85)' },
+  upNext: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderRadius: 20, overflow: 'hidden', backgroundColor: brand.accent, boxShadow: '0px 14px 30px -14px rgba(227,38,47,0.6)' },
+  upBubble: { position: 'absolute', right: -30, top: -40, width: 130, height: 130, borderRadius: 65, borderWidth: 1, borderColor: 'rgba(255,255,255,0.25)', backgroundColor: 'rgba(255,255,255,0.1)' },
+  upKicker: { fontFamily: font.bold, fontSize: 12, letterSpacing: 0.5, textTransform: 'uppercase', color: 'rgba(255,255,255,0.85)' },
+  upTitle: { fontFamily: font.heavy, fontSize: 18, lineHeight: 23, color: '#fff' },
+  upMeta: { fontFamily: font.medium, fontSize: 13, color: 'rgba(255,255,255,0.85)' },
+  upPlay: { width: 52, height: 52, borderRadius: 26, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center', paddingLeft: 3, boxShadow: '0px 6px 16px -6px rgba(0,0,0,0.35)' },
+  finishCard: { ...cardSurface, flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingHorizontal: 14 },
+  finishIcon: { width: 42, height: 42, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: brand.okBg },
   placeholder: { alignItems: 'center', justifyContent: 'center', padding: 20, backgroundColor: '#111114' },
   phIcon: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.08)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
   phTitle: { fontFamily: font.bold, fontSize: 17, color: '#fff', marginTop: 10, textAlign: 'center' },

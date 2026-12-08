@@ -51,6 +51,13 @@ const en = {
   learners: (n: number) => `${n} learning`,
   continueTitle: 'Continue learning',
   takePhoto: 'Take a photo',
+  seeAll: 'See all',
+  helpMore: 'Help and more',
+  notices: 'Notices',
+  readMore: 'Read more',
+  thisWeek: 'This week',
+  earlier: 'Earlier',
+  newLabel: 'New',
 };
 
 export type AppDict = typeof en;
@@ -104,6 +111,13 @@ const hi: AppDict = {
   learners: (n) => `${n} सीख रहे हैं`,
   continueTitle: 'जहाँ छोड़ा था वहीं से',
   takePhoto: 'फ़ोटो खींचें',
+  seeAll: 'सभी देखें',
+  helpMore: 'मदद और बाकी',
+  notices: 'सूचनाएँ',
+  readMore: 'पूरा पढ़ें',
+  thisWeek: 'इस हफ़्ते',
+  earlier: 'पहले के',
+  newLabel: 'नया',
 };
 
 export const appDictionaries = { en, hi };

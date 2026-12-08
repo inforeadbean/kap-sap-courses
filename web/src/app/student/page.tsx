@@ -42,7 +42,7 @@ async function Dashboard() {
   }
   const week = 7 * 86_400_000;
   for (const r of sessions.filter((x) => x.recordingStatus === "ready" && serverNow - +new Date(x.startsAt) < week && !x.attendedSec).slice(-1)) {
-    todos.push({ kind: "recording", title: `Missed class? Watch: ${r.title}`, href: `/student/learn?session=${r.id}` });
+    todos.push({ kind: "recording", title: `Missed class? Watch: ${r.title}`, href: r.recordingUrl ?? `/student/learn?session=${r.id}` });
   }
 
   return (

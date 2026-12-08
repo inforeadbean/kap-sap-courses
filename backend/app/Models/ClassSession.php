@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable([
     'batch_id', 'title', 'description', 'type', 'coach_id', 'starts_at', 'ends_at', 'is_cancelled', 'module_title', 'week',
-    'platform', 'recording_enabled', 'recording_status', 'recording_duration_sec', 'recording_path', 'join_url',
+    'platform', 'recording_enabled', 'recording_status', 'recording_duration_sec', 'recording_path', 'recording_url', 'join_url',
 ])]
 class ClassSession extends Model
 {

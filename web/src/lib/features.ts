@@ -4,8 +4,8 @@
  * Keep this file in step with mobile/src/lib/features.ts and backend/config/features.php.
  */
 export const FEATURES = {
-  /** Live classes on Zoom: schedule, class lobby, recordings, "Classes (Zoom)" in admin. */
-  live: false,
+  /** Live classes on Zoom: schedule, class lobby, recordings, "Classes (Zoom)" in admin. On since Dec 8 (the team pastes the Zoom link). */
+  live: true,
   /** Homework: student Assignments page and the admin Assignments page. */
   homework: false,
   /** Attendance: the student Attendance page and the attendance numbers. */

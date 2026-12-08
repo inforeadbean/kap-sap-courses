@@ -87,7 +87,12 @@ export function SessionAction({ session, js, size = "sm", invert = false }: { se
       </Link>
     );
   if (js.state === "ended")
-    return session.recordingAvailable ? (
+    return session.recordingUrl ? (
+      // A recording link the team pasted (Zoom cloud, YouTube, Drive) opens in a new tab
+      <a href={session.recordingUrl} target="_blank" rel="noopener noreferrer" className={buttonVariants({ size, variant: "outline" })}>
+        <PlayCircle /> {J.recording}
+      </a>
+    ) : session.recordingAvailable ? (
       <Link href={`/student/learn?session=${session.id}`} className={buttonVariants({ size, variant: "outline" })}>
         <PlayCircle /> {J.recording}
       </Link>

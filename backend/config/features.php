@@ -6,8 +6,8 @@
  * Keep in step with web/src/lib/features.ts and mobile/src/lib/features.ts.
  */
 return [
-    // Live classes on Zoom (schedule, join, recordings).
-    'live' => (bool) env('FEATURE_LIVE', false),
+    // Live classes on Zoom (schedule, join, recordings). On since Dec 8: the team pastes the Zoom link per class.
+    'live' => (bool) env('FEATURE_LIVE', true),
     // Homework: assignments and the final test that goes with them.
     'homework' => (bool) env('FEATURE_HOMEWORK', false),
     // Attendance numbers (and the 75% rule for the certificate).

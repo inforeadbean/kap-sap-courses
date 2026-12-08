@@ -10,7 +10,7 @@
 import { z } from "zod";
 import { ApiError, apiFetch, isMock } from "../api/client";
 import { requireRole } from "../api/data";
-import { getAdminCourses, getBatches, getStudents } from "../api/data-admin";
+import { getAdminCourses, getBatches, getSignups, getStudents } from "../api/data-admin";
 import { DEMO_VIDEOS, mockCoaches } from "../api/mock";
 import { nextId, store } from "../api/mock-store";
 import { isSafeCover } from "../course-covers";
@@ -123,6 +123,28 @@ export async function saveStudent(id: number | null, input: StudentInput): Promi
   return { ok: true, data: row };
 }
 
+const enrollSchema = z.object({
+  batchName: z.string().trim().min(2, "Pick a batch."),
+  status: z.enum(["pending", "active", "completed", "cancelled"]),
+  total: z.number().int().min(0, "Fee can't be negative.").max(10_000_000),
+});
+export type EnrollInput = z.input<typeof enrollSchema>;
+
+/** New sign-ups: put a student who registered on their own into a batch (they keep their account and profile). */
+export async function enrollSignup(id: number, input: EnrollInput): Promise<ActionResult<StudentRow>> {
+  await requireRole([...STAFF]);
+  const p = enrollSchema.safeParse(input);
+  if (!p.success) return { ok: false, error: first(p.error) };
+  if (!isMock) return remote(`/admin/signups/${id}/enroll`, "POST", p.data);
+
+  const s = (await getSignups()).find((x) => x.id === id);
+  if (!s) return { ok: false, error: "This person is already in a batch." };
+  const row: StudentRow = { id, name: s.name, email: s.email, phone: s.phone, username: "", ...p.data, progressPct: 0, attendancePct: 0, paid: 0, nextDue: null, joinedAt: new Date().toISOString(), city: s.city, state: s.state, lang: s.lang, avatar: s.avatar };
+  store.enrolledSignups.add(id);
+  store.students.created.unshift(row);
+  return { ok: true, data: row };
+}
+
 export async function deleteStudent(id: number): Promise<ActionResult> {
   await requireRole([...STAFF]);
   if (!isMock) return remote(`/admin/students/${id}`, "DELETE", undefined, "Couldn't remove the student.");
@@ -215,6 +237,9 @@ const sessionEditSchema = z.object({
   type: z.enum(["live", "webinar", "mentorship"]),
   startsAt: isoDate,
   durationMin: z.number().int().min(15, "Duration must be 15–480 minutes.").max(480, "Duration must be 15–480 minutes."),
+  joinUrl: z.url({ protocol: /^https$/, message: "Paste the full Zoom link, starting with https://" }).max(500),
+  /** Blank = no recording yet. */
+  recordingUrl: z.union([z.literal(""), z.url({ protocol: /^https$/, message: "Paste the full recording link, starting with https://" }).max(500)]),
 });
 export type SessionEditInput = z.input<typeof sessionEditSchema>;
 
@@ -223,9 +248,18 @@ export async function updateSession(id: number, input: SessionEditInput): Promis
   const p = sessionEditSchema.safeParse(input);
   if (!p.success) return { ok: false, error: first(p.error) };
   const d = p.data;
-  const patch: Partial<ClassSession> = { title: d.title, type: d.type, startsAt: d.startsAt, endsAt: new Date(+new Date(d.startsAt) + d.durationMin * 60_000).toISOString() };
+  const patch: Partial<ClassSession> = {
+    title: d.title,
+    type: d.type,
+    startsAt: d.startsAt,
+    endsAt: new Date(+new Date(d.startsAt) + d.durationMin * 60_000).toISOString(),
+    joinUrl: d.joinUrl,
+    recordingUrl: d.recordingUrl || null,
+    recordingAvailable: !!d.recordingUrl,
+    recordingStatus: d.recordingUrl ? "ready" : "off",
+  };
   if (!isMock) {
-    const r = await remote(`/admin/sessions/${id}`, "PATCH", { title: d.title, type: d.type, starts_at: d.startsAt, duration_min: d.durationMin }, "Couldn't update the Zoom meeting.");
+    const r = await remote(`/admin/sessions/${id}`, "PATCH", { title: d.title, type: d.type, starts_at: d.startsAt, duration_min: d.durationMin, join_url: d.joinUrl, recording_url: d.recordingUrl || null }, "Couldn't update the class.");
     return r.ok ? { ok: true, data: patch } : r;
   }
   const created = store.createdSessions.find((s) => s.id === id);

@@ -116,7 +116,9 @@ export function DashboardView({
         {!FEATURES.live ? (
           <ResumeCard resume={resume} />
         ) : (
-          <motion.section variants={item} className="relative overflow-hidden rounded-[20px] bg-ink-950 p-6 text-white sm:p-8">
+          <motion.section variants={item} className="rb-hero relative isolate overflow-hidden rounded-[26px] border border-white/35 p-6 text-white shadow-[0_14px_30px_-12px_rgb(var(--accent-rgb)/0.6)] sm:p-8">
+            <span aria-hidden className="absolute -bottom-16 -left-12 -z-10 size-40 rounded-full border border-white/25 bg-white/10" />
+            <span aria-hidden className="absolute -right-10 -top-14 -z-10 size-44 rounded-full border border-white/20 bg-white/10" />
             {next ? (
               <div>
                 <div className="flex flex-wrap items-center gap-2">

@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { TabPage } from '@/components/kap';
+import { GradFill } from '@/components/glass';
+import { Icon, type IconName } from '@/components/icon';
+import { TabPage, UserBadge } from '@/components/kap';
 import { Async, Button, Field, PageTitle, Pill, SearchBox, Segmented, ShowMore } from '@/components/ui';
 import { ApiError } from '@/lib/api';
-import { brand, font, cardSurface } from '@/lib/brand';
+import { brand, font, cardSurface, glass, isGlass } from '@/lib/brand';
 import { matches } from '@/lib/courses';
 import { FEATURES } from '@/lib/features';
 import { useFmt, useT } from '@/lib/i18n';
@@ -16,6 +18,9 @@ type Filter = 'all' | 'open' | 'answered';
 const STEP = 5;
 
 /** Categories of switched-off parts (lib/features.ts) are left out, like on the website. */
+/** A small picture for each topic, so the choice reads at a glance. */
+const CAT_ICON: Record<string, IconName> = { Business: 'briefcase-outline', 'Live class': 'videocam-outline', 'Course content': 'play-circle-outline', Payments: 'wallet-outline', Technical: 'phone-portrait-outline' };
+
 const CATEGORIES: DoubtCategory[] = ['Business', ...(FEATURES.live ? (['Live class'] as const) : []), 'Course content', ...(FEATURES.fees ? (['Payments'] as const) : []), 'Technical'];
 
 /**
@@ -63,12 +68,22 @@ export default function Doubts() {
     <TabPage back onRefresh={reload}>
       <PageTitle title={D.title} sub={D.sub} />
       <View style={styles.card}>
+        {/* Who answers, and how soon: MD Sir's team, usually within a day */}
+        <View style={styles.who}>
+          <UserBadge size={40} />
+          <Text style={[styles.small, { flex: 1 }]}>{D.usually}</Text>
+          <View style={styles.clock}>
+            <Icon name="time-outline" size={16} color={brand.accent} />
+          </View>
+        </View>
         <Text style={styles.label}>{D.topic}</Text>
         <View style={styles.chips}>
           {CATEGORIES.map((c) => {
             const on = c === category;
             return (
               <Pressable key={c} accessibilityRole="radio" accessibilityState={{ selected: on }} onPress={() => setCategory(c)} style={[styles.chip, on && styles.chipOn]}>
+                {on && isGlass ? <GradFill /> : null}
+                <Icon name={CAT_ICON[c] ?? 'help-circle-outline'} size={17} color={on ? '#fff' : brand.accent} />
                 <Text style={[styles.chipText, on && { color: '#fff' }]}>{D.cats[c] ?? c}</Text>
               </Pressable>
             );
@@ -78,7 +93,6 @@ export default function Doubts() {
         <Field label={D.details} value={body} onChangeText={setBody} multiline placeholder={D.detailsPh} />
         {formError ? <Text style={styles.formError}>{formError}</Text> : null}
         <Button label={D.send} icon="send" busy={busy} onPress={send} />
-        <Text style={styles.small}>{D.usually}</Text>
       </View>
 
       <Text style={styles.section}>{D.mine}</Text>
@@ -107,7 +121,14 @@ export default function Doubts() {
             placeholder={D.searchPh}
           />
         ) : null}
-        {all.length === 0 ? <Text style={styles.none}>{D.none}</Text> : null}
+        {all.length === 0 ? (
+          <View style={styles.empty}>
+            <View style={styles.emptyIcon}>
+              <Icon name="chatbubbles-outline" size={26} color={brand.accent} />
+            </View>
+            <Text style={styles.none}>{D.none}</Text>
+          </View>
+        ) : null}
         {all.length > 0 && listed.length === 0 ? <Text style={styles.none}>{t.common.noMatch}</Text> : null}
         {listed.slice(0, limit).map((d) => (
           <QuestionCard key={d.id} d={d} when={fmtDate(d.createdAt)} />
@@ -157,12 +178,16 @@ const styles = StyleSheet.create({
   section: { fontFamily: font.bold, fontSize: 17, color: brand.ink, marginTop: 4 },
   label: { fontFamily: font.medium, fontSize: 15, color: brand.ink },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { minHeight: 44, paddingHorizontal: 14, borderRadius: 8, borderWidth: 1, borderColor: brand.lineStrong, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
-  chipOn: { backgroundColor: brand.ink, borderColor: brand.ink },
+  chip: { minHeight: 44, flexDirection: 'row', gap: 7, paddingHorizontal: 14, borderRadius: isGlass ? 999 : 8, borderWidth: 1, borderColor: isGlass ? glass.edge : brand.lineStrong, backgroundColor: isGlass ? 'rgba(255,255,255,0.85)' : '#fff', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', boxShadow: isGlass ? glass.shadowSoft : undefined },
+  chipOn: isGlass ? { borderColor: 'transparent', backgroundColor: brand.accent, boxShadow: glass.glow } : { backgroundColor: brand.ink, borderColor: brand.ink },
+  who: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 10, borderRadius: 14, backgroundColor: isGlass ? 'rgba(227,38,47,0.06)' : brand.tint },
+  clock: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.8)' },
+  empty: { ...cardSurface, alignItems: 'center', gap: 10, paddingVertical: 26, paddingHorizontal: 20 },
+  emptyIcon: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: isGlass ? 'rgba(227,38,47,0.08)' : brand.tint },
   chipText: { fontFamily: font.medium, fontSize: 15, color: brand.ink },
   formError: { fontFamily: font.regular, color: brand.bad, fontSize: 14.5 },
   small: { fontFamily: font.regular, fontSize: 13.5, color: brand.muted },
-  none: { fontFamily: font.regular, fontSize: 16, color: brand.muted, textAlign: 'center', padding: 28, borderWidth: 1, borderStyle: 'dashed', borderColor: brand.lineStrong, borderRadius: 12 },
+  none: { fontFamily: font.medium, fontSize: 15.5, color: brand.muted, textAlign: 'center' },
   topRow: { flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap' },
   title: { fontFamily: font.bold, fontSize: 17, lineHeight: 23, color: brand.ink },
   body: { fontFamily: font.regular, fontSize: 15.5, lineHeight: 23, color: brand.ink },
