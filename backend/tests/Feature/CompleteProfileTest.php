@@ -131,4 +131,28 @@ class CompleteProfileTest extends TestCase
 
         $this->actingAs($signup)->getJson('/api/v1/admin/signups')->assertForbidden();
     }
+
+    public function test_the_team_can_put_a_signup_into_a_batch(): void
+    {
+        $this->seed(\Database\Seeders\ProgramSeeder::class);
+        $admin = User::factory()->team(Role::Admin)->create();
+        $coach = User::factory()->team(Role::Coach)->create();
+        $signup = User::factory()->create(['name' => 'New Person']);
+        $batch = Batch::create([
+            'program_id' => \App\Models\Program::where('slug', 'kitchen-auto-pilot')->value('id'), 'name' => 'Batch 09', 'start_date' => now()->addDays(7)->toDateString(),
+            'end_date' => now()->addWeeks(17)->toDateString(), 'seats' => 40, 'coach_id' => $admin->id, 'price' => 150000, 'status' => 'upcoming',
+        ]);
+        $body = ['batchName' => 'Batch 09', 'status' => 'active', 'total' => 150000];
+
+        $this->actingAs($coach)->postJson("/api/v1/admin/signups/{$signup->id}/enroll", $body)->assertForbidden();
+        $this->actingAs($admin)->postJson("/api/v1/admin/signups/{$signup->id}/enroll", ['batchName' => 'Nope'] + $body)->assertJsonValidationErrors(['batchName']);
+
+        $this->actingAs($admin)->postJson("/api/v1/admin/signups/{$signup->id}/enroll", $body)
+            ->assertCreated()->assertJsonPath('data.batchName', 'Batch 09')->assertJsonPath('data.name', 'New Person');
+        $this->assertSame($batch->id, Enrollment::where('user_id', $signup->id)->value('batch_id'));
+        $this->actingAs($admin)->getJson('/api/v1/admin/signups')->assertJsonCount(0, 'data');
+
+        // A second time is refused (they are in a batch now)
+        $this->actingAs($admin)->postJson("/api/v1/admin/signups/{$signup->id}/enroll", $body)->assertUnprocessable();
+    }
 }

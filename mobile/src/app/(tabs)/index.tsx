@@ -40,13 +40,15 @@ export default function Home() {
   const hello = hour < 12 ? t.greet.morning : hour < 17 ? t.greet.afternoon : t.greet.evening;
 
   return (
-    <TabPage onRefresh={reload} hello={session ? { kicker: `${hello} 👋`, name: session.user.name } : undefined}>
+    <TabPage onRefresh={reload} hello={session ? { kicker: `${hello} 👋`, name: session.user.name, avatar: session.user.avatar } : undefined}>
       <Greeting week={mine.enrollment ? t.home.week(mine.enrollment.currentWeek, mine.enrollment.program.durationWeeks) : null} />
       {/* The hero banner is the first slide, then MD Sir's posters and the next event; slides every 5 s */}
       <EventsStrip bare lead={<Hero courses={summaries} />} />
       <Learning courses={summaries} />
 
-      <Heading>{A.featured}</Heading>
+      <Heading action={A.seeAll} onAction={() => router.push('/courses')}>
+        {A.featured}
+      </Heading>
       {d ? d.featured.map((c) => <CourseCard key={c.slug} course={c} />) : <ActivityIndicator color={brand.accent} style={{ marginVertical: 24 }} />}
       {home.error && !d ? (
         <View style={styles.errorBox}>
@@ -88,96 +90,149 @@ export default function Home() {
             </>
           ) : null}
 
-          <Heading>{A.lifeStory}</Heading>
-          <StoryCard story={d.story} />
+          {/* MD Sir's life story shows once the film is on YouTube (HOME_STORY_YOUTUBE_ID); a "Coming soon" card made the app look unfinished */}
+          {d.story.url ? (
+            <>
+              <Heading>{A.lifeStory}</Heading>
+              <StoryCard story={d.story} />
+            </>
+          ) : null}
         </>
       ) : null}
     </TabPage>
   );
 }
 
+/**
+ * Featured course, compact (Dec 8, user: the big photo cards took a whole screen each): photo on the left (the
+ * client's rule for course cards), then kind, title, facts, the next batch and the price with one main button.
+ * The whole card opens the course details.
+ */
 function CourseCard({ course: c }: { course: FeaturedCourse }) {
   const { t } = useT();
   const A = t.app;
   const { fmtDay } = useFmt();
   const write = useWrite();
-  const details = () => router.push({ pathname: '/course-info/[slug]', params: { slug: c.slug } });
-  const kind = c.kind === 'program' ? (FEATURES.live ? A.kindLive : A.kindProgram) : A.kindSelf;
+  const details = () =>
+    router.push({ pathname: "/course-info/[slug]", params: { slug: c.slug } });
+  const open = () =>
+    router.push({ pathname: "/course/[slug]", params: { slug: c.slug } });
+  const kind =
+    c.kind === "program"
+      ? FEATURES.live
+        ? A.kindLive
+        : A.kindProgram
+      : A.kindSelf;
+  const length =
+    c.kind === "program"
+      ? A.weeks(c.durationWeeks ?? 16)
+      : c.durationSec
+        ? minutes(c.durationSec)
+        : null;
 
   return (
     <View style={styles.course}>
-      {/* Photo inset in the glass card, with glass chips on it: kind on top, coach and price at the bottom */}
-      <Pressable accessibilityRole="button" accessibilityLabel={`${c.title}, ${A.viewDetails}`} onPress={details} style={styles.cover}>
-        {c.coverUrl ? <Image source={{ uri: c.coverUrl }} contentFit="cover" style={StyleSheet.absoluteFill} transition={200} /> : null}
-        <LinearGradient colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.35)']} locations={[0.5, 1]} style={StyleSheet.absoluteFill} />
-        <View style={[styles.glassChip, { position: 'absolute', top: 10, left: 10 }]}>
-          <Text style={styles.glassChipText}>{kind}</Text>
-        </View>
-        <View style={styles.coverFoot}>
-          <View style={styles.glassChip}>
-            <Image source={require('../../../assets/photos/md-bobby-singh.webp')} contentFit="cover" style={styles.coachDot} />
-            <Text style={styles.glassChipText} numberOfLines={1}>
-              Bobby Singh
-            </Text>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${c.title}, ${A.viewDetails}`}
+        onPress={details}
+        style={({ pressed }) => [styles.cover, pressed && { opacity: 0.9 }]}
+      >
+        {c.coverUrl ? (
+          <Image
+            source={{ uri: c.coverUrl }}
+            contentFit="cover"
+            style={StyleSheet.absoluteFill}
+            transition={200}
+          />
+        ) : null}
+        {c.owned ? (
+          <View style={styles.coverBadge}>
+            <Icon name="checkmark-circle" size={13} color="#fff" />
           </View>
-          {c.owned ? (
-            <View style={[styles.priceChip, { backgroundColor: brand.ok }]}>
-              <Icon name="checkmark-circle" size={14} color="#fff" />
-              <Text style={styles.priceChipText}>{t.courses.enrolled}</Text>
-            </View>
-          ) : c.price ? (
-            <View style={styles.priceChip}>
-              <GradFill />
-              <Text style={styles.priceChipText}>{rupees(c.price)}</Text>
+        ) : null}
+      </Pressable>
+
+      <View style={styles.courseBody}>
+        {/* The words open the details too; the price row holds the one main button (no button inside a button) */}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`${c.title}, ${A.viewDetails}`}
+          onPress={details}
+          style={({ pressed }) => [{ gap: 4 }, pressed && { opacity: 0.8 }]}
+        >
+          <View style={styles.kindRow}>
+            <Text style={styles.kind} numberOfLines={1}>
+              {kind}
+            </Text>
+            <Icon name="chevron-forward" size={16} color={brand.placeholder} />
+          </View>
+          <Text style={styles.courseTitle} numberOfLines={2}>
+            {c.title}
+          </Text>
+          <Text style={styles.facts} numberOfLines={1}>
+            {[
+              A.lessons(c.lessons),
+              length,
+              c.learners ? A.learners(c.learners) : null,
+            ]
+              .filter(Boolean)
+              .join("  ·  ")}
+          </Text>
+          {c.nextBatch && !c.owned ? (
+            <View style={styles.batch}>
+              <Icon name="calendar-outline" size={13} color={brand.accent} />
+              <Text style={styles.batchText} numberOfLines={2}>
+                {A.batchStarts(
+                  c.nextBatch.name.split(" · ")[0],
+                  fmtDay(c.nextBatch.startDate),
+                  c.nextBatch.seatsLeft,
+                )}
+              </Text>
             </View>
           ) : null}
-        </View>
-      </Pressable>
-      <View style={styles.courseBody}>
-        <Text style={styles.courseTitle} numberOfLines={2}>
-          {c.title}
-        </Text>
-        {c.tagline ? (
-          <Text style={styles.tagline} numberOfLines={2}>
-            {c.tagline}
-          </Text>
-        ) : null}
-        <View style={styles.facts}>
-          <Fact icon="book-outline" text={A.lessons(c.lessons)} />
-          {c.durationSec ? <Fact icon="time-outline" text={minutes(c.durationSec)} /> : c.kind === 'program' ? <Fact icon="calendar-outline" text={A.weeks(c.durationWeeks ?? 16)} /> : null}
-          {c.learners ? <Fact icon="people-outline" text={A.learners(c.learners)} /> : null}
-        </View>
-        {c.nextBatch ? (
-          <View style={styles.batch}>
-            <Icon name="calendar-outline" size={16} color={brand.accent} />
-            <Text style={styles.batchText}>{A.batchStarts(c.nextBatch.name.split(' · ')[0], fmtDay(c.nextBatch.startDate), c.nextBatch.seatsLeft)}</Text>
-          </View>
-        ) : null}
-        {!c.owned ? (
-          <View style={styles.priceRow}>
-            <Text style={styles.price}>{c.price ? rupees(c.price) : A.priceOnRequest}</Text>
-            {c.mrp ? <Text style={styles.mrp}>{rupees(c.mrp)}</Text> : null}
-            {c.price ? <Text style={styles.gst}>{A.gst}</Text> : null}
-          </View>
-        ) : null}
-        <View style={styles.actions}>
-          <Button small variant="quiet" label={A.viewDetails} onPress={details} style={{ flex: 1 }} />
+        </Pressable>
+
+        <View style={styles.foot}>
           {c.owned ? (
-            <Button small label={A.openCourse} onPress={() => router.push({ pathname: '/course/[slug]', params: { slug: c.slug } })} style={{ flex: 1 }} />
+            <View style={styles.ownedRow}>
+              <Icon name="checkmark-circle" size={16} color={brand.ok} />
+              <Text style={styles.owned} numberOfLines={1}>
+                {t.courses.enrolled}
+              </Text>
+            </View>
           ) : (
-            <Button small label={A.buyNow} onPress={() => void buyCourse(c, (p, m) => write(p, m), t.courses)} style={{ flex: 1 }} />
+            <View style={{ flexShrink: 1 }}>
+              <Text style={styles.price} numberOfLines={1}>
+                {c.price ? rupees(c.price) : A.priceOnRequest}
+              </Text>
+              {c.price ? (
+                <Text style={styles.gst} numberOfLines={1}>
+                  {c.mrp ? (
+                    <Text style={styles.mrp}>{rupees(c.mrp)} </Text>
+                  ) : null}
+                  {A.gst}
+                </Text>
+              ) : null}
+            </View>
           )}
+          <Pressable
+            accessibilityRole="button"
+            onPress={
+              c.owned
+                ? open
+                : () => void buyCourse(c, (p, m) => write(p, m), t.courses)
+            }
+            style={({ pressed }) => [styles.cta, pressed && { opacity: 0.85 }]}
+            hitSlop={6}
+          >
+            {isGlass ? <GradFill /> : null}
+            <Text style={styles.ctaText} numberOfLines={1}>
+              {c.owned ? A.openCourse : A.buyNow}
+            </Text>
+          </Pressable>
         </View>
       </View>
-    </View>
-  );
-}
-
-function Fact({ icon, text }: { icon: 'book-outline' | 'time-outline' | 'people-outline' | 'calendar-outline'; text: string }) {
-  return (
-    <View style={styles.fact}>
-      <Icon name={icon} size={15} color={brand.muted} />
-      <Text style={styles.factText}>{text}</Text>
     </View>
   );
 }
@@ -365,28 +420,24 @@ const styles = StyleSheet.create({
   errorBox: { ...cardSurface, gap: 10, padding: 14 },
   errorText: { fontFamily: font.medium, fontSize: 15, color: brand.ink },
 
-  course: { ...cardSurface, overflow: 'hidden' },
-  cover: { height: 178, margin: 8, marginBottom: 0, borderRadius: 16, overflow: 'hidden', backgroundColor: brand.track },
-  coverFoot: { position: 'absolute', left: 10, right: 10, bottom: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  glassChip: { flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1, backgroundColor: 'rgba(255,255,255,0.82)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.95)', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 },
-  glassChipText: { fontFamily: font.bold, fontSize: 12, color: brand.ink, letterSpacing: 0.2 },
-  coachDot: { width: 20, height: 20, borderRadius: 10, marginLeft: -4 },
-  priceChip: { flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 999, overflow: 'hidden', paddingHorizontal: 12, paddingVertical: 6, borderWidth: 1, borderColor: 'rgba(255,255,255,0.6)' },
-  priceChipText: { fontFamily: font.heavy, fontSize: 13.5, color: '#fff' },
-  courseBody: { padding: 14, gap: 8 },
-  courseTitle: { fontFamily: font.heavy, fontSize: 20, lineHeight: 25, color: brand.ink, letterSpacing: -0.2 },
-  tagline: { fontFamily: font.medium, fontSize: 14.5, lineHeight: 20, color: brand.muted },
-  facts: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
-  fact: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  factText: { fontFamily: font.bold, fontSize: 13.5, color: brand.muted },
-  batch: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', backgroundColor: brand.tint, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 7 },
-  batchText: { fontFamily: font.bold, fontSize: 13, color: brand.ink, flexShrink: 1 },
-  priceRow: { flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', gap: 8, marginTop: 2 },
-  price: { fontFamily: font.heavy, fontSize: 24, color: brand.ink },
-  mrp: { fontFamily: font.medium, fontSize: 15, color: brand.muted, textDecorationLine: 'line-through' },
-  gst: { fontFamily: font.medium, fontSize: 13, color: brand.muted },
-  owned: { fontFamily: font.bold, fontSize: 13.5, color: brand.ok },
-  actions: { flexDirection: 'row', gap: 10, marginTop: 4 },
+  course: { ...cardSurface, flexDirection: 'row', gap: 12, padding: 10 },
+  cover: { width: 104, alignSelf: 'stretch', minHeight: 132, borderRadius: 14, overflow: 'hidden', backgroundColor: brand.track },
+  coverBadge: { position: 'absolute', top: 6, left: 6, width: 22, height: 22, borderRadius: 11, backgroundColor: brand.ok, alignItems: 'center', justifyContent: 'center' },
+  courseBody: { flex: 1, minWidth: 0, gap: 4, paddingVertical: 2, paddingRight: 2 },
+  kindRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 },
+  kind: { fontFamily: font.bold, fontSize: 11.5, letterSpacing: 0.6, textTransform: 'uppercase', color: brand.accent, flexShrink: 1 },
+  courseTitle: { fontFamily: font.heavy, fontSize: 17, lineHeight: 21, color: brand.ink, letterSpacing: -0.2 },
+  facts: { fontFamily: font.medium, fontSize: 13, color: brand.muted },
+  batch: { flexDirection: 'row', alignItems: 'flex-start', gap: 5, marginTop: 1 },
+  batchText: { fontFamily: font.bold, fontSize: 12.5, color: brand.accent, flexShrink: 1 },
+  foot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 'auto', paddingTop: 6 },
+  price: { fontFamily: font.heavy, fontSize: 17, color: brand.ink },
+  mrp: { fontFamily: font.medium, color: brand.muted, textDecorationLine: 'line-through' },
+  gst: { fontFamily: font.medium, fontSize: 11.5, color: brand.muted },
+  ownedRow: { flexDirection: 'row', alignItems: 'center', gap: 5, flexShrink: 1 },
+  owned: { fontFamily: font.bold, fontSize: 13.5, color: brand.ok, flexShrink: 1 },
+  cta: { minHeight: 40, paddingHorizontal: 14, borderRadius: 12, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: brand.accent, flexShrink: 0 },
+  ctaText: { fontFamily: font.bold, fontSize: 14, color: '#fff' },
 
   play: { width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(224,20,38,0.92)', alignItems: 'center', justifyContent: 'center', paddingLeft: 3 },
   channel: { ...cardSurface, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, minHeight: 64 },

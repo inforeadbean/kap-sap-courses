@@ -5,7 +5,7 @@
  */
 export const FEATURES = {
   /** Live classes on Zoom: the raised Live classes tab, the LIVE Session pane in Courses, "My classes". */
-  live: false,
+  live: true,
   /** Homework: the Homework tab and screens. */
   homework: false,
   /** Attendance: the Attendance screen. */

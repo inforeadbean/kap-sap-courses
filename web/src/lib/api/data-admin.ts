@@ -34,7 +34,7 @@ export async function getStudents(): Promise<StudentRow[]> {
 /** Students who made an account themselves but are not in a batch yet, with their "Complete your profile" answers. */
 export async function getSignups(): Promise<SignupRow[]> {
   await requireRole();
-  return isMock ? mock.mockSignups(new Date()) : apiFetch<SignupRow[]>("/admin/signups");
+  return isMock ? mock.mockSignups(new Date()).filter((r) => !mstore.store.enrolledSignups.has(r.id)) : apiFetch<SignupRow[]>("/admin/signups");
 }
 
 export async function getAdminPayments(): Promise<PaymentRow[]> {

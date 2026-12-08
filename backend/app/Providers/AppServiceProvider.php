@@ -14,9 +14,22 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        // Swap for the Brevo (email) / WhatsApp Cloud API (phone) sender when those are wired up.
-        $this->app->bind(OtpSender::class, fn () => match (config('otp.driver')) {
-            default => new LogOtpSender(),
+        // OTP_DRIVER=auto: email through Brevo and WhatsApp through the Cloud API once their keys are in .env;
+        // anything not set up yet keeps going to the log. "log" (the default) never sends anything.
+        $this->app->bind(OtpSender::class, function () {
+            if (config('otp.driver') !== 'auto') {
+                return new LogOtpSender();
+            }
+            $b = config('otp.brevo');
+            $w = config('otp.whatsapp');
+
+            return new \App\Services\Otp\AutoOtpSender(
+                filled($b['key']) && filled($b['from']) ? new \App\Services\Otp\BrevoOtpSender($b['key'], $b['from'], $b['from_name']) : null,
+                filled($w['token']) && filled($w['phone_number_id']) && filled($w['template'])
+                    ? new \App\Services\Otp\WhatsAppOtpSender($w['token'], $w['phone_number_id'], $w['template'], $w['language'])
+                    : null,
+                new LogOtpSender(),
+            );
         });
     }
 

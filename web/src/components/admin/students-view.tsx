@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
 import { useMemo, useState } from "react";
-import { Mail, MessageCircle, Pencil, Trash2, X, ChevronRight } from "lucide-react";
-import { deleteStudent, saveStudent, type StudentInput } from "@/lib/actions/admin-crud";
+import { Mail, MessageCircle, Pencil, Plus, Trash2, X, ChevronRight } from "lucide-react";
+import { deleteStudent, enrollSignup, saveStudent, type EnrollInput, type StudentInput } from "@/lib/actions/admin-crud";
 import { AddButton, ConfirmDelete, FormError, FormFooter, Modal, NumberInput, Select, TextInput, useAdminAction } from "./crud";
 import type { SignupRow, StudentRow } from "@/lib/types";
 import { FEATURES } from "@/lib/features";
@@ -51,7 +51,7 @@ export function StudentsView({ students, signups, batchOptions, serverNow }: { s
         />
       </motion.div>
       {view === "signups" ? (
-        <SignupsList rows={signups} />
+        <SignupsList rows={signups} batchOptions={batchOptions} />
       ) : (
       <>
       <motion.div variants={fadeUp} className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
@@ -270,8 +270,9 @@ export function StudentsView({ students, signups, batchOptions, serverNow }: { s
 }
 
 /** Accounts made by students themselves (Google or WhatsApp sign-up), not in a batch yet. */
-function SignupsList({ rows }: { rows: SignupRow[] }) {
+function SignupsList({ rows, batchOptions }: { rows: SignupRow[]; batchOptions: BatchOption[] }) {
   const [q, setQ] = useState("");
+  const [adding, setAdding] = useState<SignupRow | null>(null);
   const STEP = 25;
   const [limit, setLimit] = useState(STEP);
   const shown = rows.filter((r) => !q || `${r.name} ${r.email} ${r.phone} ${r.city} ${r.state}`.toLowerCase().includes(q.toLowerCase()));
@@ -315,7 +316,10 @@ function SignupsList({ rows }: { rows: SignupRow[] }) {
                   <dt className="text-fg-muted">Language</dt>
                   <dd className="truncate text-fg">{r.lang ? LANG_LABEL[r.lang] : "—"}</dd>
                 </dl>
-                <div className="mt-auto flex gap-2">
+                <div className="mt-auto flex flex-wrap gap-2">
+                  <button onClick={() => setAdding(r)} className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-bean-600 text-sm font-semibold text-white hover:bg-bean-700">
+                    <Plus className="size-4" /> Add to batch
+                  </button>
                   {wa && (
                     <a href={`https://wa.me/${wa}`} target="_blank" rel="noreferrer" className="inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-lg bg-emerald-600 text-sm font-medium text-white hover:bg-emerald-700">
                       <MessageCircle className="size-4" /> WhatsApp
@@ -333,7 +337,45 @@ function SignupsList({ rows }: { rows: SignupRow[] }) {
         </motion.ul>
       )}
       <MoreRows shown={limit} total={shown.length} step={STEP} onChange={setLimit} />
+      <EnrollForm key={adding?.id ?? "none"} signup={adding} batchOptions={batchOptions} onClose={() => setAdding(null)} />
     </>
+  );
+}
+
+/** "Add to batch" for a new sign-up: batch, status and fee. Their account, sign-in and profile stay as they are. */
+function EnrollForm({ signup, batchOptions, onClose }: { signup: SignupRow | null; batchOptions: BatchOption[]; onClose: () => void }) {
+  const first = batchOptions[0];
+  const [f, setF] = useState<EnrollInput>({ batchName: first?.name ?? "", status: "active", total: first ? Math.round(first.price * 1.18) : 0 });
+  const act = useAdminAction();
+  const save = () => signup && act.run(() => enrollSignup(signup.id, f), `${signup.name} added to ${f.batchName.split(" · ")[0]}`, onClose);
+  return (
+    <Modal
+      open={!!signup}
+      onClose={onClose}
+      title="Add to batch"
+      sub={signup ? `${signup.name} keeps their own login and profile. They will see the course as soon as you save.` : undefined}
+      footer={<FormFooter onCancel={onClose} onSave={save} pending={act.pending} saveLabel="Add to batch" />}
+    >
+      {batchOptions.length === 0 ? (
+        <Empty>No batch yet. Create one in Programs & batches first.</Empty>
+      ) : (
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <Select
+            label="Batch"
+            value={f.batchName}
+            onChange={(v) => {
+              const b = batchOptions.find((x) => x.name === v);
+              setF((x) => ({ ...x, batchName: v, total: b ? Math.round(b.price * 1.18) : x.total }));
+            }}
+            options={batchOptions.map((b) => ({ value: b.name, label: b.name }))}
+            className="sm:col-span-2"
+          />
+          <Select label="Status" value={f.status} onChange={(v) => setF((x) => ({ ...x, status: v }))} options={(["pending", "active", "completed", "cancelled"] as const).map((s) => ({ value: s, label: s[0]!.toUpperCase() + s.slice(1) }))} />
+          {FEATURES.fees && <NumberInput label="Total fee (₹)" hint="incl. GST" value={f.total} onChange={(v) => setF((x) => ({ ...x, total: v }))} min={0} />}
+          <FormError error={act.error} />
+        </div>
+      )}
+    </Modal>
   );
 }
 

@@ -211,6 +211,44 @@
     - globals.css: red edge for `[aria-invalid]` inputs, grey `[readonly]` inputs, and solid `[role=dialog]` drawers. These selectors need the same `:not([type=...])` chain as the glass input rule, or they lose on specificity.
   - **App:** `app/complete-profile.tsx` (state list in a modal; gallery + camera via expo-image-picker, permission text in app.json). `_layout.tsx` guards: while `needsProfile` only `complete-profile` is reachable. `useAuth().updateUser`. My profile shows the photo, city/state and an "Edit my details" button. `t.app.takePhoto`.
   - **Deploy:** run `php8.4 artisan migrate --force` (it is in the redeploy steps).
+- **Live Zoom classes ON (Dec 8, user: "live zoom classes ka bhi section hona chahiye").**
+  - `FEATURES.live = true` in web and mobile; `config/features.php` `live` now defaults to true. Attendance, homework and fees stay off.
+  - **Phase 1, no Zoom API.** The team makes the meeting in their own Zoom and pastes the invite link.
+    - Laravel `SessionAdminController` (team group, coaches too): `POST /admin/sessions {title,type,batch_id,starts_at,duration_min,join_url(https),auto_record}`, `PATCH` (any field + `recording_url`), `DELETE`, `POST /admin/sessions/{id}/start` (returns the link).
+    - Migration `recording_url` on class_sessions. `ClassSessionResource` adds `recordingUrl` and `joinUrl` (team only); `recordingAvailable` is also true with a URL.
+    - `POST /sessions/{id}/join` (10-minute window) now `firstOrCreate`s an Attendance, so the class shows Attended. `LiveClassesTest` (4).
+  - **Web admin Classes:** "Zoom meeting link" in New class (required); Zoom link + "Recording link" in Edit. The cards read "Your own Zoom", "recordings shared", and "finished classes still need a recording link".
+  - **Students:** a pasted recording opens in a new tab (web) or via `Linking` (app). The dashboard class card is the red `rb-hero`. The app Live tab uses `LiquidTabs` for Coming up / Past and a red glass live card with a white Join button.
+  - **App bottom menu (glass):** no raised centre button (it stuck out of the floating bar). The menu is 5 equal tabs, Home · Courses · My learning · My classes · My profile, and the liquid bubble moves to My classes like any tab. `TABS.classes.center = !isGlass`, `learn.show = !FEATURES.live || isGlass`. Other looks keep the raised button.
+  - **Dummy classes for local testing:** `php artisan app:demo-classes [--batch=]`. It puts every student without a batch into the first running batch (else a new "Demo Batch") and replaces that batch's classes with 12 around today (Indian time):
+    - one live now, plus one later today when there is time left
+    - six in the coming days, one cancelled
+    - four finished: three with YouTube recording links, and attended/missed marks
+    - The Zoom link is a stand-in. Production refuses. Run it again any day to move the classes next to now.
+    - Dec 8: run on the dev DB, which added Ritesh and Sahil thakur to Batch 07 (backup `database.before-demo-classes-*.sqlite`).
+  - **Phase 2 (needs the client's Zoom Server-to-Server app):** create meetings, registrants and webhooks for real minutes and recordings.
+- **"Sab kar" pass (Dec 8, branch `glass-ui`).**
+  - **App:**
+    - `Screen` (ui.tsx) uses the glass `SplitBar` when `back` is set (course-info, settings, fees, attendance, assignment, event). `SplitBar` is exported from kap.tsx.
+    - Ask a question: red glass topic chips with icons, a "usually answered" row, and an empty state with an icon.
+    - Notices: Important / Today / This week / Earlier groups, an icon per notice, and a red "New" tag until seen once on this phone (`rb_notices_seen`). Read more / less.
+    - Home hides Life story until `story.url` exists.
+    - Login (glass, identify step) has a `LoginHero`: MD Sir in a glass ring with a logo badge, the app name, his title, and KAP/SAP course chips.
+    - New app-dict words: `notices`, `readMore`, `thisWeek`, `earlier`, `newLabel`.
+  - **Admin:** "Add to batch" on New sign-ups. Laravel `POST /admin/signups/{id}/enroll {batchName,status,total}` (admin only, refused when already in a batch); web `enrollSignup` + `EnrollForm`; mock `store.enrolledSignups`.
+  - **Web portal = app again:**
+    - Lesson page: the player first with a cinema shadow; an info card (chips, title, length · part, watched % bar, Mark as done and a ◀ previous button); a red `UpNextBody` card.
+    - `profile-view.tsx` rebuilt like the app: hero with cover strip and camera, 4 shortcuts, certificate card, Settings-style groups.
+    - Portal `Avatar` shows the Red Bean logo when there is no photo (white circle only with `onDark`). Admin lists keep initials.
+    - Dict `profile.helpMore`.
+  - **OTP delivery:** `OTP_DRIVER=auto` uses `AutoOtpSender`: email → `BrevoOtpSender` (`BREVO_API_KEY`, `OTP_MAIL_FROM`), phone → `WhatsAppOtpSender` (Cloud API with an approved Authentication template: `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_OTP_TEMPLATE`). A channel without keys still logs. A failed send = 503 "could not send" and clears the cool-down. `OtpDeliveryTest` (4).
+  - **Liquid tabs (Dec 8, user: the bottom-menu glass effect on the Courses tabs and the lesson tabs):**
+    - `components/liquid-tabs.tsx` `LiquidTabs`: a frosted track with one clear glass bubble (same visuals as the bottom menu's `LiquidBubble`) that springs to the open tab and fits its width.
+    - Squash-and-stretch while it travels, plus a lens: the words grow 7% as the bubble's middle passes over them.
+    - `equal` = shared widths, with only 4 px side room so "More courses 1" fits. Otherwise the tabs size to their words and the row scrolls, keeping the open tab in view.
+    - Runs on the JS driver; reduced motion jumps straight there.
+    - In the glass look, `Segmented` and `Tabs` (ui.tsx) render it, so the Courses tab, lesson tabs, My learning filters and Ask a question filters all share it.
+  - **App release prep:** `mobile/eas.json` (preview APK and production AAB, both with `EXPO_PUBLIC_API_URL=https://kitchenfoodconsultant.in/api/v1`). `app.json` android.package / ios.bundleIdentifier `com.redbeanhospitality.kitchenautopilot` is a proposal: confirm it before the first Play Store upload, because it can never change after that. Building needs `eas login` with the client's Expo account.
 - `mobile/` — **Glass look (Dec 8, branch `glass-ui`; user: "puri theme change, ui/ux better, glassmorphism", from course/service app shots they sent).** `EXPO_PUBLIC_APP_LOOK=glass` is now the default (`minimal` and the older looks still selectable); `isMinimal` stays true for glass, so the Minimal layout is the base and `isGlass` adds the glass parts.
   - **Tokens** (`lib/brand.ts` `GLASS`): Red Bean red `#e3262f` fading to a lighter red (`glass.grad` #e3262f to #f26369, `gradDeep` #d42029 to #f0666c; Dec 8 user: no orange, no dark red; web `--glass-grad` uses the same), warm near-black ink, see-through white `surface`. Urbanist font. Exports: `glass` (gradients, white edge, 20px radius, `boxShadow` strings), `cardSurface` (the card every screen spreads; Minimal falls back to the hairline card), `glassBtn`, `softFill`.
   - **Pieces** (`components/glass.tsx`):
@@ -223,6 +261,29 @@
     - Profile: gradient header card.
     - `course-info`: big photo with chips, 3 stat tiles and a floating buy bar.
     - Bottom menu: floating frosted bar with one liquid-glass bubble (`LiquidBubble` in `(tabs)/_layout.tsx`, Dec 8): `useLiquid` springs a shared `pos` (in tabs) to the new tab; the bubble lifts, stretches wide and wobbles like jelly as it lands; mostly clear glass with a white rim, top shine, bottom-edge light, a glint and a faint red tint. Lens: each tab scales up to 1.13 (and lifts 4 px) as `pos` passes over it, so the open tab looks magnified and the tabs it crosses grow on the way. RN `Animated` (native driver), instant with reduced motion. Animated values are made with `useState(() => new Animated.Value())[0]`, not `useRef().current` (lint rule react-hooks/refs).
+    - Top bar (Dec 8, user: liquid glass, collapsed to the profile icon at the top). Main tabs use `MorphBar` in `components/kap.tsx`, floating over the page, which scrolls behind it.
+      - At scroll 0 it is a 60 px glass bubble in the centre: the photo on Home, the logo on other tabs.
+      - Past 14 px of scroll it springs out left and right into the full bar (greeting/name + bell), with a squash-and-stretch on each change. It folds back at the top.
+      - The width runs on the JS driver; the bubble's minimum width is clamped so the photo is never cut.
+      - A tap on the bubble opens the bar (short pages never scroll); when open, the photo goes to My profile.
+      - Screens with `back` (lesson, course, certificates, doubts, notices) get three separate glass pieces (Dec 8, user): a round Back button (`GlassRound`) top left, a centred pill with the logo and "Kitchen Auto Pilot", and a round bell top right.
+      - `TopFade` washes the status-bar area.
+      - `useReduceMotion` now lives in `lib/motion.ts`.
+    - My profile rebuilt from scratch (Dec 8, user: "professional, easy to use"), in `app/(tabs)/profile.tsx`:
+      - Profile card: red cover strip, 100 px photo with a camera badge (opens `/complete-profile?edit=1`), name, batch · city, an Active pill plus an "Edit my details" pill, and 3 stats.
+      - 4 round shortcuts: the switched-on extras first, then Certificate / Ask a question / Notices (`t.app.notices`) / Help.
+      - One certificate progress card.
+      - Settings-style grouped lists (`Group`, `DetailRow`, `LinkRow`, 60 px rows, divider indented after the icon): My details, Settings (language switch, then Fees/Settings when their flags are on), and Help and more (`t.app.helpMore`) with small round social icons.
+      - Log out on its own, then "Signed in as".
+    - Lesson screen (`app/lesson/[id].tsx`, Dec 8, user: "make the video page impressive"). The Player internals are unchanged.
+      - The player comes first in a `stage`: 18 px corners and a deep shadow, so it reads like a cinema screen.
+      - Then an `info` card: course and "Lesson n of N" chips, a big title, and length · part.
+      - Under the title, for an unfinished video: "Watched up to …" with a % and a thin bar.
+      - One action row: Mark as done fills red once 90% is watched; greyed before that, green Done after. A square ◀ previous-lesson button sits beside it.
+      - Then a red gradient **Up next** card (kicker "Up next · Lesson n of N", next title, length, white round play button; a lock when it is not open yet). The last lesson shows a "Back to all lessons" card instead.
+      - Then the lesson tabs and the lesson list as before.
+    - `UserBadge` (kap.tsx) = the photo, or the Red Bean logo with no white circle and nudged up 6%. It keeps a white circle with `onDark` (on a red card the logo's red word would vanish). Used by the top bar on every tab and by the profile.
+    - Home "Featured courses" (Dec 8, user: the cards were too big) are compact rows: a 104 px photo on the left, then kind, title, facts, the next batch, and the price with one Buy now / Open course button. The heading has a "See all" link (`t.app.seeAll`). The Home greeting shows the profile photo.
   - New EN/HI words live in `app-dict.ts` (`welcome`, `hero*`, `done`, `left`, `learners`, `continueTitle`).
   - **Gotchas:**
     - On web, an absolutely positioned fill paints over non-positioned siblings, so `icon.web.tsx` gives icons `position: relative`.

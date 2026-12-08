@@ -1,7 +1,7 @@
 "use server";
 
 import { z } from "zod";
-import { apiFetch, isMock } from "../api/client";
+import { ApiError, apiFetch, isMock } from "../api/client";
 import { requireRole } from "../api/data";
 import { getBatches } from "../api/data-admin";
 import { nextId, reviewKey, store, doubtRows } from "../api/mock-store";
@@ -49,6 +49,8 @@ const sessionSchema = z.object({
   startsAt: z.iso.datetime({ message: "Pick a valid date and time." }),
   durationMin: z.number().int().min(15, "Duration must be 15–480 minutes.").max(480, "Duration must be 15–480 minutes."),
   record: z.boolean(),
+  /** The Zoom meeting link the team made in their own Zoom (until the Zoom API is connected). */
+  joinUrl: z.url({ protocol: /^https$/, message: "Paste the full Zoom link, starting with https://" }).max(500),
 });
 
 /**
@@ -64,9 +66,10 @@ export async function createSession(input: z.infer<typeof sessionSchema>): Promi
 
   if (!isMock) {
     try {
-      return { ok: true, data: await apiFetch<ClassSession>("/admin/sessions", { method: "POST", body: JSON.stringify({ title: d.title, type: d.type, batch_id: d.batchId, starts_at: d.startsAt, duration_min: d.durationMin, auto_record: d.record }) }) };
-    } catch {
-      return { ok: false, error: "Couldn't create the Zoom meeting." };
+      return { ok: true, data: await apiFetch<ClassSession>("/admin/sessions", { method: "POST", body: JSON.stringify({ title: d.title, type: d.type, batch_id: d.batchId, starts_at: d.startsAt, duration_min: d.durationMin, auto_record: d.record, join_url: d.joinUrl }) }) };
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 422) return { ok: false, error: Object.values(e.fieldErrors ?? {})[0]?.[0] ?? e.message };
+      return { ok: false, error: "Couldn't schedule the class. Please try again." };
     }
   }
 
@@ -92,6 +95,8 @@ export async function createSession(input: z.infer<typeof sessionSchema>): Promi
     recordingAvailable: false,
     attended: null,
     attendedSec: null,
+    joinUrl: d.joinUrl,
+    recordingUrl: null,
   };
   store.createdSessions.push(session);
   return { ok: true, data: session };
@@ -115,7 +120,10 @@ export async function setSessionRecording(sessionId: number, record: boolean): P
 /** Host start link (Zoom start_url is short-lived, so it's always fetched fresh). */
 export async function getHostLink(sessionId: number): Promise<ActionResult<{ url: string | null }>> {
   await requireRole([...TEACHING]);
-  if (isMock) return { ok: true, data: { url: null } };
+  if (isMock) {
+    const s = [...store.createdSessions].find((x) => x.id === sessionId);
+    return { ok: true, data: { url: s?.joinUrl ?? store.sessionPatches.get(sessionId)?.joinUrl ?? null } };
+  }
   try {
     return { ok: true, data: await apiFetch<{ url: string }>(`/admin/sessions/${sessionId}/start`, { method: "POST" }) };
   } catch {

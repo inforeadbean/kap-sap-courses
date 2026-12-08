@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\V1\Admin\CourseAdminController;
 use App\Http\Controllers\Api\V1\Admin\DoubtAdminController;
 use App\Http\Controllers\Api\V1\Admin\LeadAdminController;
 use App\Http\Controllers\Api\V1\Admin\PaymentAdminController;
+use App\Http\Controllers\Api\V1\Admin\SessionAdminController;
 use App\Http\Controllers\Api\V1\Admin\StudentAdminController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\CertificateController;
@@ -146,6 +147,11 @@ Route::prefix('v1')->group(function () {
             Route::get('coaches', [AnalyticsController::class, 'coaches']);
             Route::get('doubts', [AnalyticsController::class, 'doubts']);
             Route::get('sessions', [AnalyticsController::class, 'sessions']);
+            // Live classes on Zoom: coaches schedule their own classes too, so these sit in the team group.
+            Route::post('sessions', [SessionAdminController::class, 'store']);
+            Route::patch('sessions/{id}', [SessionAdminController::class, 'update'])->whereNumber('id');
+            Route::delete('sessions/{id}', [SessionAdminController::class, 'destroy'])->whereNumber('id');
+            Route::post('sessions/{id}/start', [SessionAdminController::class, 'start'])->whereNumber('id');
             Route::get('community/reports', [FeedController::class, 'reports'])->middleware('feature:community');
             // The coach records the final test result (certificate step while homework is on).
             Route::post('enrollments/{id}/final-passed', [CertificateController::class, 'markFinalPassed'])->whereNumber('id');
@@ -164,6 +170,7 @@ Route::prefix('v1')->group(function () {
                 Route::get('analytics/business', [AnalyticsController::class, 'business']);
 
                 Route::post('leads', [LeadAdminController::class, 'store']);
+                Route::post('signups/{id}/enroll', [StudentAdminController::class, 'enroll'])->whereNumber('id');
                 Route::patch('leads/{id}', [LeadAdminController::class, 'update'])->whereNumber('id');
                 Route::delete('leads/{id}', [LeadAdminController::class, 'destroy'])->whereNumber('id');
 

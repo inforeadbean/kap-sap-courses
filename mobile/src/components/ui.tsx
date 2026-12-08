@@ -1,6 +1,6 @@
 import { Icon, type IconName } from '@/components/icon';
 import { router } from 'expo-router';
-import { Children, isValidElement, type ReactNode } from 'react';
+import { Children, isValidElement, useState, type ReactNode } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -21,6 +21,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 
 import { Backdrop, GradFill } from '@/components/glass';
+import { SplitBar } from '@/components/kap';
+import { LiquidTabs } from '@/components/liquid-tabs';
 import { brand, cardSurface, font, glass, iconTone, isGlass, isMinimal, isRoyal } from '@/lib/brand';
 import { openHelp } from '@/lib/notify';
 
@@ -65,8 +67,12 @@ export function Screen({
   const insets = useSafeAreaInsets();
   const onBand = isRoyal;
   const fg = onBand ? brand.onDark : brand.ink;
+  // Glass screens with Back use the floating SplitBar (Back · app name · bell) instead of the Back / Help row
+  const split = isGlass && !!back;
+  const [splitH, setSplitH] = useState(insets.top + 64);
   const head = (
-    <View style={[styles.headInner, { paddingTop: insets.top + 12 }]}>
+    <View style={[styles.headInner, { paddingTop: split ? splitH + 6 : insets.top + 12 }]}>
+      {split ? null : (
       <View style={styles.topRow}>
         {back ? (
           <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} style={styles.back} hitSlop={8}>
@@ -80,6 +86,7 @@ export function Screen({
         )}
         {right ?? <HelpPill onDark={onBand} />}
       </View>
+      )}
       <Text style={[styles.title, { color: fg }]} accessibilityRole="header">
         {title}
       </Text>
@@ -117,6 +124,7 @@ export function Screen({
       ) : (
         body
       )}
+      {split ? <SplitBar onHeight={setSplitH} /> : null}
     </View>
   );
 }
@@ -279,6 +287,8 @@ export function RowGroup({ children }: { children: ReactNode }) {
 
 /** Two or three options side by side (Coming up / Past). An optional count shows after the word, like the website. */
 export function Segmented<T extends string>({ value, options, onChange }: { value: T; options: { value: T; label: string; count?: number }[]; onChange: (v: T) => void }) {
+  // Glass: the liquid-glass switch, the same bubble as the bottom menu
+  if (isGlass) return <LiquidTabs value={value} options={options} onChange={onChange} equal />;
   return (
     <View style={styles.seg} accessibilityRole="tablist">
       {options.map((o) => {
@@ -298,6 +308,7 @@ export function Segmented<T extends string>({ value, options, onChange }: { valu
 
 /** Words under a thin line, the open one underlined in red (the website's lesson and course tabs). Scrolls sideways. */
 export function Tabs<T extends string>({ value, options, onChange }: { value: T; options: { value: T; label: string }[]; onChange: (v: T) => void }) {
+  if (isGlass) return <LiquidTabs value={value} options={options} onChange={onChange} />;
   return (
     <View style={styles.tabsWrap}>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 4 }} accessibilityRole="tablist">

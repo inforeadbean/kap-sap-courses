@@ -3,11 +3,12 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Tabs } from 'expo-router';
 import type { BottomTabBarProps } from 'expo-router/build/react-navigation/bottom-tabs/types';
 import { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Easing, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Animated, Easing, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Frost } from '@/components/glass';
 import { brand, font, glass, isGlass, isMinimal } from '@/lib/brand';
+import { useReduceMotion } from '@/lib/motion';
 import { FEATURES } from '@/lib/features';
 import { useT, type Dict } from '@/lib/i18n';
 
@@ -18,8 +19,10 @@ import { useT, type Dict } from '@/lib/i18n';
 const TABS: Record<string, { label: (t: Dict) => string; icon: [IconName, IconName]; center?: boolean; show: boolean }> = {
   index: { label: (t) => t.nav.home, icon: ['home-outline', 'home'], show: true },
   courses: { label: (t) => t.nav.courses, icon: ['book-outline', 'book'], show: true },
-  learn: { label: (t) => t.nav.learn, icon: ['play-circle-outline', 'play-circle'], show: !FEATURES.live },
-  classes: { label: (t) => t.nav.schedule, icon: ['videocam', 'videocam'], center: true, show: FEATURES.live },
+  // Glass (Dec 8, user: "fix the My classes button"): no raised button, which stuck out of the floating bar. My classes
+  // is a normal tab the liquid bubble moves to, and My learning stays next to it, so the bar has five tabs.
+  learn: { label: (t) => t.nav.learn, icon: ['play-circle-outline', 'play-circle'], show: !FEATURES.live || isGlass },
+  classes: { label: (t) => t.nav.schedule, icon: isGlass ? ['videocam-outline', 'videocam'] : ['videocam', 'videocam'], center: !isGlass, show: FEATURES.live },
   homework: { label: (t) => t.nav.assignments, icon: ['document-text-outline', 'document-text'], show: FEATURES.homework },
   profile: { label: (t) => t.nav.profile, icon: ['person-circle-outline', 'person-circle'], show: true },
 };
@@ -33,22 +36,6 @@ const ACTIVE_ICON = isMinimal ? brand.accent : '#fff';
 const ACTIVE_TEXT = isGlass ? brand.accent : isMinimal ? brand.ink : '#fff';
 const SPRING = { damping: 16, stiffness: 240, mass: 0.7, useNativeDriver: true } as const;
 
-/** True when the phone asks for less motion; follows changes while the app is open. */
-function useReduceMotion() {
-  const [reduce, setReduce] = useState(false);
-  useEffect(() => {
-    let alive = true;
-    AccessibilityInfo.isReduceMotionEnabled()
-      .then((v) => alive && setReduce(v))
-      .catch(() => {});
-    const sub = AccessibilityInfo.addEventListener('reduceMotionChanged', setReduce);
-    return () => {
-      alive = false;
-      sub.remove();
-    };
-  }, []);
-  return reduce;
-}
 
 type BarProps = Pick<BottomTabBarProps, 'state' | 'emitter' | 'navigateToTab'>;
 
@@ -63,11 +50,15 @@ function BottomBar({ state, emitter, navigateToTab }: BarProps) {
   const insets = useSafeAreaInsets();
   const width = useWindowDimensions().width;
   const reduce = useReduceMotion();
-  const labelSize = width < 345 ? 10 : width < 380 ? 10.5 : 11.5;
   const current = state.routes[state.index]?.name;
   const { t } = useT();
 
   const visible = state.routes.filter((r) => TABS[r.name]?.show);
+  // Five tabs (live classes on) leave about 70 px each, so the words get a size smaller and the lens zooms less,
+  // which keeps every label inside the glass bubble (Dec 8, user: text was spilling out of it).
+  const many = visible.length >= 5;
+  const labelSize = many ? (width < 345 ? 9 : width < 380 ? 9.5 : 10.5) : width < 345 ? 10 : width < 380 ? 10.5 : 11.5;
+  const zoom = many ? 1.06 : 1.13;
   const activeAt = visible.findIndex((r) => r.name === current);
   const activeCenter = !!(current && TABS[current]?.center);
   const { pos, stretch } = useLiquid(activeAt, reduce);
@@ -81,8 +72,8 @@ function BottomBar({ state, emitter, navigateToTab }: BarProps) {
     };
     const Item = tab.center ? CenterItem : TabItem;
     // Liquid glass lens: a tab grows while the bubble is over it (also the ones it passes on the way).
-    const lens = isGlass && !tab.center ? pos.interpolate({ inputRange: [i - 1, i - 0.5, i, i + 0.5, i + 1], outputRange: [1, 1.06, 1.13, 1.06, 1], extrapolate: 'clamp' }) : undefined;
-    return <Item key={route.key} label={tab.label(t)} icon={tab.icon} on={on} onPress={press} labelSize={labelSize} reduce={reduce} noPill={isGlass} lens={lens} />;
+    const lens = isGlass && !tab.center ? pos.interpolate({ inputRange: [i - 1, i - 0.5, i, i + 0.5, i + 1], outputRange: [1, 1 + (zoom - 1) / 2, zoom, 1 + (zoom - 1) / 2, 1], extrapolate: 'clamp' }) : undefined;
+    return <Item key={route.key} label={tab.label(t)} icon={tab.icon} on={on} onPress={press} labelSize={labelSize} reduce={reduce} noPill={isGlass} lens={lens} zoom={zoom} />;
   });
 
   // Glass: a frosted bar floating above the page, with one liquid-glass bubble that flows from tab to tab.
@@ -105,7 +96,7 @@ function BottomBar({ state, emitter, navigateToTab }: BarProps) {
   );
 }
 
-type ItemProps = { label: string; icon: [IconName, IconName]; on: boolean; onPress: () => void; labelSize: number; reduce: boolean; noPill?: boolean; lens?: Animated.AnimatedInterpolation<number> };
+type ItemProps = { label: string; icon: [IconName, IconName]; on: boolean; onPress: () => void; labelSize: number; reduce: boolean; noPill?: boolean; lens?: Animated.AnimatedInterpolation<number>; zoom?: number };
 
 /** Springs `value` to `to`, or sets it at once with reduced motion. */
 function useSpringTo(to: number, reduce: boolean) {
@@ -204,13 +195,13 @@ function LiquidBubble({ pos, stretch, count, hidden, reduce }: { pos: Animated.V
   );
 }
 
-function TabItem({ label, icon, on, onPress, labelSize, reduce, noPill, lens }: ItemProps) {
+function TabItem({ label, icon, on, onPress, labelSize, reduce, noPill, lens, zoom = 1.13 }: ItemProps) {
   const active = useSpringTo(on ? 1 : 0, reduce);
   const { scale, onPressIn, onPressOut } = usePressScale(reduce);
   const color = on ? ACTIVE_ICON : INACTIVE;
   return (
     <Pressable accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={label} onPress={onPress} onPressIn={onPressIn} onPressOut={onPressOut} style={styles.item}>
-      <Animated.View style={{ alignItems: 'center', gap: 3, transform: lens ? [{ scale }, { translateY: lens.interpolate({ inputRange: [1, 1.13], outputRange: [0, -4] }) }, { scale: lens }] : [{ scale }] }}>
+      <Animated.View style={{ alignItems: 'center', gap: 3, transform: lens ? [{ scale }, { translateY: lens.interpolate({ inputRange: [1, zoom], outputRange: [0, -3] }) }, { scale: lens }] : [{ scale }] }}>
         <View style={styles.iconWrap}>
           {/* Red pill behind the icon: grows in from the middle on the new tab, shrinks away on the old one.
               The glass look draws one shared LiquidBubble instead. */}
@@ -229,7 +220,12 @@ function TabItem({ label, icon, on, onPress, labelSize, reduce, noPill, lens }: 
             <Icon name={icon[on ? 1 : 0]} size={21} color={color} />
           </Animated.View>
         </View>
-        <Text numberOfLines={1} style={[styles.label, { fontSize: labelSize, color: on ? ACTIVE_TEXT : INACTIVE, fontFamily: on ? font.heavy : isMinimal ? font.medium : font.bold }]}>
+        <Text
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.8}
+          style={[styles.label, { fontSize: labelSize, color: on ? ACTIVE_TEXT : INACTIVE, fontFamily: on ? (isGlass ? font.bold : font.heavy) : isMinimal ? font.medium : font.bold }]}
+        >
           {label}
         </Text>
       </Animated.View>
@@ -308,11 +304,11 @@ const styles = StyleSheet.create({
   item: { flex: 1, alignItems: 'center', justifyContent: 'flex-end', minHeight: 54 },
   iconWrap: { width: isGlass ? 58 : 54, height: isGlass ? 32 : 28, alignItems: 'center', justifyContent: 'center' },
   pill: { borderRadius: isMinimal && !isGlass ? 8 : 999, backgroundColor: isMinimal ? brand.pill : brand.accent },
-  floatWrap: { position: 'absolute', left: 14, right: 14, alignItems: 'center' },
+  floatWrap: { position: 'absolute', left: 10, right: 10, alignItems: 'center' },
   float: { width: '100%', maxWidth: 520, borderRadius: 30, borderWidth: 1, borderColor: glass.edge, boxShadow: '0px 14px 34px -10px rgba(90,30,20,0.28)' },
   label: { lineHeight: 14 },
   bubbleLayer: { position: 'absolute', top: 2, bottom: 2, left: 4, right: 4 },
-  bubbleSlot: { position: 'absolute', top: 0, bottom: 0, left: 0, paddingHorizontal: 3 },
+  bubbleSlot: { position: 'absolute', top: 0, bottom: 0, left: 0, paddingHorizontal: 1 },
   bubble: {
     flex: 1,
     borderRadius: 24,

@@ -7,8 +7,12 @@
     "icon": "./assets/images/icon.png",
     "scheme": "redbean",
     "userInterfaceStyle": "automatic",
-    "ios": {},
+    "ios": {
+      "bundleIdentifier": "com.redbeanhospitality.kitchenautopilot"
+    },
     "android": {
+      "package": "com.redbeanhospitality.kitchenautopilot",
+      "versionCode": 1,
       "adaptiveIcon": {
         "backgroundColor": "#fdfbf8",
         "foregroundImage": "./assets/images/android-icon-foreground.png",

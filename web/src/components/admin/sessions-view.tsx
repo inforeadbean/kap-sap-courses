@@ -59,7 +59,11 @@ export function SessionsView({ initial, batches, serverNow, openNew }: { initial
   if (when === "past") list.reverse();
   const groups = new Map<string, ClassSession[]>();
   list.forEach((s) => groups.set(istDayKey(s.startsAt), [...(groups.get(istDayKey(s.startsAt)) ?? []), s]));
-  const counts = { ready: sessions.filter((s) => s.recordingStatus === "ready").length, processing: sessions.filter((s) => s.recordingStatus === "processing").length };
+  // Recordings shared with students, and finished classes that were recorded but still have no recording link
+  const counts = {
+    ready: sessions.filter((s) => s.recordingAvailable).length,
+    waiting: sessions.filter((s) => +new Date(s.endsAt) <= ref && !s.recordingAvailable && s.recordingEnabled && s.status !== "cancelled").length,
+  };
 
   const toggleRecording = (s: ClassSession, record: boolean) => {
     const patch = { recordingEnabled: record, recordingStatus: (record ? "scheduled" : "off") as RecordingStatus };
@@ -78,14 +82,14 @@ export function SessionsView({ initial, batches, serverNow, openNew }: { initial
       const res = await getHostLink(s.id);
       if (!res.ok) return void toast.error(res.error);
       if (res.data.url) window.open(res.data.url, "_blank", "noopener");
-      else toast("Zoom host link", { description: "Connect the Zoom app on the backend to start meetings from here." });
+      else toast("No Zoom link yet", { description: "Open Edit and paste the Zoom meeting link for this class." });
     });
 
   return (
     <Page>
       <PageHeader
         title="Classes"
-        sub="Every class is a Zoom meeting. Turn on recording and it lands in students' Learn tab automatically."
+        sub="Make the meeting in your Zoom and paste its link here. Students in the batch get a Join button 10 minutes before. After the class, paste the recording link under Edit."
         actions={
           <Button size="sm" onClick={() => setDialog(true)}>
             <CalendarPlus /> New class
@@ -100,16 +104,16 @@ export function SessionsView({ initial, batches, serverNow, openNew }: { initial
           </span>
           <div className="text-sm">
             <div className="font-medium text-fg">Zoom</div>
-            <div className="text-xs text-fg-muted">Server-to-Server app · not connected (demo)</div>
+            <div className="text-xs text-fg-muted">Your own Zoom · paste the meeting link per class</div>
           </div>
         </div>
         <div className="rounded-lg border border-line bg-surface p-4">
           <div className="font-display text-2xl font-bold text-fg">{counts.ready}</div>
-          <div className="text-xs text-fg-muted">recordings published to Learn</div>
+          <div className="text-xs text-fg-muted">recordings shared with students</div>
         </div>
         <div className="rounded-lg border border-line bg-surface p-4">
-          <div className="font-display text-2xl font-bold text-fg">{counts.processing}</div>
-          <div className="text-xs text-fg-muted">processing (download → HLS)</div>
+          <div className={cn("font-display text-2xl font-bold", counts.waiting ? "text-bean-600" : "text-fg")}>{counts.waiting}</div>
+          <div className="text-xs text-fg-muted">finished classes still need a recording link</div>
         </div>
       </motion.div>
 
@@ -219,17 +223,19 @@ function NewSessionDialog({ open, onClose, batches, onCreated }: { open: boolean
   const [time, setTime] = useState("19:00");
   const [duration, setDuration] = useState(120);
   const [record, setRecord] = useState(true);
+  const [joinUrl, setJoinUrl] = useState("");
   const [pending, start] = useTransition();
 
   const submit = () =>
     start(async () => {
       // Inputs are IST wall-clock time; convert to a UTC instant.
       const startsAt = new Date(`${date}T${time}:00+05:30`).toISOString();
-      const res = await createSession({ title, type, batchId, startsAt, durationMin: duration, record });
+      const res = await createSession({ title, type, batchId, startsAt, durationMin: duration, record, joinUrl: joinUrl.trim() });
       if (!res.ok) return void toast.error(res.error);
       onCreated(res.data);
-      toast.success("Class scheduled on Zoom", { description: record ? "Cloud recording is on. Students get reminders 1 day and 15 min before." : "Students get reminders 1 day and 15 min before." });
+      toast.success("Class scheduled", { description: "Students in the batch see it in My classes, with a Join button from 10 minutes before." });
       setTitle("");
+      setJoinUrl("");
       onClose();
     });
 
@@ -311,13 +317,20 @@ function NewSessionDialog({ open, onClose, batches, onCreated }: { open: boolean
                     <input type="number" min={15} max={480} step={15} value={duration} onChange={(e) => setDuration(Number(e.target.value))} className={`${input} mt-1.5`} />
                   </label>
                 </div>
-                <div className="flex items-center gap-3 rounded-lg border border-line bg-surface-2/50 p-4">
-                  <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#0b5cff] text-white">
-                    <Video className="size-5" />
+                <label className="block text-sm">
+                  <span className="flex items-center gap-2 text-fg-muted">
+                    <span className="grid size-5 place-items-center rounded bg-[#0b5cff] text-white">
+                      <Video className="size-3" />
+                    </span>
+                    Zoom meeting link
                   </span>
+                  <input value={joinUrl} onChange={(e) => setJoinUrl(e.target.value)} inputMode="url" placeholder="https://us02web.zoom.us/j/…" className={`${input} mt-1.5`} />
+                  <span className="mt-1 block text-xs text-fg-muted">Make the meeting in your Zoom, then paste its invite link. Students only get it from 10 minutes before the start.</span>
+                </label>
+                <div className="flex items-center gap-3 rounded-lg border border-line bg-surface-2/50 p-4">
                   <div className="min-w-0 flex-1 text-sm">
                     <div className="font-medium text-fg">Record this class</div>
-                    <div className="text-xs text-fg-muted">Zoom cloud recording. Published to Learn after processing.</div>
+                    <div className="text-xs text-fg-muted">Record in Zoom. After the class, open Edit and paste the recording link so students can watch it.</div>
                   </div>
                   <Switch on={record} onChange={setRecord} label="Record this class" />
                 </div>
@@ -326,8 +339,8 @@ function NewSessionDialog({ open, onClose, batches, onCreated }: { open: boolean
                 <Button type="button" variant="ghost" onClick={onClose}>
                   Cancel
                 </Button>
-                <Button type="submit" disabled={pending || !title.trim() || !date}>
-                  {pending && <Loader2 className="animate-spin" />} Create Zoom class
+                <Button type="submit" disabled={pending || !title.trim() || !date || !joinUrl.trim()}>
+                  {pending && <Loader2 className="animate-spin" />} Schedule class
                 </Button>
               </div>
             </motion.form>
@@ -344,11 +357,13 @@ function EditSessionDialog({ session, onClose, onSaved }: { session: ClassSessio
     type: session?.type ?? ("live" as SessionType),
     start: session ? isoToIstLocal(session.startsAt) : "",
     duration: session ? Math.round((+new Date(session.endsAt) - +new Date(session.startsAt)) / 60_000) : 90,
+    joinUrl: session?.joinUrl ?? "",
+    recordingUrl: session?.recordingUrl ?? "",
   }));
   const act = useAdminAction();
   const save = () => {
     if (!session) return;
-    act.run(() => updateSession(session.id, { title: f.title, type: f.type, startsAt: istLocalToIso(f.start), durationMin: f.duration }), "Class updated", (r) => onSaved(session.id, r.data));
+    act.run(() => updateSession(session.id, { title: f.title, type: f.type, startsAt: istLocalToIso(f.start), durationMin: f.duration, joinUrl: f.joinUrl.trim(), recordingUrl: f.recordingUrl.trim() }), "Class updated", (r) => onSaved(session.id, r.data));
   };
   return (
     <Modal open={!!session} onClose={onClose} title="Edit class" sub={session ? session.batchName : undefined} footer={<FormFooter onCancel={onClose} onSave={save} pending={act.pending} saveLabel="Save changes" />}>
@@ -366,8 +381,10 @@ function EditSessionDialog({ session, onClose, onSaved }: { session: ClassSessio
         />
         <NumberInput label="Duration" hint="minutes" value={f.duration} onChange={(v) => setF((x) => ({ ...x, duration: v }))} min={15} max={480} step={15} />
         <DateTimeInput label="Starts at" value={f.start} onChange={(v) => setF((x) => ({ ...x, start: v }))} className="sm:col-span-2" />
+        <TextInput label="Zoom meeting link" value={f.joinUrl} onChange={(v) => setF((x) => ({ ...x, joinUrl: v }))} placeholder="https://us02web.zoom.us/j/…" inputMode="url" className="sm:col-span-2" />
+        <TextInput label="Recording link (after the class)" value={f.recordingUrl} onChange={(v) => setF((x) => ({ ...x, recordingUrl: v }))} placeholder="Zoom cloud, YouTube or Drive link" inputMode="url" className="sm:col-span-2" />
       </div>
-      <p className="mt-3 text-xs text-fg-muted">The Zoom meeting time is updated too. Students see the new time in their schedule and reminders.</p>
+      <p className="mt-3 text-xs text-fg-muted">If you change the time, change it in Zoom too. Students see the new time in My classes. Once a recording link is added, students get a Watch recording button.</p>
       <FormError error={act.error} />
     </Modal>
   );

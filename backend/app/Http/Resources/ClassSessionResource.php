@@ -37,7 +37,11 @@ class ClassSessionResource extends JsonResource
             'recordingEnabled' => $this->recording_enabled,
             'recordingStatus' => $this->recording_status,
             'recordingDurationSec' => $this->recording_duration_sec,
-            'recordingAvailable' => $this->recording_status === 'ready',
+            'recordingAvailable' => $this->recording_status === 'ready' || $this->recording_url !== null,
+            // A pasted recording link (Zoom cloud, YouTube, Drive) opens as it is.
+            'recordingUrl' => $this->recording_url,
+            // The Zoom link itself only goes to the team (students get it from POST /sessions/{id}/join, in the window).
+            'joinUrl' => $this->when((bool) $request->user()?->isTeam(), $this->join_url),
             // Only meaningful once the class is over; Zoom participant webhooks fill attendances.
             'attended' => $over ? $attendance !== null : null,
             'attendedSec' => $over && $attendance ? $attendance->duration_sec : null,

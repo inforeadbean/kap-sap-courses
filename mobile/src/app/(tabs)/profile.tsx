@@ -1,30 +1,36 @@
-import { Image } from 'expo-image';
+import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import type { ReactNode } from 'react';
+import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { Icon, type IconName } from '@/components/icon';
-import { TabPage } from '@/components/kap';
-import { SocialButtons } from '@/components/social-buttons';
-import { Bar, Button, PageTitle, Pill, Segmented } from '@/components/ui';
-import { useAuth } from '@/lib/auth';
 import { GradFill } from '@/components/glass';
-import { brand, font, iconTone, cardSurface, glass, isGlass, softFill } from '@/lib/brand';
+import { Icon, type IconName } from '@/components/icon';
+import { TabPage, UserBadge } from '@/components/kap';
+import { Bar, Pill } from '@/components/ui';
+import { useAuth } from '@/lib/auth';
+import { brand, cardSurface, font, glass, isGlass, softFill } from '@/lib/brand';
 import { summarize, useMyCourses } from '@/lib/courses';
 import { FEATURES } from '@/lib/features';
 import { rupees } from '@/lib/format';
 import { useT } from '@/lib/i18n';
 import { confirm, openHelp } from '@/lib/notify';
+import { SOCIALS } from '@/lib/social';
 import type { PaymentSummary } from '@/lib/types';
 import { useApi } from '@/lib/use-api';
 
 /**
- * My profile, the same as the website: who you are with your progress at a glance, shortcuts (Certificate, Ask a
- * question, plus the switched-on extras), my details, language, the certificate steps, notices / help, and the
- * account with Log out. Text size follows the phone's own setting, so there is no picker here.
+ * My profile, rebuilt (Dec 8, user: "scratch se, professional, easy to use"). One calm page, top to bottom:
+ *   1. who you are: photo (tap to change), name, batch and place, and three numbers;
+ *   2. four shortcuts as big round buttons;
+ *   3. the certificate as one progress card;
+ *   4. grouped lists like a phone's Settings app: My details, Settings (language, extras), Help and more;
+ *   5. Log out on its own, then who is signed in.
+ * Rows are 60 px tall, words are plain, and nothing important hides behind an icon only.
  */
 export default function Profile() {
   const { t, lang, setLang } = useT();
   const T = t.profile;
+  const A = t.app;
   const { session, signOut } = useAuth();
   const me = session?.user;
   const data = useMyCourses();
@@ -39,14 +45,17 @@ export default function Profile() {
   const pct = lessonsTotal ? Math.round((lessonsDone / lessonsTotal) * 100) : 0;
 
   // Steps for switched-off features (lib/features.ts) are left out, like on the website.
-  const steps: { done: boolean; label: string; hint?: string }[] = [
+  const steps: { done: boolean; label: string }[] = [
     ...(FEATURES.attendance && e ? [{ done: e.attendancePct >= 75, label: T.certAttendance(e.attendancePct) }] : []),
     { done: lessonsTotal > 0 && lessonsDone >= lessonsTotal, label: T.certLessons(lessonsDone, lessonsTotal) },
-    ...(FEATURES.homework ? [{ done: false, label: T.certFinal, hint: T.certFinalWhen }] : []),
+    ...(FEATURES.homework ? [{ done: false, label: T.certFinal }] : []),
   ];
   const doneSteps = steps.filter((s) => s.done).length;
+  const allDone = doneSteps === steps.length;
+  const nextStep = steps.find((s) => !s.done);
   const dueNow = (payments.data?.installments ?? []).filter((i) => i.status === 'due' || i.status === 'overdue').reduce((s, i) => s + i.amount, 0);
   const batchName = e ? e.batch.name : t.learn.shortCourse;
+  const place = [me?.city, me?.state].filter(Boolean).join(', ');
 
   const reload = async () => {
     await Promise.all([data.reload(), payments.reload()]);
@@ -54,65 +63,61 @@ export default function Profile() {
   const logout = async () => {
     if (await confirm(t.shell.logout, '', t.shell.logout)) await signOut();
   };
+  const edit = () => router.push('/complete-profile?edit=1');
 
-  const tiles: { icon: IconName; label: string; href: Parameters<typeof router.push>[0] }[] = [
-    { icon: 'ribbon-outline', label: t.nav.certificate, href: '/certificates' },
-    { icon: 'chatbubbles-outline', label: t.nav.doubts, href: '/doubts' },
-    ...(FEATURES.live ? [{ icon: 'videocam-outline' as IconName, label: t.nav.schedule, href: '/classes' as const }] : []),
-    ...(FEATURES.homework ? [{ icon: 'document-text-outline' as IconName, label: t.nav.assignments, href: '/homework' as const }] : []),
-    ...(FEATURES.attendance ? [{ icon: 'calendar-outline' as IconName, label: t.nav.attendance, href: '/attendance' as const }] : []),
-  ];
-
-  const menu: { icon: IconName; label: string; detail?: string; onPress: () => void; right?: React.ReactNode }[] = [
-    ...(FEATURES.fees ? [{ icon: 'wallet-outline' as IconName, label: t.nav.payments, detail: T.feesSub, onPress: () => router.push('/fees'), right: dueNow > 0 ? <Pill label={`${rupees(dueNow)}`} tone="warn" /> : undefined }] : []),
-    { icon: 'notifications-outline', label: t.home.announcements, detail: T.noticesSub, onPress: () => router.push('/notices') },
-    ...(FEATURES.live || FEATURES.fees ? [{ icon: 'settings-outline' as IconName, label: T.settings, detail: T.settingsSub, onPress: () => router.push('/settings') }] : []),
-    { icon: 'call-outline', label: t.shell.helpBtn, detail: t.shell.helpBody, onPress: openHelp },
-  ];
-
-  const details: { icon: IconName; label: string; value: string }[] = [
-    { icon: 'person-outline', label: T.name, value: me?.name ?? '—' },
-    { icon: 'call-outline', label: T.phone, value: me?.phone ?? '—' },
-    { icon: 'mail-outline', label: T.email, value: me?.email ?? '—' },
-    { icon: 'location-outline', label: `${T.city}, ${T.state}`, value: [me?.city, me?.state].filter(Boolean).join(', ') || '—' },
-    { icon: 'people-outline', label: T.batch, value: batchName },
-  ];
+  // Four big round shortcuts: the switched-on extras come first, then the everyday ones fill up to four.
+  const shortcuts: { icon: IconName; label: string; onPress: () => void }[] = [
+    ...(FEATURES.live ? [{ icon: 'videocam-outline' as IconName, label: t.nav.schedule, onPress: () => router.push('/classes') }] : []),
+    ...(FEATURES.homework ? [{ icon: 'document-text-outline' as IconName, label: t.nav.assignments, onPress: () => router.push('/homework') }] : []),
+    { icon: 'ribbon-outline' as IconName, label: t.nav.certificate, onPress: () => router.push('/certificates') },
+    { icon: 'chatbubbles-outline' as IconName, label: t.nav.doubts, onPress: () => router.push('/doubts') },
+    { icon: 'notifications-outline' as IconName, label: A.notices, onPress: () => router.push('/notices') },
+    { icon: 'call-outline' as IconName, label: t.shell.helpBtn, onPress: openHelp },
+  ].slice(0, 4);
 
   return (
     <TabPage onRefresh={reload}>
-      <PageTitle title={T.title} sub={T.sub} />
-
-      {/* Who you are, and your progress at a glance */}
-      {/* Glass: a red-to-coral card with white words and see-through stat tiles */}
-      <View style={[styles.card, isGlass && styles.heroCard]}>
-        {isGlass ? <GradFill deep /> : null}
-        {isGlass ? <View style={styles.heroBubble} /> : null}
-        <View style={styles.who}>
-          <View style={[styles.initials, isGlass && styles.heroInitials, { overflow: 'hidden' }]}>
-            {me?.avatar ? <Image source={{ uri: me.avatar }} style={{ width: '100%', height: '100%' }} contentFit="cover" /> : <Text style={styles.initialsText}>{initials(me?.name ?? '?')}</Text>}
-          </View>
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <Text style={[styles.name, isGlass && { color: '#fff' }]} numberOfLines={1}>
-              {me?.name}
-            </Text>
-            <Text style={[styles.muted, isGlass && { color: 'rgba(255,255,255,0.85)' }]} numberOfLines={1}>
-              {batchName}
-            </Text>
-            <View style={[styles.active, isGlass && styles.heroActive]}>
-              <View style={[styles.dot, isGlass && { backgroundColor: '#6ee7b7' }]} />
-              <Text style={[styles.activeText, isGlass && { color: '#fff' }]}>{T.active}</Text>
-            </View>
-          </View>
+      {/* 1. Who you are */}
+      <View style={styles.hero}>
+        <View style={styles.cover}>
+          {isGlass ? <GradFill deep /> : <LinearGradient colors={brand.band} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />}
+          <View style={[styles.bubble, { width: 150, height: 150, top: -70, right: -30 }]} />
+          <View style={[styles.bubble, { width: 84, height: 84, bottom: -44, left: 26 }]} />
         </View>
-        <View style={[styles.stats, isGlass && styles.heroStats]}>
+        <Pressable accessibilityRole="button" accessibilityLabel={me?.avatar ? t.setup.change : t.setup.choose} onPress={edit} style={styles.photoWrap}>
+          <View style={styles.photoRing}>
+            <UserBadge uri={me?.avatar} size={92} label={me?.name} ring={false} />
+          </View>
+          <View style={styles.camera}>
+            {isGlass ? <GradFill /> : null}
+            <Icon name="camera-outline" size={16} color="#fff" />
+          </View>
+        </Pressable>
+        <Text style={styles.name} numberOfLines={2}>
+          {me?.name}
+        </Text>
+        <Text style={styles.batch} numberOfLines={1}>
+          {place ? `${batchName}  ·  ${place}` : batchName}
+        </Text>
+        <View style={styles.activeRow}>
+          <View style={styles.active}>
+            <View style={styles.dot} />
+            <Text style={styles.activeText}>{T.active}</Text>
+          </View>
+          <Pressable accessibilityRole="button" onPress={edit} style={({ pressed }) => [styles.editPill, pressed && { opacity: 0.8 }]} hitSlop={6}>
+            <Icon name="create-outline" size={15} color={brand.ink} />
+            <Text style={styles.editText}>{T.editDetails}</Text>
+          </Pressable>
+        </View>
+        <View style={styles.stats}>
           {[
             { value: `${pct}%`, label: t.home.progress },
             { value: `${lessonsDone}/${lessonsTotal}`, label: t.home.lessons },
             { value: `${doneSteps}/${steps.length}`, label: T.certSteps },
           ].map((s, i) => (
-            <View key={s.label} style={[styles.stat, i > 0 && !isGlass && styles.statLine, isGlass && styles.heroStat]}>
-              <Text style={[styles.statValue, isGlass && { color: '#fff' }]}>{s.value}</Text>
-              <Text style={[styles.statLabel, isGlass && { color: 'rgba(255,255,255,0.85)' }]} numberOfLines={2}>
+            <View key={s.label} style={[styles.stat, i > 0 && styles.statLine]}>
+              <Text style={styles.statValue}>{s.value}</Text>
+              <Text style={styles.statLabel} numberOfLines={2}>
                 {s.label}
               </Text>
             </View>
@@ -120,180 +125,222 @@ export default function Profile() {
         </View>
       </View>
 
-      {/* Shortcuts */}
-      <View style={styles.tiles}>
-        {tiles.map((tile) => (
-          <Pressable key={tile.label} accessibilityRole="button" onPress={() => router.push(tile.href)} style={({ pressed }) => [styles.tile, pressed && { opacity: 0.85 }]}>
-            <View style={isGlass ? styles.tileIcon : undefined}>
-              <Icon name={tile.icon} size={20} color={iconTone} />
+      {/* 2. Shortcuts */}
+      <View style={styles.shortcuts}>
+        {shortcuts.map((s) => (
+          <Pressable key={s.label} accessibilityRole="button" onPress={s.onPress} style={({ pressed }) => [styles.shortcut, pressed && { opacity: 0.8 }]}>
+            <View style={styles.shortcutIcon}>
+              <Icon name={s.icon} size={22} color={brand.accent} />
             </View>
-            <Text style={styles.tileText} numberOfLines={2}>
-              {tile.label}
+            <Text style={styles.shortcutText} numberOfLines={2}>
+              {s.label}
             </Text>
-            <Icon name="chevron-forward" size={16} color={brand.placeholder} />
           </Pressable>
         ))}
       </View>
 
-      {/* My details */}
-      <View style={styles.card}>
-        <Text style={styles.section}>{T.details}</Text>
-        {details.map((d) => (
-          <View key={d.label} style={styles.detail}>
-            <Icon name={d.icon} size={18} color={iconTone} />
-            <View style={{ flex: 1, minWidth: 0 }}>
-              <Text style={styles.label}>{d.label}</Text>
-              <Text style={styles.value} numberOfLines={1}>
-                {d.value}
-              </Text>
-            </View>
+      {/* 3. Certificate */}
+      <Pressable accessibilityRole="button" onPress={() => router.push('/certificates')} style={({ pressed }) => [styles.cert, pressed && { opacity: 0.9 }]}>
+        <View style={[styles.certIcon, allDone && { backgroundColor: brand.okBg }]}>
+          <Icon name={allDone ? 'trophy-outline' : 'ribbon-outline'} size={24} color={allDone ? brand.ok : brand.accent} />
+        </View>
+        <View style={{ flex: 1, gap: 6 }}>
+          <View style={styles.certHead}>
+            <Text style={styles.certTitle}>{T.certificate}</Text>
+            <Text style={[styles.certCount, !allDone && { color: brand.muted }]}>{T.certCount(doneSteps, steps.length)}</Text>
           </View>
-        ))}
-        <View style={styles.hint}>
-          <Icon name="information-circle-outline" size={16} color={brand.muted} />
-          <Text style={[styles.small, { flex: 1 }]}>{T.changeHint}</Text>
-        </View>
-        <Button variant="quiet" icon="create-outline" label={T.editDetails} onPress={() => router.push('/complete-profile?edit=1')} style={{ marginTop: 12 }} />
-      </View>
-
-      {/* Language */}
-      <View style={styles.card}>
-        <View style={styles.langHead}>
-          <Icon name="language-outline" size={18} color={iconTone} />
-          <Text style={styles.value}>{T.language}</Text>
-        </View>
-        <Segmented
-          value={lang}
-          onChange={setLang}
-          options={[
-            { value: 'en', label: 'English' },
-            { value: 'hi', label: 'हिंदी' },
-          ]}
-        />
-      </View>
-
-      {/* Certificate steps */}
-      <View style={styles.card}>
-        <View style={styles.sectionRow}>
-          <Text style={styles.section}>{T.certificate}</Text>
-          <Text style={styles.small}>{T.certCount(doneSteps, steps.length)}</Text>
-        </View>
-        <Text style={styles.muted}>{T.certSub}</Text>
-        <Bar pct={(doneSteps / Math.max(1, steps.length)) * 100} tone="good" />
-        <View style={styles.steps}>
-          {steps.map((s, i) => (
-            <View key={i} style={[styles.step, i > 0 && styles.stepLine]}>
-              <View style={[styles.stepDot, s.done && styles.stepDone]}>{s.done ? <Icon name="checkmark" size={13} color="#fff" /> : <Text style={styles.stepN}>{i + 1}</Text>}</View>
-              <View style={{ flex: 1 }}>
-                <Text style={[styles.stepText, s.done && styles.stepTextDone]}>{s.label}</Text>
-                {s.hint ? <Text style={styles.small}>{s.hint}</Text> : null}
-              </View>
-            </View>
-          ))}
-        </View>
-        <Pressable accessibilityRole="button" onPress={() => router.push('/certificates')} style={({ pressed }) => [styles.secondary, pressed && { backgroundColor: softFill }]}>
-          <Icon name="ribbon-outline" size={18} color={iconTone} />
-          <Text style={styles.secondaryText}>{T.seeCert}</Text>
-          <Icon name="arrow-forward" size={16} color={brand.ink} />
-        </Pressable>
-      </View>
-
-      {/* Notices, settings, help */}
-      <View style={[styles.card, { paddingVertical: 4 }]}>
-        {menu.map((m, i) => (
-          <Pressable key={m.label} accessibilityRole="button" onPress={m.onPress} style={({ pressed }) => [styles.row, i > 0 && styles.stepLine, pressed && { opacity: 0.7 }]}>
-            <Icon name={m.icon} size={20} color={iconTone} />
-            <View style={{ flex: 1 }}>
-              <Text style={styles.value}>{m.label}</Text>
-              {m.detail ? <Text style={styles.small}>{m.detail}</Text> : null}
-            </View>
-            {m.right ?? <Icon name="chevron-forward" size={18} color={brand.placeholder} />}
-          </Pressable>
-        ))}
-      </View>
-
-      <Text style={styles.section}>{T.followUs}</Text>
-      <SocialButtons />
-
-      {/* Account */}
-      <View style={styles.card}>
-        <Text style={styles.section}>{T.account}</Text>
-        <View>
-          <Text style={styles.label}>{T.signedInAs}</Text>
-          <Text style={styles.value} numberOfLines={1}>
-            {me?.email ?? me?.phone}
+          <Bar pct={(doneSteps / Math.max(1, steps.length)) * 100} tone="good" thin />
+          <Text style={styles.certNext} numberOfLines={2}>
+            {nextStep ? nextStep.label : T.seeCert}
           </Text>
         </View>
-        <Pressable accessibilityRole="button" onPress={logout} style={({ pressed }) => [styles.secondary, pressed && { backgroundColor: softFill }]}>
-          <Icon name="log-out-outline" size={18} color={brand.accentDark} />
-          <Text style={[styles.secondaryText, { color: brand.accentDark }]}>{t.shell.logout}</Text>
-        </Pressable>
-      </View>
-      <Text style={styles.version}>
+        <Icon name="chevron-forward" size={18} color={brand.placeholder} />
+      </Pressable>
+
+      {/* 4. My details */}
+      <Group title={T.details}>
+        <DetailRow icon="person-outline" label={T.name} value={me?.name} />
+        <DetailRow icon="logo-whatsapp" label={T.phone} value={me?.phone} verified={me?.phoneVerified} />
+        <DetailRow icon="mail-outline" label={T.email} value={me?.email} verified={me?.emailVerified} />
+        <DetailRow icon="location-outline" label={`${T.city}, ${T.state}`} value={place} />
+        <DetailRow icon="people-outline" label={T.batch} value={batchName} />
+        <LinkRow icon="create-outline" label={T.editDetails} onPress={edit} accent />
+      </Group>
+      <Text style={styles.note}>{T.changeHint}</Text>
+
+      {/* Settings: language first (it changes every word), then the switched-on extras */}
+      <Group title={T.settings}>
+        <View style={styles.row}>
+          <RowIcon icon="language-outline" />
+          <Text style={[styles.rowLabel, { flex: 1 }]}>{T.language}</Text>
+          <View style={styles.langSwitch} accessibilityRole="radiogroup">
+            {(
+              [
+                ['en', 'English'],
+                ['hi', 'हिंदी'],
+              ] as const
+            ).map(([l, label]) => {
+              const on = lang === l;
+              return (
+                <Pressable key={l} accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={() => setLang(l)} style={[styles.langBtn, on && styles.langOn]}>
+                  {on && isGlass ? <GradFill /> : null}
+                  <Text style={[styles.langText, on && { color: '#fff' }]}>{label}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+        {FEATURES.fees ? <LinkRow icon="wallet-outline" label={t.nav.payments} detail={T.feesSub} onPress={() => router.push('/fees')} right={dueNow > 0 ? <Pill label={rupees(dueNow)} tone="warn" /> : undefined} /> : null}
+        {FEATURES.live || FEATURES.fees ? <LinkRow icon="settings-outline" label={T.settings} detail={T.settingsSub} onPress={() => router.push('/settings')} /> : null}
+      </Group>
+
+      {/* Help and more */}
+      <Group title={A.helpMore}>
+        <LinkRow icon="notifications-outline" label={t.home.announcements} detail={T.noticesSub} onPress={() => router.push('/notices')} />
+        <LinkRow icon="call-outline" label={t.shell.helpBtn} detail={t.shell.helpBody} onPress={openHelp} />
+        <LinkRow icon="chatbubbles-outline" label={t.nav.doubts} onPress={() => router.push('/doubts')} />
+        <View style={[styles.row, { alignItems: 'flex-start', paddingVertical: 14 }]}>
+          <RowIcon icon="share-social-outline" />
+          <View style={{ flex: 1, gap: 10 }}>
+            <Text style={[styles.rowLabel, { marginTop: 8 }]}>{T.followUs}</Text>
+            <View style={styles.socials}>
+              {SOCIALS.map((s) => (
+                <Pressable key={s.id} accessibilityRole="link" accessibilityLabel={s.label} onPress={() => void Linking.openURL(s.url)} style={({ pressed }) => [styles.social, { backgroundColor: s.color }, pressed && { opacity: 0.8 }]}>
+                  {s.gradient ? <LinearGradient colors={s.gradient} start={{ x: 0, y: 1 }} end={{ x: 1, y: 0 }} style={StyleSheet.absoluteFill} /> : null}
+                  <Icon name={s.icon} size={18} color="#fff" />
+                </Pressable>
+              ))}
+            </View>
+          </View>
+        </View>
+      </Group>
+
+      {/* 5. Log out, then who is signed in */}
+      <Pressable accessibilityRole="button" onPress={logout} style={({ pressed }) => [styles.logout, pressed && { opacity: 0.8 }]}>
+        <Icon name="log-out-outline" size={20} color={brand.bad} />
+        <Text style={styles.logoutText}>{t.shell.logout}</Text>
+      </Pressable>
+      <Text style={styles.footer}>
+        {T.signedInAs} {me?.email ?? me?.phone}
+        {'\n'}
         {t.nav.appName} · {t.nav.appBy}
       </Text>
     </TabPage>
   );
 }
 
-function initials(name: string) {
+/** A grouped list with a small title above it, like a phone's Settings app. Rows get a thin line between them. */
+function Group({ title, children }: { title: string; children: ReactNode }) {
+  const rows = (Array.isArray(children) ? children : [children]).flat().filter(Boolean);
   return (
-    name
-      .split(/\s+/)
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((p) => p[0]?.toUpperCase())
-      .join('') || '?'
+    <View style={{ gap: 8 }}>
+      <Text style={styles.groupTitle}>{title}</Text>
+      <View style={styles.group}>
+        {rows.map((r, i) => (
+          <View key={i}>
+            {/* The line starts after the icon, like a phone's Settings list */}
+            {i > 0 ? <View style={styles.divider} /> : null}
+            {r}
+          </View>
+        ))}
+      </View>
+    </View>
   );
 }
 
+function RowIcon({ icon }: { icon: IconName }) {
+  return (
+    <View style={styles.rowIcon}>
+      <Icon name={icon} size={18} color={brand.accent} />
+    </View>
+  );
+}
+
+function DetailRow({ icon, label, value, verified }: { icon: IconName; label: string; value?: string | null; verified?: boolean }) {
+  return (
+    <View style={styles.row}>
+      <RowIcon icon={icon} />
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text style={styles.rowSmall}>{label}</Text>
+        <Text style={[styles.rowLabel, !value && { color: brand.placeholder }]} numberOfLines={1}>
+          {value || '—'}
+        </Text>
+      </View>
+      {verified ? <Icon name="shield-checkmark-outline" size={18} color={brand.ok} /> : null}
+    </View>
+  );
+}
+
+function LinkRow({ icon, label, detail, onPress, right, accent }: { icon: IconName; label: string; detail?: string; onPress: () => void; right?: ReactNode; accent?: boolean }) {
+  return (
+    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.row, pressed && { backgroundColor: softFill }]}>
+      <RowIcon icon={icon} />
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text style={[styles.rowLabel, accent && { color: brand.accent }]}>{label}</Text>
+        {detail ? (
+          <Text style={styles.rowSmall} numberOfLines={2}>
+            {detail}
+          </Text>
+        ) : null}
+      </View>
+      {right ?? <Icon name="chevron-forward" size={18} color={brand.placeholder} />}
+    </Pressable>
+  );
+}
+
+const tintBg = isGlass ? 'rgba(227,38,47,0.08)' : brand.tint;
+
 const styles = StyleSheet.create({
-  card: { ...cardSurface, padding: 16, gap: 12 },
-  who: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  initials: { width: 60, height: 60, borderRadius: 30, backgroundColor: '#18181b', alignItems: 'center', justifyContent: 'center' },
-  initialsText: { fontFamily: font.bold, fontSize: 20, color: '#fff' },
-  name: { fontFamily: font.bold, fontSize: 20, color: brand.ink, letterSpacing: -0.2 },
-  muted: { fontFamily: font.regular, fontSize: 15, lineHeight: 21, color: brand.muted },
-  small: { fontFamily: font.regular, fontSize: 13.5, lineHeight: 19, color: brand.muted },
-  active: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 },
-  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#10b981' },
-  activeText: { fontFamily: font.medium, fontSize: 13.5, color: brand.ok },
-  stats: { flexDirection: 'row', borderWidth: 1, borderColor: brand.line, borderRadius: 8 },
-  stat: { flex: 1, paddingVertical: 12, paddingHorizontal: 6, alignItems: 'center' },
+  hero: { ...cardSurface, overflow: 'hidden', alignItems: 'center' },
+  cover: { alignSelf: 'stretch', height: 92, overflow: 'hidden', backgroundColor: brand.accent },
+  bubble: { position: 'absolute', borderRadius: 999, borderWidth: 1, borderColor: 'rgba(255,255,255,0.28)', backgroundColor: 'rgba(255,255,255,0.12)' },
+  photoWrap: { marginTop: -50 },
+  photoRing: { width: 100, height: 100, borderRadius: 50, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', boxShadow: '0px 10px 24px -10px rgba(90,30,20,0.35)' },
+  camera: { position: 'absolute', right: 0, bottom: 2, width: 32, height: 32, borderRadius: 16, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: brand.accent, borderWidth: 2, borderColor: '#fff' },
+  name: { marginTop: 10, paddingHorizontal: 20, fontFamily: font.heavy, fontSize: 22, lineHeight: 27, color: brand.ink, textAlign: 'center', letterSpacing: -0.3 },
+  batch: { marginTop: 2, paddingHorizontal: 20, fontFamily: font.medium, fontSize: 14, color: brand.muted, textAlign: 'center' },
+  activeRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 12, flexWrap: 'wrap', justifyContent: 'center', paddingHorizontal: 12 },
+  active: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 999, backgroundColor: brand.okBg, paddingHorizontal: 12, height: 36 },
+  dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: brand.ok },
+  activeText: { fontFamily: font.bold, fontSize: 13.5, color: brand.ok },
+  editPill: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 36, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderColor: isGlass ? glass.edge : brand.line, backgroundColor: isGlass ? 'rgba(255,255,255,0.8)' : brand.surface, boxShadow: isGlass ? glass.shadowSoft : undefined },
+  editText: { fontFamily: font.bold, fontSize: 13.5, color: brand.ink },
+  stats: { flexDirection: 'row', alignSelf: 'stretch', marginTop: 16, borderTopWidth: 1, borderTopColor: brand.line },
+  stat: { flex: 1, alignItems: 'center', paddingVertical: 14, paddingHorizontal: 6, gap: 2 },
   statLine: { borderLeftWidth: 1, borderLeftColor: brand.line },
-  statValue: { fontFamily: font.bold, fontSize: 19, color: brand.ink, fontVariant: ['tabular-nums'] },
-  heroCard: { borderColor: 'rgba(255,255,255,0.35)', boxShadow: glass.glow, overflow: 'hidden', padding: 18 },
-  heroBubble: { position: 'absolute', width: 160, height: 160, borderRadius: 80, right: -50, top: -70, backgroundColor: 'rgba(255,255,255,0.12)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.25)' },
-  heroInitials: { backgroundColor: 'rgba(255,255,255,0.22)', borderWidth: 2, borderColor: 'rgba(255,255,255,0.7)', width: 64, height: 64, borderRadius: 32 },
-  heroActive: { alignSelf: 'flex-start', backgroundColor: 'rgba(255,255,255,0.18)', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3 },
-  heroStats: { borderWidth: 0, gap: 8 },
-  heroStat: { borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.16)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.3)' },
-  tileIcon: { width: 38, height: 38, borderRadius: 12, backgroundColor: brand.tint, alignItems: 'center', justifyContent: 'center' },
-  statLabel: { fontFamily: font.regular, fontSize: 12, lineHeight: 15, color: brand.muted, textAlign: 'center', marginTop: 2 },
+  statValue: { fontFamily: font.heavy, fontSize: 20, color: brand.ink },
+  statLabel: { fontFamily: font.medium, fontSize: 12, color: brand.muted, textAlign: 'center' },
 
-  tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  tile: { ...cardSurface, flexBasis: '47%', flexGrow: 1, minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14 },
-  tileText: { flex: 1, fontFamily: font.medium, fontSize: 15, color: brand.ink },
+  shortcuts: { flexDirection: 'row', gap: 10 },
+  shortcut: { ...cardSurface, flex: 1, alignItems: 'center', gap: 8, paddingVertical: 14, paddingHorizontal: 4, minHeight: 100 },
+  shortcutIcon: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', backgroundColor: tintBg },
+  shortcutText: { fontFamily: font.bold, fontSize: 12.5, lineHeight: 16, color: brand.ink, textAlign: 'center' },
 
-  section: { fontFamily: font.bold, fontSize: 17, color: brand.ink },
-  sectionRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  detail: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: isGlass ? 14 : 8, borderWidth: 1, borderColor: isGlass ? glass.edge : brand.line, backgroundColor: isGlass ? 'rgba(255,255,255,0.6)' : undefined },
-  label: { fontFamily: font.medium, fontSize: 12.5, color: brand.muted },
-  value: { fontFamily: font.medium, fontSize: 15.5, color: brand.ink },
-  hint: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
-  langHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  cert: { ...cardSurface, flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16 },
+  certIcon: { width: 52, height: 52, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: tintBg },
+  certHead: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 },
+  certTitle: { fontFamily: font.heavy, fontSize: 16.5, color: brand.ink },
+  certCount: { fontFamily: font.bold, fontSize: 13, color: brand.ok },
+  certNext: { fontFamily: font.medium, fontSize: 13.5, color: brand.muted },
 
-  steps: { borderWidth: 1, borderColor: isGlass ? glass.edge : brand.line, borderRadius: isGlass ? 14 : 8, backgroundColor: isGlass ? 'rgba(255,255,255,0.6)' : undefined },
-  step: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, padding: 12 },
-  stepLine: { borderTopWidth: 1, borderTopColor: brand.line },
-  stepDot: { width: 24, height: 24, borderRadius: 12, borderWidth: 1, borderColor: brand.lineStrong, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
-  stepDone: { backgroundColor: '#059669', borderColor: '#059669' },
-  stepN: { fontFamily: font.medium, fontSize: 12, color: brand.muted },
-  stepText: { fontFamily: font.regular, fontSize: 15, lineHeight: 21, color: brand.ink },
-  stepTextDone: { color: brand.muted, textDecorationLine: 'line-through' },
-  secondary: { minHeight: 48, borderRadius: isGlass ? 16 : 8, borderWidth: 1, borderColor: brand.lineStrong, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: brand.surface },
-  secondaryText: { fontFamily: font.bold, fontSize: 15.5, color: brand.ink },
+  groupTitle: { fontFamily: font.bold, fontSize: 13, letterSpacing: 0.6, textTransform: 'uppercase', color: brand.muted, marginLeft: 6, marginTop: 4 },
+  group: { ...cardSurface, overflow: 'hidden' },
+  divider: { height: 1, backgroundColor: brand.line, marginLeft: 64 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60, paddingVertical: 10, paddingHorizontal: 14 },
+  rowIcon: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: tintBg },
+  rowLabel: { fontFamily: font.bold, fontSize: 15.5, color: brand.ink },
+  rowSmall: { fontFamily: font.medium, fontSize: 12.5, color: brand.muted, marginBottom: 1 },
+  note: { fontFamily: font.medium, fontSize: 12.5, lineHeight: 18, color: brand.muted, marginTop: -8, marginHorizontal: 6 },
 
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60, paddingVertical: 10 },
-  version: { fontFamily: font.regular, textAlign: 'center', color: brand.placeholder, fontSize: 13 },
+  langSwitch: { flexDirection: 'row', padding: 3, borderRadius: 12, backgroundColor: isGlass ? 'rgba(80,40,30,0.06)' : brand.track },
+  langBtn: { minHeight: 38, minWidth: 70, paddingHorizontal: 12, borderRadius: 10, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
+  langOn: { backgroundColor: brand.accent },
+  langText: { fontFamily: font.bold, fontSize: 14, color: brand.ink },
+
+  socials: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  social: { width: 40, height: 40, borderRadius: 20, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
+
+  logout: { ...cardSurface, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 56 },
+  logoutText: { fontFamily: font.bold, fontSize: 16, color: brand.bad },
+  footer: { fontFamily: font.medium, fontSize: 12.5, lineHeight: 19, color: brand.muted, textAlign: 'center', marginTop: -4 },
 });

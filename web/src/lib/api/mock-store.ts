@@ -61,6 +61,8 @@ type Store = {
   deletedSessions: Set<number>;
   /** "Complete your profile" answers by user id (mock mode; the photo is kept as a data URL). */
   profiles: Map<number, Partial<User>>;
+  /** New sign-ups the team put into a batch (they move to the student list). */
+  enrolledSignups: Set<number>;
   seq: number;
 };
 
@@ -88,6 +90,7 @@ const fresh = (): Store => ({
   deletedAssignments: new Set(),
   deletedSessions: new Set(),
   profiles: new Map(),
+  enrolledSignups: new Set(),
   seq: 50_000,
 });
 // The store survives hot reloads on globalThis. Merge over fresh defaults so a field added to Store

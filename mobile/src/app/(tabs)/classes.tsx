@@ -1,13 +1,15 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Image } from 'expo-image';
-import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Linking, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { Heading, Pills, TabPage } from '@/components/kap';
 import { Async, Button, Chips, Empty, Pill, text } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
-import { brand, font, cardSurface } from '@/lib/brand';
+import { brand, font, cardSurface, glass, isGlass } from '@/lib/brand';
+import { GradFill } from '@/components/glass';
+import { LiquidTabs } from '@/components/liquid-tabs';
 import { canJoinNow, minutes } from '@/lib/format';
 import { joinClass } from '@/lib/notify';
 import type { ClassSession } from '@/lib/types';
@@ -54,14 +56,29 @@ export default function Classes() {
     <TabPage
       onRefresh={reload}
       pills={
-        <Pills
-          value={tab}
-          onChange={setTab}
-          options={[
-            { value: 'up', label: 'Coming up', icon: 'radio-outline' },
-            { value: 'past', label: 'Past classes' },
-          ]}
-        />
+        isGlass ? (
+          // Glass: the same liquid-glass switch as the Courses and lesson tabs
+          <View style={{ paddingHorizontal: 12, paddingTop: 4 }}>
+            <LiquidTabs
+              value={tab}
+              onChange={setTab}
+              equal
+              options={[
+                { value: 'up', label: 'Coming up' },
+                { value: 'past', label: 'Past classes' },
+              ]}
+            />
+          </View>
+        ) : (
+          <Pills
+            value={tab}
+            onChange={setTab}
+            options={[
+              { value: 'up', label: 'Coming up', icon: 'radio-outline' },
+              { value: 'past', label: 'Past classes' },
+            ]}
+          />
+        )
       }
     >
       <Heading>Live classes</Heading>
@@ -96,6 +113,8 @@ export default function Classes() {
                 const featured = tab === 'up' && (s.status === 'live' || s.id === firstUp);
                 return (
                   <View key={s.id} style={[styles.classCard, featured && styles.classCardDark]}>
+                    {/* Glass: the class on now / next is the red gradient card, like the Home banner */}
+                    {featured && isGlass ? <GradFill deep /> : null}
                     <View style={[styles.photo, { width: photoW }]}>
                       <Image source={classPhoto(s)} contentFit="cover" contentPosition="top" style={StyleSheet.absoluteFill} />
                       <View style={styles.photoShade} />
@@ -133,7 +152,9 @@ export default function Classes() {
                             label="Join class"
                             icon="videocam"
                             busy={joining === s.id}
-                            style={{ marginTop: 6 }}
+                            // On the red glass card the Join button is white, so it stands out
+                            variant={isGlass ? 'quiet' : 'primary'}
+                            style={isGlass ? { marginTop: 6, backgroundColor: '#fff', borderColor: '#fff' } : { marginTop: 6 }}
                             onPress={async () => {
                               setJoining(s.id);
                               await joinClass(s, session?.token);
@@ -145,7 +166,7 @@ export default function Classes() {
                         )
                       ) : null}
                       {tab === 'past' && s.recordingAvailable ? (
-                        <Text style={styles.link} onPress={() => router.push('/learn')}>
+                        <Text style={styles.link} onPress={() => (s.recordingUrl ? void Linking.openURL(s.recordingUrl) : router.push('/learn'))}>
                           ▶ Watch the recording
                         </Text>
                       ) : null}
@@ -167,7 +188,7 @@ const styles = StyleSheet.create({
   todayTag: { fontFamily: font.heavy, fontSize: 11, letterSpacing: 1, color: '#fff', backgroundColor: brand.accent, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2, overflow: 'hidden' },
   dayText: { fontFamily: font.heavy, fontSize: 16, color: brand.ink },
   classCard: { ...cardSurface, flexDirection: 'row', minHeight: 124, overflow: 'hidden' },
-  classCardDark: { backgroundColor: brand.ink, borderColor: brand.ink },
+  classCardDark: isGlass ? { backgroundColor: brand.accent, borderColor: 'rgba(255,255,255,0.4)', boxShadow: glass.glow } : { backgroundColor: brand.ink, borderColor: brand.ink },
   photo: { alignSelf: 'stretch', backgroundColor: brand.ink },
   photoShade: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(0,0,0,0.12)' },
   timeBadge: { position: 'absolute', left: 6, bottom: 6, flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: 'rgba(0,0,0,0.7)', borderRadius: 999, paddingHorizontal: 7, paddingVertical: 3 },
