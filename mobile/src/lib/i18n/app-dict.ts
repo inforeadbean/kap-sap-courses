@@ -50,6 +50,7 @@ const en = {
   left: 'Left',
   learners: (n: number) => `${n} learning`,
   continueTitle: 'Continue learning',
+  takePhoto: 'Take a photo',
 };
 
 export type AppDict = typeof en;
@@ -102,6 +103,7 @@ const hi: AppDict = {
   left: 'बाकी',
   learners: (n) => `${n} सीख रहे हैं`,
   continueTitle: 'जहाँ छोड़ा था वहीं से',
+  takePhoto: 'फ़ोटो खींचें',
 };
 
 export const appDictionaries = { en, hi };

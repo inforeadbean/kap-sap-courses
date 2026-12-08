@@ -199,6 +199,18 @@
   - **Course page:** `Ring` progress, gradient current-part marker, pill tabs.
   - **Admin:** `Kpi` gets tinted icon squares.
   - **Strings:** new `home.hero*` / `continueTitle` strings in EN + HI (synced to mobile).
+- **Complete your profile (Dec 8, branch `glass-ui`; user: ask name, WhatsApp number, email, city + state, language and a skippable photo after login, and keep it in the admin panel).**
+  - **Laravel:** migration adds `users.state` + `users.lang` (city and avatar already existed). `User::needsProfile()` (students only, any of name/phone/email/city/state/lang blank) and `User::avatarUrl()`. `UserResource` now also sends `city`, `state`, `lang`, `phoneVerified`, `emailVerified`, `needsProfile`, and `avatar` as a full URL.
+    - `ProfileController`: `PUT /my/details`, `POST /my/photo` (multipart `photo`, jpg/png/webp, 5 MB), `DELETE /my/photo`, public `GET /avatars/{file}` (random 40-char names on the public disk, served by the API so nginx needs no storage link). States list in `config/profile.php`.
+    - A proven phone/email (the sign-in) or a team member's can't be changed there; a typed-in new one stays unverified.
+    - Admin: student rows and the profile carry city/state/lang/avatar, and `GET /admin/signups` lists students with no enrollment. `CompleteProfileTest` (8).
+  - **Web:** the `/student` layout redirects to `/complete-profile` while `needsProfile` (outside /student, so it has no menu). Step 1 = details, step 2 = photo with "Skip for now". The photo is shrunk in the browser to 640 px JPEG before the server action.
+    - `?edit=1` = "Edit my details" from My profile.
+    - Pieces: `components/portal/profile-setup.tsx`, `lib/actions/profile.ts`, `lib/profile.ts` (STATES, schema, `computeNeedsProfile`), dict `setup`. The `Avatar` component is used in the user chip and the profile header. Sign-in copies `user.lang` into the `rb_lang` cookie.
+    - Admin → Students has tabs **In a batch** (City column, photo, drawer rows) and **New sign-ups** (cards). Mock mode keeps answers in `store.profiles`.
+    - globals.css: red edge for `[aria-invalid]` inputs, grey `[readonly]` inputs, and solid `[role=dialog]` drawers. These selectors need the same `:not([type=...])` chain as the glass input rule, or they lose on specificity.
+  - **App:** `app/complete-profile.tsx` (state list in a modal; gallery + camera via expo-image-picker, permission text in app.json). `_layout.tsx` guards: while `needsProfile` only `complete-profile` is reachable. `useAuth().updateUser`. My profile shows the photo, city/state and an "Edit my details" button. `t.app.takePhoto`.
+  - **Deploy:** run `php8.4 artisan migrate --force` (it is in the redeploy steps).
 - `mobile/` — **Glass look (Dec 8, branch `glass-ui`; user: "puri theme change, ui/ux better, glassmorphism", from course/service app shots they sent).** `EXPO_PUBLIC_APP_LOOK=glass` is now the default (`minimal` and the older looks still selectable); `isMinimal` stays true for glass, so the Minimal layout is the base and `isGlass` adds the glass parts.
   - **Tokens** (`lib/brand.ts` `GLASS`): Red Bean red `#e3262f` fading to a lighter red (`glass.grad` #e3262f to #f26369, `gradDeep` #d42029 to #f0666c; Dec 8 user: no orange, no dark red; web `--glass-grad` uses the same), warm near-black ink, see-through white `surface`. Urbanist font. Exports: `glass` (gradients, white edge, 20px radius, `boxShadow` strings), `cardSurface` (the card every screen spreads; Minimal falls back to the hairline card), `glassBtn`, `softFill`.
   - **Pieces** (`components/glass.tsx`):

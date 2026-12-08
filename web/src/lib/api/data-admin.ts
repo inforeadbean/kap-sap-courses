@@ -1,5 +1,5 @@
 import "server-only";
-import type { Coach, Course, BusinessAnalytics, LearningAnalytics, StudentProfile, AdminOverview, AssignmentAdmin, BatchSummary, ClassSession, Doubt, Lead, PaymentRow, ProgramModule, StudentRow } from "../types";
+import type { Coach, Course, BusinessAnalytics, LearningAnalytics, StudentProfile, AdminOverview, AssignmentAdmin, BatchSummary, ClassSession, Doubt, Lead, PaymentRow, ProgramModule, SignupRow, StudentRow } from "../types";
 import { apiFetch, isMock } from "./client";
 import { requireRole } from "./data";
 import * as mock from "./mock-admin";
@@ -23,7 +23,18 @@ export async function getLeads(): Promise<Lead[]> {
 
 export async function getStudents(): Promise<StudentRow[]> {
   await requireRole();
-  return isMock ? mstore.applyOverlay(mock.mockStudents(new Date()), mstore.store.students) : apiFetch<StudentRow[]>("/admin/students");
+  if (!isMock) return apiFetch<StudentRow[]>("/admin/students");
+  // Mock: what a signed-in demo student filled on "Complete your profile" shows on their row.
+  return mstore.applyOverlay(mock.mockStudents(new Date()), mstore.store.students).map((r) => {
+    const p = mstore.store.profiles.get(r.id);
+    return p ? { ...r, name: p.name ?? r.name, email: p.email ?? r.email, city: p.city ?? r.city, state: p.state ?? r.state, lang: p.lang ?? r.lang, avatar: p.avatar ?? r.avatar } : r;
+  });
+}
+
+/** Students who made an account themselves but are not in a batch yet, with their "Complete your profile" answers. */
+export async function getSignups(): Promise<SignupRow[]> {
+  await requireRole();
+  return isMock ? mock.mockSignups(new Date()) : apiFetch<SignupRow[]>("/admin/signups");
 }
 
 export async function getAdminPayments(): Promise<PaymentRow[]> {

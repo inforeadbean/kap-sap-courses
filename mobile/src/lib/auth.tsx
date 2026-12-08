@@ -18,6 +18,8 @@ type AuthState = {
   /** Username (or email / number) and the password our team set in Admin → Students. Students only. */
   passwordLogin: (username: string, password: string, opts?: { remember?: boolean }) => Promise<void>;
   signOut: () => Promise<void>;
+  /** Swap in the user the API sent back (after "Complete your profile" or a new photo). */
+  updateUser: (user: User) => void;
 };
 
 const AuthContext = createContext<AuthState | null>(null);
@@ -79,7 +81,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (token) await api('/auth/logout', { method: 'POST', token }).catch(() => undefined);
   }, [session]);
 
-  const value = useMemo(() => ({ ready, session, requestOtp, verifyOtp, passwordLogin, signOut }), [ready, session, requestOtp, verifyOtp, passwordLogin, signOut]);
+  const updateUser = useCallback((user: User) => setSession((s) => (s ? { ...s, user } : s)), []);
+
+  const value = useMemo(() => ({ ready, session, requestOtp, verifyOtp, passwordLogin, signOut, updateUser }), [ready, session, requestOtp, verifyOtp, passwordLogin, signOut, updateUser]);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 

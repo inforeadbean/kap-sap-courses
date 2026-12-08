@@ -1,10 +1,11 @@
+import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon, type IconName } from '@/components/icon';
 import { TabPage } from '@/components/kap';
 import { SocialButtons } from '@/components/social-buttons';
-import { Bar, PageTitle, Pill, Segmented } from '@/components/ui';
+import { Bar, Button, PageTitle, Pill, Segmented } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { GradFill } from '@/components/glass';
 import { brand, font, iconTone, cardSurface, glass, isGlass, softFill } from '@/lib/brand';
@@ -73,6 +74,7 @@ export default function Profile() {
     { icon: 'person-outline', label: T.name, value: me?.name ?? '—' },
     { icon: 'call-outline', label: T.phone, value: me?.phone ?? '—' },
     { icon: 'mail-outline', label: T.email, value: me?.email ?? '—' },
+    { icon: 'location-outline', label: `${T.city}, ${T.state}`, value: [me?.city, me?.state].filter(Boolean).join(', ') || '—' },
     { icon: 'people-outline', label: T.batch, value: batchName },
   ];
 
@@ -86,8 +88,8 @@ export default function Profile() {
         {isGlass ? <GradFill deep /> : null}
         {isGlass ? <View style={styles.heroBubble} /> : null}
         <View style={styles.who}>
-          <View style={[styles.initials, isGlass && styles.heroInitials]}>
-            <Text style={styles.initialsText}>{initials(me?.name ?? '?')}</Text>
+          <View style={[styles.initials, isGlass && styles.heroInitials, { overflow: 'hidden' }]}>
+            {me?.avatar ? <Image source={{ uri: me.avatar }} style={{ width: '100%', height: '100%' }} contentFit="cover" /> : <Text style={styles.initialsText}>{initials(me?.name ?? '?')}</Text>}
           </View>
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text style={[styles.name, isGlass && { color: '#fff' }]} numberOfLines={1}>
@@ -151,6 +153,7 @@ export default function Profile() {
           <Icon name="information-circle-outline" size={16} color={brand.muted} />
           <Text style={[styles.small, { flex: 1 }]}>{T.changeHint}</Text>
         </View>
+        <Button variant="quiet" icon="create-outline" label={T.editDetails} onPress={() => router.push('/complete-profile?edit=1')} style={{ marginTop: 12 }} />
       </View>
 
       {/* Language */}

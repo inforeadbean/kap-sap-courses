@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { motion } from "motion/react";
-import { ArrowLeft, BookOpenCheck, Briefcase, CheckCircle2, Clock, Mail, MapPin, MessageCircle, PlayCircle, Target, Wallet, XCircle } from "lucide-react";
+import { ArrowLeft, BookOpenCheck, Briefcase, CheckCircle2, Clock, Languages, Mail, MapPin, MessageCircle, PlayCircle, Target, Wallet, XCircle } from "lucide-react";
 import type { StudentProfile } from "@/lib/types";
 import { FEATURES } from "@/lib/features";
 import { cn, fmtDate, formatINR, secondsLabel } from "@/lib/utils";
@@ -43,16 +43,26 @@ export function StudentProfileView({ p, serverNow }: { p: StudentProfile; server
       {/* Header */}
       <motion.section variants={fadeUp} className="rounded-xl border border-line bg-surface p-5 sm:p-6">
         <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
-          <Avatar name={s.name} className="size-14 text-lg" />
+          <Avatar name={s.name} src={s.avatar} className="size-14 text-lg" />
           <div className="min-w-0 flex-1">
             <h1 className="font-display text-2xl font-semibold tracking-tight text-fg">{s.name}</h1>
             <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-sm text-fg-muted">
-              <span className="inline-flex items-center gap-1.5">
-                <Briefcase className="size-4" /> {p.businessType}
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <MapPin className="size-4" /> {p.city}
-              </span>
+              {p.businessType && (
+                <span className="inline-flex items-center gap-1.5">
+                  <Briefcase className="size-4" /> {p.businessType}
+                </span>
+              )}
+              {(p.city || p.state) && (
+                <span className="inline-flex items-center gap-1.5">
+                  <MapPin className="size-4" /> {[p.city, p.state].filter(Boolean).join(", ")}
+                </span>
+              )}
+              {p.lang && (
+                <span className="inline-flex items-center gap-1.5">
+                  <Languages className="size-4" /> {p.lang === "hi" ? "हिंदी" : "English"}
+                </span>
+              )}
+              {p.profileComplete === false && <span className="rounded-md bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-700">Profile not filled yet</span>}
               <span>
                 {s.batchName} · joined {fmtDate(s.joinedAt)}
               </span>

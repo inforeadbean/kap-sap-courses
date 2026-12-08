@@ -20,7 +20,7 @@ export function proxy(req: NextRequest) {
     return NextResponse.redirect(url);
   };
 
-  if (pathname.startsWith("/student") && !hasSession) return redirectTo("/login");
+  if ((pathname.startsWith("/student") || pathname === "/complete-profile") && !hasSession) return redirectTo("/login");
   if (pathname.startsWith("/admin") && pathname !== "/admin/login" && !hasSession) return redirectTo("/admin/login");
 
   if ((pathname === "/login" || pathname === "/register") && hasSession) {
@@ -33,5 +33,5 @@ export function proxy(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/student/:path*", "/admin/:path*", "/admin", "/login", "/register"],
+  matcher: ["/student/:path*", "/complete-profile", "/admin/:path*", "/admin", "/login", "/register"],
 };

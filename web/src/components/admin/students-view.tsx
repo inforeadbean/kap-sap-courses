@@ -6,14 +6,18 @@ import { useMemo, useState } from "react";
 import { Mail, MessageCircle, Pencil, Trash2, X, ChevronRight } from "lucide-react";
 import { deleteStudent, saveStudent, type StudentInput } from "@/lib/actions/admin-crud";
 import { AddButton, ConfirmDelete, FormError, FormFooter, Modal, NumberInput, Select, TextInput, useAdminAction } from "./crud";
-import type { StudentRow } from "@/lib/types";
+import type { SignupRow, StudentRow } from "@/lib/types";
 import { FEATURES } from "@/lib/features";
 import { cn, fmtDate, formatINR } from "@/lib/utils";
 import { Avatar, Bar, Empty, Page, PageHeader, SearchInput, Tabs, fadeUp, MoreRows } from "./ui";
 
 type BatchOption = { name: string; price: number };
 
-export function StudentsView({ students, batchOptions, serverNow }: { students: StudentRow[]; batchOptions: BatchOption[]; serverNow: number }) {
+const LANG_LABEL = { en: "English", hi: "हिंदी" } as const;
+const place = (r: { city?: string; state?: string }) => [r.city, r.state].filter(Boolean).join(", ");
+
+export function StudentsView({ students, signups, batchOptions, serverNow }: { students: StudentRow[]; signups: SignupRow[]; batchOptions: BatchOption[]; serverNow: number }) {
+  const [view, setView] = useState<"enrolled" | "signups">("enrolled");
   const [editing, setEditing] = useState<StudentRow | "new" | null>(null);
   const [removing, setRemoving] = useState<StudentRow | null>(null);
   const del = useAdminAction();
@@ -24,7 +28,7 @@ export function StudentsView({ students, batchOptions, serverNow }: { students: 
   const STEP = 25;
   const [limit, setLimit] = useState(STEP);
 
-  const shown = students.filter((s) => (batch === "all" || s.batchName === batch) && (!q || `${s.name} ${s.email} ${s.phone}`.toLowerCase().includes(q.toLowerCase())));
+  const shown = students.filter((s) => (batch === "all" || s.batchName === batch) && (!q || `${s.name} ${s.email} ${s.phone} ${s.city ?? ""} ${s.state ?? ""}`.toLowerCase().includes(q.toLowerCase())));
 
   const payState = (s: StudentRow) => {
     if (s.paid >= s.total) return { label: "Paid in full", cls: "text-emerald-700" };
@@ -34,7 +38,22 @@ export function StudentsView({ students, batchOptions, serverNow }: { students: 
 
   return (
     <Page>
-      <PageHeader title="Students" sub={`${students.length} enrolled across ${batches.length} batches`} actions={<AddButton onClick={() => setEditing("new")}>Add student</AddButton>} />
+      <PageHeader title="Students" sub={`${students.length} enrolled across ${batches.length} batches · ${signups.length} new sign-ups`} actions={<AddButton onClick={() => setEditing("new")}>Add student</AddButton>} />
+      <motion.div variants={fadeUp}>
+        <Tabs
+          id="student-view"
+          value={view}
+          onChange={setView}
+          options={[
+            { value: "enrolled", label: "In a batch", count: students.length },
+            { value: "signups", label: "New sign-ups", count: signups.length },
+          ]}
+        />
+      </motion.div>
+      {view === "signups" ? (
+        <SignupsList rows={signups} />
+      ) : (
+      <>
       <motion.div variants={fadeUp} className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <Tabs id="batch" value={batch} onChange={(v) => { setBatch(v); setLimit(STEP); }} options={[{ value: "all", label: "All batches", count: students.length }, ...batches.map((b) => ({ value: b, label: b.split(" · ")[0]!, count: students.filter((s) => s.batchName === b).length }))]} />
         <SearchInput value={q} onChange={(v) => { setQ(v); setLimit(STEP); }} placeholder="Search students…" />
@@ -46,11 +65,12 @@ export function StudentsView({ students, batchOptions, serverNow }: { students: 
           {shown.slice(0, limit).map((s) => (
             <li key={s.id}>
               <button onClick={() => setSel(s)} className={cn("flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-surface-2/60", s.status === "cancelled" && "opacity-50")}>
-                <Avatar name={s.name} />
+                <Avatar name={s.name} src={s.avatar} />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-medium text-fg">{s.name}</span>
                   <span className="block truncate text-xs capitalize text-fg-muted">
                     {s.batchName.split(" · ")[0]} · {s.status}
+                    {s.city ? ` · ${s.city}` : ""}
                   </span>
                   <span className="mt-1.5 flex items-center gap-2">
                     <Bar value={s.progressPct} />
@@ -74,6 +94,7 @@ export function StudentsView({ students, batchOptions, serverNow }: { students: 
               <tr className="border-b border-line text-left text-xs uppercase tracking-wider text-fg-muted">
                 <th className="px-5 py-3 font-medium">Student</th>
                 <th className="px-3 py-3 font-medium">Batch</th>
+                <th className="px-3 py-3 font-medium">City</th>
                 <th className="w-36 px-3 py-3 font-medium">Progress</th>
                 {FEATURES.attendance && <th className="px-3 py-3 font-medium">Attendance</th>}
                 {FEATURES.fees && <th className="px-5 py-3 font-medium">Fees</th>}
@@ -94,7 +115,7 @@ export function StudentsView({ students, batchOptions, serverNow }: { students: 
                   >
                     <td className="px-5 py-3">
                       <div className="flex items-center gap-3">
-                        <Avatar name={s.name} />
+                        <Avatar name={s.name} src={s.avatar} />
                         <div className="min-w-0">
                           <div className="truncate font-medium text-fg">{s.name}</div>
                           <div className="truncate text-xs text-fg-muted">{s.phone}</div>
@@ -104,6 +125,13 @@ export function StudentsView({ students, batchOptions, serverNow }: { students: 
                     <td className="px-3 py-3 text-fg-muted">
                       {s.batchName.split(" · ")[0]}
                       <span className="ml-1.5 text-[11px] capitalize">· {s.status}</span>
+                    </td>
+                    <td className="px-3 py-3">
+                      <div className="truncate text-fg">{s.city || "—"}</div>
+                      <div className="truncate text-xs text-fg-muted">
+                        {s.state}
+                        {s.lang ? `${s.state ? " · " : ""}${LANG_LABEL[s.lang]}` : ""}
+                      </div>
                     </td>
                     <td className="px-3 py-3">
                       <div className="flex items-center gap-2">
@@ -138,6 +166,8 @@ export function StudentsView({ students, batchOptions, serverNow }: { students: 
         )}
       </motion.div>
       <MoreRows shown={limit} total={shown.length} step={STEP} onChange={setLimit} />
+      </>
+      )}
 
       <AnimatePresence>
         {sel && (
@@ -145,7 +175,7 @@ export function StudentsView({ students, batchOptions, serverNow }: { students: 
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setSel(null)} className="fixed inset-0 z-50 bg-ink-950/30" />
             <motion.aside role="dialog" aria-modal aria-label={sel.name} initial={{ x: "100%" }} animate={{ x: 0 }} exit={{ x: "100%" }} transition={{ type: "spring", stiffness: 300, damping: 34 }} className="fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col bg-surface shadow-2xl">
               <div className="flex items-start gap-4 border-b border-line p-6">
-                <Avatar name={sel.name} className="size-12 text-base" />
+                <Avatar name={sel.name} src={sel.avatar} className="size-12 text-base" />
                 <div className="min-w-0 flex-1">
                   <h2 className="font-display truncate text-xl font-semibold text-fg">{sel.name}</h2>
                   <p className="text-sm text-fg-muted">{sel.batchName}</p>
@@ -171,12 +201,14 @@ export function StudentsView({ students, batchOptions, serverNow }: { students: 
                   {[
                     ["Email", sel.email],
                     ["Phone", sel.phone],
+                    ["City", place(sel) || "—"],
+                    ["Language", sel.lang ? LANG_LABEL[sel.lang] : "—"],
                     ["Enrolled", fmtDate(sel.joinedAt)],
                     ["Status", sel.status],
                   ].map(([k, v]) => (
                     <div key={k} className="flex justify-between gap-4 border-b border-line pb-3">
                       <dt className="text-fg-muted">{k}</dt>
-                      <dd className="truncate capitalize text-fg">{v}</dd>
+                      <dd className={cn("truncate text-fg", k === "Status" && "capitalize")}>{v}</dd>
                     </div>
                   ))}
                 </dl>
@@ -234,6 +266,74 @@ export function StudentsView({ students, batchOptions, serverNow }: { students: 
         }}
       />
     </Page>
+  );
+}
+
+/** Accounts made by students themselves (Google or WhatsApp sign-up), not in a batch yet. */
+function SignupsList({ rows }: { rows: SignupRow[] }) {
+  const [q, setQ] = useState("");
+  const STEP = 25;
+  const [limit, setLimit] = useState(STEP);
+  const shown = rows.filter((r) => !q || `${r.name} ${r.email} ${r.phone} ${r.city} ${r.state}`.toLowerCase().includes(q.toLowerCase()));
+  const done = rows.filter((r) => r.profileComplete).length;
+
+  return (
+    <>
+      <motion.div variants={fadeUp} className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <p className="text-sm text-fg-muted">
+          People who made an account on the website or app and are not in a batch yet. {done} of {rows.length} filled their profile.
+        </p>
+        <SearchInput value={q} onChange={(v) => { setQ(v); setLimit(STEP); }} placeholder="Search sign-ups…" />
+      </motion.div>
+      {shown.length === 0 ? (
+        <motion.div variants={fadeUp} className="rounded-xl border border-line bg-surface p-5">
+          <Empty>{rows.length === 0 ? "No new sign-ups yet. Students who register on the website or app show here." : "No sign-ups match this search."}</Empty>
+        </motion.div>
+      ) : (
+        <motion.ul variants={fadeUp} className="grid gap-3 md:grid-cols-2 2xl:grid-cols-3">
+          {shown.slice(0, limit).map((r) => {
+            const wa = r.phone.replace(/\D/g, "");
+            return (
+              <li key={r.id} className={cn("flex flex-col gap-3 rounded-xl border border-line bg-surface p-4", !r.isActive && "opacity-50")}>
+                <div className="flex items-start gap-3">
+                  <Avatar name={r.name} src={r.avatar} className="size-12 text-sm" />
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate font-medium text-fg">{r.name}</div>
+                    <div className="truncate text-xs text-fg-muted">Signed up {fmtDate(r.joinedAt)}</div>
+                  </div>
+                  <span className={cn("shrink-0 rounded-md px-2 py-0.5 text-[11px] font-semibold", r.profileComplete ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700")}>
+                    {r.profileComplete ? "Profile done" : "Not filled yet"}
+                  </span>
+                </div>
+                <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1.5 text-sm">
+                  <dt className="text-fg-muted">Phone</dt>
+                  <dd className="truncate text-fg">{r.phone || "—"}</dd>
+                  <dt className="text-fg-muted">Email</dt>
+                  <dd className="truncate text-fg" title={r.email}>{r.email || "—"}</dd>
+                  <dt className="text-fg-muted">City</dt>
+                  <dd className="truncate text-fg">{place(r) || "—"}</dd>
+                  <dt className="text-fg-muted">Language</dt>
+                  <dd className="truncate text-fg">{r.lang ? LANG_LABEL[r.lang] : "—"}</dd>
+                </dl>
+                <div className="mt-auto flex gap-2">
+                  {wa && (
+                    <a href={`https://wa.me/${wa}`} target="_blank" rel="noreferrer" className="inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-lg bg-emerald-600 text-sm font-medium text-white hover:bg-emerald-700">
+                      <MessageCircle className="size-4" /> WhatsApp
+                    </a>
+                  )}
+                  {r.email && (
+                    <a href={`mailto:${r.email}`} className="inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-lg border border-line-strong text-sm font-medium text-fg hover:bg-surface-2">
+                      <Mail className="size-4" /> Email
+                    </a>
+                  )}
+                </div>
+              </li>
+            );
+          })}
+        </motion.ul>
+      )}
+      <MoreRows shown={limit} total={shown.length} step={STEP} onChange={setLimit} />
+    </>
   );
 }
 

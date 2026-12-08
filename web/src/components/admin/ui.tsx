@@ -133,7 +133,12 @@ export const LeadPill = ({ status }: { status: LeadStatus }) => <Pill ui={leadUi
 export const PaymentPill = ({ status }: { status: PaymentRow["status"] }) => <Pill ui={payUi[status]} />;
 export const leadStatusLabel = (s: LeadStatus) => leadUi[s].label;
 
-export function Avatar({ name, className }: { name: string; className?: string }) {
+/** Initials, or the student's photo from "Complete your profile" when there is one. */
+export function Avatar({ name, src, className }: { name: string; src?: string | null; className?: string }) {
+  if (src) {
+    // eslint-disable-next-line @next/next/no-img-element
+    return <img src={src} alt="" className={cn("size-9 shrink-0 rounded-full object-cover ring-1 ring-line", className)} />;
+  }
   const ini = name
     .split(" ")
     .slice(0, 2)

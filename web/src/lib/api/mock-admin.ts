@@ -1,5 +1,5 @@
 import "server-only";
-import type { AdminOverview, BatchSummary, Lead, LeadStatus, PaymentRow, StudentRow } from "../types";
+import type { AdminOverview, BatchSummary, Lead, LeadStatus, PaymentRow, SignupRow, StudentRow } from "../types";
 
 /**
  * Deterministic admin mock data (relative to `now`). Replaced by Laravel admin endpoints
@@ -59,6 +59,39 @@ export function mockStudents(now = new Date()): StudentRow[] {
       total,
       nextDue: paid < total ? new Date(now.getTime() + ((i % 9) - 2) * 86_400_000).toISOString() : null,
       joinedAt: ago(now, 24 * (40 + i * 5)),
+      ...PLACES[i % PLACES.length],
+      lang: i % 3 === 0 ? "en" : "hi",
+      avatar: null,
+    };
+  });
+}
+
+/** Sample "Complete your profile" answers for mock rows. */
+const PLACES: { city: string; state: string }[] = [
+  { city: "Lucknow", state: "Uttar Pradesh" },
+  { city: "Pune", state: "Maharashtra" },
+  { city: "Jaipur", state: "Rajasthan" },
+  { city: "Indore", state: "Madhya Pradesh" },
+  { city: "Delhi", state: "Delhi" },
+  { city: "Patna", state: "Bihar" },
+];
+
+/** Students who signed up themselves and are not in a batch yet (mock). */
+export function mockSignups(now = new Date()): SignupRow[] {
+  return Array.from({ length: 7 }, (_, i) => {
+    const complete = i !== 2 && i !== 5;
+    return {
+      id: 400 + i,
+      name: name(i + 40),
+      email: email(i + 40),
+      phone: i === 5 ? "" : phone(i + 40),
+      city: complete ? PLACES[(i + 2) % PLACES.length]!.city : "",
+      state: complete ? PLACES[(i + 2) % PLACES.length]!.state : "",
+      lang: complete ? (i % 2 ? "hi" : "en") : null,
+      avatar: null,
+      profileComplete: complete,
+      isActive: true,
+      joinedAt: ago(now, 5 + i * 19),
     };
   });
 }

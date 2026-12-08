@@ -22,13 +22,20 @@ import * as mock from "./mock";
 import * as mstore from "./mock-store";
 import { verifyMockToken } from "../auth-config";
 import { PROGRAM_COVER } from "../course-covers";
+import { computeNeedsProfile } from "../profile";
 import type { Role } from "../types";
 
 
 export const getCurrentUser = cache(async (): Promise<User | null> => {
   const token = await getToken();
   if (!token) return null;
-  if (isMock) return verifyMockToken(token);
+  if (isMock) {
+    const u = verifyMockToken(token);
+    if (!u) return null;
+    // The sign-in identifier counts as proven; the rest comes from "Complete your profile" (mock store).
+    const merged: User = { phoneVerified: !!u.phone, emailVerified: !!u.email && !u.phone, ...u, ...mstore.store.profiles.get(u.id) };
+    return { ...merged, needsProfile: computeNeedsProfile(merged) };
+  }
   try {
     return await apiFetch<User>("/me");
   } catch {

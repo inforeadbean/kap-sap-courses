@@ -37,7 +37,14 @@
       ],
       "expo-secure-store",
       "expo-video",
-      "expo-font"
+      "expo-font",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Choose a profile photo for your Kitchen Auto Pilot account.",
+          "cameraPermission": "Take a profile photo for your Kitchen Auto Pilot account."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

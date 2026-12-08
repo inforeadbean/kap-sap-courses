@@ -59,7 +59,8 @@ export async function apiFetch<T>(
     ...rest,
     headers: {
       Accept: "application/json",
-      ...(rest.body ? { "Content-Type": "application/json" } : {}),
+      // FormData (photo uploads) sets its own multipart Content-Type with the boundary.
+      ...(rest.body && !(rest.body instanceof FormData) ? { "Content-Type": "application/json" } : {}),
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...(visitorIp ? { "X-Forwarded-For": visitorIp } : {}),
       ...headers,

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getCurrentUser } from "@/lib/api/data";
-import { cn, initials } from "@/lib/utils";
+import { cn } from "@/lib/utils";
+import { Avatar } from "./avatar";
 import type { Role } from "@/lib/types";
 
 const roleLabel: Record<Role, string> = { super_admin: "Super admin", admin: "Admin", coach: "Coach", student: "Student" };
@@ -11,9 +12,7 @@ export async function UserChip({ compact = false, dark = false, href, showEmail 
   if (!user) return null;
   const body = (
     <>
-      <span className="grid size-9 shrink-0 place-items-center rounded-full bg-ink-900 text-xs font-semibold text-white">
-        {initials(user.name)}
-      </span>
+      <Avatar name={user.name} src={user.avatar} className="size-9 bg-ink-900 text-xs text-white" />
       {!compact && (
         <span className="min-w-0 text-sm leading-tight">
           <span className={cn("flex items-center gap-1.5 truncate font-medium", dark ? "text-[var(--nav-fg)]" : "text-fg")}>

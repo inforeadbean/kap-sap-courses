@@ -309,9 +309,9 @@ function Hero({ href, started }: { href: string; started: boolean }) {
         href={href}
         className="rb-hero group relative isolate flex min-h-[220px] overflow-hidden rounded-[26px] border border-white/35 text-white shadow-[0_14px_30px_-12px_rgb(var(--accent-rgb)/0.6)] sm:min-h-[250px] lg:min-h-[270px]"
       >
-        <div className="absolute inset-y-0 right-0 -z-10 w-[50%] [mask-image:linear-gradient(90deg,transparent,#000_45%)] sm:w-[46%] lg:w-[42%]">
-          <Image src="/photos/md-bobby-singh.webp" alt="" fill priority sizes="(min-width: 1024px) 480px, 46vw" className="object-cover object-top transition-transform duration-700 group-hover:scale-[1.03]" />
-                  </div>
+        <div className="absolute inset-y-0 right-0 -z-10 aspect-[3/4] max-w-[50%] [mask-image:linear-gradient(90deg,transparent,#000_35%)]">
+          <Image src="/photos/md-bobby-singh-full.webp" alt="" fill priority sizes="(min-width: 1024px) 260px, 45vw" className="object-cover object-top transition-transform duration-700 group-hover:scale-[1.03]" />
+        </div>
         <span aria-hidden className="absolute -bottom-16 -left-12 -z-10 size-40 rounded-full border border-white/25 bg-white/12" />
         <span aria-hidden className="absolute -top-8 left-[30%] -z-10 size-20 rounded-full border border-white/25 bg-white/12" />
         <div className="flex w-[64%] flex-col items-start gap-2.5 p-5 sm:w-[60%] sm:gap-3 sm:p-8 lg:max-w-2xl lg:p-10">
