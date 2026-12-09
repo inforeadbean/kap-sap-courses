@@ -248,6 +248,23 @@
     - `equal` = shared widths, with only 4 px side room so "More courses 1" fits. Otherwise the tabs size to their words and the row scrolls, keeping the open tab in view.
     - Runs on the JS driver; reduced motion jumps straight there.
     - In the glass look, `Segmented` and `Tabs` (ui.tsx) render it, so the Courses tab, lesson tabs, My learning filters and Ask a question filters all share it.
+  - **"Sauce drop" pull to refresh (Dec 8; user wanted it more unique, fun and smooth than the first glass bubble):** `components/liquid-refresh.tsx`.
+    - **Runs on the UI thread:** Reanimated 4 shared values, worklets, and `scheduleOnRN` from react-native-worklets.
+    - **Pulling:** a glossy red SVG liquid drop (animated `Path` teardrop with a neck, gradient, shine ellipse) drips out from under the header. The neck thins as it stretches, and the white Red Bean beans (`redbean-mark.png`, tinted white) turn with the finger.
+    - **Past THRESHOLD (118):** the neck snaps (`neck` 1→0 spring), the drop does a jelly wobble, an expo-haptics light tick fires, and the label reads "Let go!". Pulling back re-attaches the neck.
+    - **Release:** the page rests at REST (112). The orb breathes, the beans are tossed like in a pan, and three droplets orbit: "Cooking up fresh updates…", shown for at least 1.2 s.
+    - **Done:** the orb pops, 8 splash droplets fly out, a ✓ appears with a success haptic and "All fresh!", then the drop is sucked back into the header.
+    - The labels cross-fade with no re-render (EN/HI in app-dict).
+    - **Gesture:** phones use a react-native-gesture-handler v3 `usePanGesture` with worklet callbacks (`activeOffsetY: 6`, `failOffsetX: [-20, 20]`). It sits in a `GestureDetector` around a View, with the gesture-handler `ScrollView` `simultaneousWith`. Raw touches fail on phones: the scroll view takes the finger.
+    - **Browser build:** `webTouch` raw touches (`fingerY`) call the same worklets.
+    - TabPage and Screen wrap content in a Reanimated `Animated.View` with `contentStyle`. `app/_layout.tsx` has `GestureHandlerRootView`. `expo-haptics` was added.
+  - **Pull-to-refresh sounds and the hidden bean party (Dec 8):**
+    - **Sounds:** `lib/sounds.ts` plays three tones made in-house (`assets/sounds/plop.wav`, `sizzle.wav`, `pop.wav`, generated with numpy) through expo-audio: a soft plop when the drop snaps off, a light sizzle when done.
+      - `setAudioModeAsync({ playsInSilentMode: false, interruptionMode: 'mixWithOthers' })`: silent on the iPhone silent switch and on Android silent/vibrate, and never pauses other apps' audio.
+      - My profile → Settings has a **Sounds** switch (`useSoundsOn`, saved as `rb_sounds`). `initSounds()` runs in `app/_layout.tsx`.
+    - **Bean party (no hint anywhere):** pull to `EGG` (88% of MAX) and hold for 1 s, and `partyKey` ticks up.
+      - `<BeanParty>` (TabPage and Screen) throws 16 red beans (`redbean-mark.png`) out of the drop with gravity, floor bounces (`bounceY`) and wall bounces (`wallX`), plus a heavy haptic and four pops. It fades after 2.8 s. A seeded random makes each party different.
+      - Skipped with reduced motion. Letting go afterwards still refreshes.
   - **App release prep:** `mobile/eas.json` (preview APK and production AAB, both with `EXPO_PUBLIC_API_URL=https://kitchenfoodconsultant.in/api/v1`). `app.json` android.package / ios.bundleIdentifier `com.redbeanhospitality.kitchenautopilot` is a proposal: confirm it before the first Play Store upload, because it can never change after that. Building needs `eas login` with the client's Expo account.
 - `mobile/` — **Glass look (Dec 8, branch `glass-ui`; user: "puri theme change, ui/ux better, glassmorphism", from course/service app shots they sent).** `EXPO_PUBLIC_APP_LOOK=glass` is now the default (`minimal` and the older looks still selectable); `isMinimal` stays true for glass, so the Minimal layout is the base and `isGlass` adds the glass parts.
   - **Tokens** (`lib/brand.ts` `GLASS`): Red Bean red `#e3262f` fading to a lighter red (`glass.grad` #e3262f to #f26369, `gradDeep` #d42029 to #f0666c; Dec 8 user: no orange, no dark red; web `--glass-grad` uses the same), warm near-black ink, see-through white `surface`. Urbanist font. Exports: `glass` (gradients, white edge, 20px radius, `boxShadow` strings), `cardSurface` (the card every screen spreads; Minimal falls back to the hairline card), `glassBtn`, `softFill`.

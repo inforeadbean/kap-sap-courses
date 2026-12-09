@@ -1,7 +1,7 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
-import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { GradFill } from '@/components/glass';
 import { Icon, type IconName } from '@/components/icon';
@@ -15,6 +15,7 @@ import { rupees } from '@/lib/format';
 import { useT } from '@/lib/i18n';
 import { confirm, openHelp } from '@/lib/notify';
 import { SOCIALS } from '@/lib/social';
+import { useSoundsOn } from '@/lib/sounds';
 import type { PaymentSummary } from '@/lib/types';
 import { useApi } from '@/lib/use-api';
 
@@ -64,6 +65,7 @@ export default function Profile() {
     if (await confirm(t.shell.logout, '', t.shell.logout)) await signOut();
   };
   const edit = () => router.push('/complete-profile?edit=1');
+  const [soundsOn, setSoundsOn] = useSoundsOn();
 
   // Four big round shortcuts: the switched-on extras come first, then the everyday ones fill up to four.
   const shortcuts: { icon: IconName; label: string; onPress: () => void }[] = [
@@ -189,6 +191,24 @@ export default function Profile() {
               );
             })}
           </View>
+        </View>
+        <View style={styles.row}>
+          <RowIcon icon={soundsOn ? 'volume-high' : 'volume-mute'} />
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text style={styles.rowLabel}>{A.sounds}</Text>
+            <Text style={styles.rowSmall} numberOfLines={2}>
+              {A.soundsHint}
+            </Text>
+          </View>
+          <Switch
+            value={soundsOn}
+            onValueChange={setSoundsOn}
+            trackColor={{ true: brand.accent, false: 'rgba(80,40,30,0.15)' }}
+            thumbColor="#fff"
+            // The browser build colours the knob with these instead
+            {...({ activeThumbColor: '#fff', activeTrackColor: brand.accent } as object)}
+            accessibilityLabel={A.sounds}
+          />
         </View>
         {FEATURES.fees ? <LinkRow icon="wallet-outline" label={t.nav.payments} detail={T.feesSub} onPress={() => router.push('/fees')} right={dueNow > 0 ? <Pill label={rupees(dueNow)} tone="warn" /> : undefined} /> : null}
         {FEATURES.live || FEATURES.fees ? <LinkRow icon="settings-outline" label={T.settings} detail={T.settingsSub} onPress={() => router.push('/settings')} /> : null}

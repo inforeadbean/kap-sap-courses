@@ -11,10 +11,15 @@ import { brand, font, glass, isGlass, isMinimal } from '@/lib/brand';
 import { initials } from '@/lib/community';
 import { useT } from '@/lib/i18n';
 import { useReduceMotion } from '@/lib/motion';
+import { BeanParty, LiquidRefreshIndicator, useLiquidRefresh } from '@/components/liquid-refresh';
+import { GestureDetector, ScrollView as GHScrollView } from 'react-native-gesture-handler';
+import ReAnimated from 'react-native-reanimated';
 
 /** Room under tab-screen content so the bottom menu (and its raised Live classes button) never covers a card. */
 export const KAP_TAB_SPACE = 96;
 const MAX_W = 640;
+/** Space between the blocks of a tab page (on the wrapper that the pull to refresh moves). */
+const COLUMN_GAP = isGlass ? 16 : isMinimal ? 14 : 12;
 const BAR_H_STYLE = 60;
 
 /**
@@ -288,6 +293,8 @@ export function TabPage({ pills, children, onRefresh, scroll = true, back, hello
         }
       : undefined;
   const expanded = scrolled || pinned;
+  // Glass: the liquid-glass pull to refresh (components/liquid-refresh.tsx) instead of the phone's spinner
+  const lr = useLiquidRefresh(isGlass && scroll ? onRefresh : undefined);
   const refresh = onRefresh
     ? async () => {
         setRefreshing(true);
@@ -301,23 +308,39 @@ export function TabPage({ pills, children, onRefresh, scroll = true, back, hello
       {isGlass ? null : <AppBar back={back} hello={hello} />}
       {pills && !isGlass ? <View style={styles.pillsWrap}>{pills}</View> : null}
       {scroll ? (
-        <ScrollView
-          contentContainerStyle={[styles.column, { paddingBottom: KAP_TAB_SPACE + insets.bottom }, isGlass && { paddingTop: barH + 4 }]}
-          scrollIndicatorInsets={isGlass ? { top: barH } : undefined}
-          onScroll={onScroll}
-          scrollEventThrottle={16}
-          keyboardShouldPersistTaps="handled"
-          refreshControl={refresh ? <RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={brand.accent} colors={[brand.accent]} progressViewOffset={isGlass ? barH : undefined} /> : undefined}
-        >
-          {pills && isGlass ? <View style={styles.pillsInline}>{pills}</View> : null}
-          {children}
-        </ScrollView>
+        // The pull-to-refresh pan runs together with the scroll view (GestureDetector + simultaneousWith)
+        <GestureDetector gesture={lr.gesture}>
+          <View style={{ flex: 1 }} collapsable={false}>
+            <GHScrollView
+              simultaneousWith={lr.gesture}
+              contentContainerStyle={[styles.column, { paddingBottom: KAP_TAB_SPACE + insets.bottom }, isGlass && { paddingTop: barH + 4 }]}
+              scrollIndicatorInsets={isGlass ? { top: barH } : undefined}
+              onScroll={(e) => {
+                lr.onScroll(e);
+                onScroll?.(e);
+              }}
+              scrollEventThrottle={16}
+              keyboardShouldPersistTaps="handled"
+              // The custom pull replaces the bounce at the top (else both would move the page)
+              bounces={!lr.enabled}
+              overScrollMode={lr.enabled ? 'never' : undefined}
+              refreshControl={refresh && !lr.enabled ? <RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={brand.accent} colors={[brand.accent]} progressViewOffset={isGlass ? barH : undefined} /> : undefined}
+            >
+              <ReAnimated.View style={[{ gap: COLUMN_GAP }, lr.contentStyle]} {...lr.webTouch}>
+                {pills && isGlass ? <View style={styles.pillsInline}>{pills}</View> : null}
+                {children}
+              </ReAnimated.View>
+            </GHScrollView>
+          </View>
+        </GestureDetector>
       ) : (
         <View style={{ flex: 1, paddingTop: isGlass ? barH : 0 }}>
           {pills && isGlass ? pills : null}
           {children}
         </View>
       )}
+      <LiquidRefreshIndicator state={lr} top={barH} />
+      <BeanParty partyKey={lr.partyKey} originY={barH + 120} />
       {/* Last, so it floats over the content */}
       {isGlass ? <AppBar back={back} hello={hello} onHeight={setBarH} expanded={expanded || !scroll} onBubble={() => setPinned(true)} /> : null}
     </View>
@@ -472,7 +495,7 @@ const styles = StyleSheet.create({
   pillMinimalOn: { backgroundColor: brand.pill },
   pillText: { fontFamily: font.bold, fontSize: 14.5, color: brand.ink },
 
-  column: { width: '100%', maxWidth: MAX_W, alignSelf: 'center', padding: isMinimal ? 16 : 12, gap: isGlass ? 16 : isMinimal ? 14 : 12, ...(isGlass ? { paddingTop: 8 } : null) },
+  column: { width: '100%', maxWidth: MAX_W, alignSelf: 'center', padding: isMinimal ? 16 : 12, ...(isGlass ? { paddingTop: 8 } : null) },
 
   avatar: { backgroundColor: brand.tint, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   avatarTeam: { backgroundColor: brand.ink },

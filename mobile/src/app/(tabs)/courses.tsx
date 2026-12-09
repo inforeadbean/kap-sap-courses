@@ -72,7 +72,8 @@ export default function Courses() {
         options={[
           { value: 'all', label: T.allTab, count: counts.all },
           { value: 'mine', label: T.mine, count: counts.mine },
-          ...(counts.shop > 0 ? [{ value: 'shop' as const, label: T.notBoughtTab, count: counts.shop }] : []),
+          // Always there (Dec 8, user): it vanished once every course was owned, which looked like a bug
+          { value: 'shop' as const, label: T.notBoughtTab, count: counts.shop },
         ]}
       />
       {catalog.length > 4 ? (
@@ -101,7 +102,14 @@ export default function Courses() {
           </>
         )}
         <ShowMore shown={limit} total={shorts.length} step={STEP} onChange={setLimit} moreLabel={t.common.showMore} lessLabel={t.common.showLess} />
-        {shown.length === 0 ? <Text style={styles.none}>{q ? t.common.noMatch : T.noMine}</Text> : null}
+        {shown.length === 0 ? (
+          <View style={styles.empty}>
+            <View style={styles.emptyIcon}>
+              <Icon name={pane === 'shop' && !q ? 'checkmark-done' : 'book-outline'} size={26} color={brand.accent} />
+            </View>
+            <Text style={styles.none}>{q ? t.common.noMatch : pane === 'shop' ? T.noMore : T.noMine}</Text>
+          </View>
+        ) : null}
       </Async>
     </TabPage>
   );
@@ -256,7 +264,9 @@ function CourseRow({ c, p }: { c: FeaturedCourse; p?: Progress }) {
 }
 
 const styles = StyleSheet.create({
-  none: { fontFamily: font.regular, fontSize: 16, color: brand.muted, textAlign: 'center', padding: 28, borderWidth: 1, borderStyle: 'dashed', borderColor: brand.lineStrong, borderRadius: 12 },
+  none: { fontFamily: font.medium, fontSize: 15.5, lineHeight: 22, color: brand.muted, textAlign: 'center' },
+  empty: { ...cardSurface, alignItems: 'center', gap: 10, paddingVertical: 28, paddingHorizontal: 20 },
+  emptyIcon: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: isGlass ? 'rgba(227,38,47,0.08)' : brand.tint },
   groupTitle: { fontFamily: font.bold, fontSize: 17, color: brand.ink, marginTop: 6 },
   groupCount: { fontFamily: font.regular, fontSize: 14, color: brand.muted },
   list: { ...cardSurface, overflow: 'hidden' },

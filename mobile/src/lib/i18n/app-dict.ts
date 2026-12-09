@@ -58,6 +58,12 @@ const en = {
   thisWeek: 'This week',
   earlier: 'Earlier',
   newLabel: 'New',
+  pullToRefresh: 'Pull down to refresh',
+  releaseToRefresh: 'Let go!',
+  refreshing: 'Cooking up fresh updates…',
+  updated: 'All fresh!',
+  sounds: 'Sounds',
+  soundsHint: 'A soft plop and sizzle when you pull to refresh. Quiet in silent mode.',
 };
 
 export type AppDict = typeof en;
@@ -118,6 +124,12 @@ const hi: AppDict = {
   thisWeek: 'इस हफ़्ते',
   earlier: 'पहले के',
   newLabel: 'नया',
+  pullToRefresh: 'रिफ़्रेश के लिए नीचे खींचें',
+  releaseToRefresh: 'अब छोड़ दें!',
+  refreshing: 'ताज़ा अपडेट पक रहे हैं…',
+  updated: 'सब ताज़ा है!',
+  sounds: 'आवाज़',
+  soundsHint: 'रिफ़्रेश करते समय हल्की आवाज़। साइलेंट मोड में बंद रहती है।',
 };
 
 export const appDictionaries = { en, hi };

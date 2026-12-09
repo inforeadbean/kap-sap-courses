@@ -65,7 +65,8 @@ export function CoursesView({ courses, progress = {} }: { courses: CatalogCourse
             items={[
               { key: "all", label: T.allTab, count: counts.all },
               { key: "mine", label: T.mine, count: counts.mine },
-              ...(counts.shop > 0 ? [{ key: "shop" as const, label: T.notBoughtTab, count: counts.shop }] : []),
+              // Always there (Dec 8, user): it said nothing when every course was owned, which looked like a bug
+              { key: "shop" as const, label: T.notBoughtTab, count: counts.shop },
             ]}
           />
         }
@@ -85,7 +86,7 @@ export function CoursesView({ courses, progress = {} }: { courses: CatalogCourse
       {programs.length > 0 && <Group title={T.groupProgram} items={programs} progress={progress} />}
       {shorts.length > 0 && <Group title={T.groupShort} items={shorts.slice(0, limit)} count={shorts.length} progress={progress} />}
       <ShowMore shown={limit} total={shorts.length} step={STEP} onChange={setLimit} moreLabel={t.common.showMore} lessLabel={t.common.showLess} />
-      {shown.length === 0 && <p className="rounded-xl border border-dashed border-line-strong p-10 text-center text-base text-fg-muted">{q ? t.common.noMatch : T.noMine}</p>}
+      {shown.length === 0 && <p className="rounded-xl border border-dashed border-line-strong p-10 text-center text-base text-fg-muted">{q ? t.common.noMatch : pane === "shop" ? T.noMore : T.noMine}</p>}
     </div>
   );
 }

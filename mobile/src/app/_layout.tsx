@@ -6,11 +6,13 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { PosterIntro } from '@/components/poster-intro';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { brand, isGlass, isMinimal, isRoyal } from '@/lib/brand';
 import { LangProvider } from '@/lib/i18n';
+import { initSounds } from '@/lib/sounds';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -36,6 +38,10 @@ function Routes() {
   useEffect(() => {
     if (fontsReady) SplashScreen.hideAsync().catch(() => {});
   }, [fontsReady]);
+  // UI sounds: read the Sounds setting and keep them quiet in silent mode (lib/sounds.ts)
+  useEffect(() => {
+    void initSounds();
+  }, []);
 
   return (
     <View style={{ flex: 1, backgroundColor: introDone ? brand.bg : brand.ink }}>
@@ -78,10 +84,13 @@ function Routes() {
 
 export default function RootLayout() {
   return (
-    <LangProvider>
-      <AuthProvider>
-        <Routes />
-      </AuthProvider>
-    </LangProvider>
+    // Needed by react-native-gesture-handler (the liquid pull to refresh)
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <LangProvider>
+        <AuthProvider>
+          <Routes />
+        </AuthProvider>
+      </LangProvider>
+    </GestureHandlerRootView>
   );
 }

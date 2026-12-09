@@ -23,6 +23,9 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Backdrop, GradFill } from '@/components/glass';
 import { SplitBar } from '@/components/kap';
 import { LiquidTabs } from '@/components/liquid-tabs';
+import { BeanParty, LiquidRefreshIndicator, useLiquidRefresh } from '@/components/liquid-refresh';
+import { GestureDetector, ScrollView as GHScrollView } from 'react-native-gesture-handler';
+import ReAnimated from 'react-native-reanimated';
 import { brand, cardSurface, font, glass, iconTone, isGlass, isMinimal, isRoyal } from '@/lib/brand';
 import { openHelp } from '@/lib/notify';
 
@@ -70,6 +73,8 @@ export function Screen({
   // Glass screens with Back use the floating SplitBar (Back · app name · bell) instead of the Back / Help row
   const split = isGlass && !!back;
   const [splitH, setSplitH] = useState(insets.top + 64);
+  // Glass: the liquid-glass pull to refresh instead of the phone's spinner
+  const lr = useLiquidRefresh(isGlass ? onRefresh : undefined);
   const head = (
     <View style={[styles.headInner, { paddingTop: split ? splitH + 6 : insets.top + 12 }]}>
       {split ? null : (
@@ -95,13 +100,22 @@ export function Screen({
     </View>
   );
   const body = (
-    <ScrollView
+    // The pull-to-refresh pan runs together with the scroll view (GestureDetector + simultaneousWith)
+    <GestureDetector gesture={lr.gesture}>
+    <View style={{ flex: 1 }} collapsable={false}>
+    <GHScrollView
+      simultaneousWith={lr.gesture}
       contentContainerStyle={[styles.scroll, { paddingBottom: back ? 32 + insets.bottom : isRoyal ? TAB_SPACE : TAB_SPACE + insets.bottom }]}
       keyboardShouldPersistTaps="handled"
+      onScroll={lr.onScroll}
+      scrollEventThrottle={16}
+      bounces={!lr.enabled}
+      overScrollMode={lr.enabled ? 'never' : undefined}
       refreshControl={
-        onRefresh ? <RefreshControl refreshing={false} onRefresh={() => void onRefresh()} tintColor={onBand ? '#fff' : brand.accent} colors={[brand.accent]} progressViewOffset={insets.top} /> : undefined
+        onRefresh && !lr.enabled ? <RefreshControl refreshing={false} onRefresh={() => void onRefresh()} tintColor={onBand ? '#fff' : brand.accent} colors={[brand.accent]} progressViewOffset={insets.top} /> : undefined
       }
     >
+      <ReAnimated.View style={lr.contentStyle} {...lr.webTouch}>
       {onBand ? (
         <View style={styles.band}>
           <LinearGradient colors={brand.band} locations={[0, 0.6, 1]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
@@ -111,7 +125,10 @@ export function Screen({
         head
       )}
       <View style={[styles.column, onBand && { paddingTop: 16 }]}>{children}</View>
-    </ScrollView>
+      </ReAnimated.View>
+    </GHScrollView>
+    </View>
+    </GestureDetector>
   );
 
   return (
@@ -124,6 +141,8 @@ export function Screen({
       ) : (
         body
       )}
+      <LiquidRefreshIndicator state={lr} top={split ? splitH : insets.top + 8} />
+      <BeanParty partyKey={lr.partyKey} originY={(split ? splitH : insets.top + 8) + 120} />
       {split ? <SplitBar onHeight={setSplitH} /> : null}
     </View>
   );

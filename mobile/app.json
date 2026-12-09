@@ -48,7 +48,8 @@
           "photosPermission": "Choose a profile photo for your Kitchen Auto Pilot account.",
           "cameraPermission": "Take a profile photo for your Kitchen Auto Pilot account."
         }
-      ]
+      ],
+      "expo-audio"
     ],
     "experiments": {
       "typedRoutes": true,
