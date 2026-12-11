@@ -50,7 +50,7 @@ class DemoSeeder extends Seeder
         $start = CarbonImmutable::now('Asia/Kolkata')->subDays(44)->startOfDay();
         $batch = Batch::updateOrCreate(
             ['program_id' => $program->id, 'name' => 'Batch 07 · Oct 2026'],
-            ['start_date' => $start, 'end_date' => $start->addWeeks(16), 'seats' => 40, 'coach_id' => $bobby->id, 'price' => 150000, 'status' => 'running'],
+            ['start_date' => $start, 'end_date' => $start->addWeeks(52), 'seats' => 40, 'coach_id' => $bobby->id, 'price' => 675000, 'status' => 'running'],
         );
 
         $students = collect([$student, User::where('role', Role::SuperAdmin)->first()])->filter();
@@ -81,7 +81,7 @@ class DemoSeeder extends Seeder
 
         Batch::updateOrCreate(
             ['program_id' => $program->id, 'name' => 'Batch 08 · Jan 2027'],
-            ['start_date' => now()->addDays(52)->toDateString(), 'end_date' => now()->addDays(52)->addWeeks(16)->toDateString(), 'seats' => 40, 'coach_id' => $anjali->id, 'price' => 150000, 'status' => 'upcoming'],
+            ['start_date' => now()->addDays(52)->toDateString(), 'end_date' => now()->addDays(52)->addWeeks(52)->toDateString(), 'seats' => 40, 'coach_id' => $anjali->id, 'price' => 675000, 'status' => 'upcoming'],
         );
 
         // name, phone, email, attended share of held classes, lessons done share, instalments paid, last one late
@@ -193,12 +193,12 @@ class DemoSeeder extends Seeder
         }
 
         Assignment::create([
-            'batch_id' => $batch->id, 'title' => 'Draft a HACCP plan for a 200-bed hospital kitchen', 'module_title' => 'SOPs & Food Safety',
+            'batch_id' => $batch->id, 'title' => 'Draft a HACCP plan for a 200-bed hospital kitchen', 'module_title' => 'Foundation',
             'description' => 'List the hazards, critical control points and monitoring steps for one meal service.',
             'due_at' => now()->addDays(5), 'max_score' => 20,
         ]);
         $done = Assignment::create([
-            'batch_id' => $batch->id, 'title' => 'Site budget worksheet', 'module_title' => 'Kitchen Setup',
+            'batch_id' => $batch->id, 'title' => 'Site budget worksheet', 'module_title' => 'Foundation',
             'description' => 'Build a one-page budget for a new 150-bed site.', 'due_at' => now()->subDays(12), 'max_score' => 10,
         ]);
         foreach ($students as $s) {
@@ -223,21 +223,21 @@ class DemoSeeder extends Seeder
 
         // day offset, hour, minutes, title, type, coach, module, week, cancelled
         $seeds = [
-            [-12, 19, 120, 'Workflow mapping for 3 meal services', 'live', $bobby, 'Kitchen Setup', 4, false],
-            [-10, 19, 120, 'Daily SOPs that run without you', 'live', $bobby, 'SOPs & Food Safety', 5, false],
+            [-12, 19, 120, 'Workflow mapping for 3 meal services', 'live', $bobby, 'Foundation', 4, false],
+            [-10, 19, 120, 'Daily SOPs that run without you', 'live', $bobby, 'Foundation', 5, false],
             [-8, 11, 90, 'Webinar: Winning hospital tenders in 2027', 'webinar', $bobby, null, null, false],
-            [-7, 19, 120, 'HACCP plan, step by step', 'live', $bobby, 'SOPs & Food Safety', 5, false],
-            [-5, 19, 120, 'Hygiene audits made simple', 'live', $bobby, 'SOPs & Food Safety', 6, false],
-            [-3, 19, 120, 'FSSAI licences and renewals', 'live', $bobby, 'SOPs & Food Safety', 6, false],
+            [-7, 19, 120, 'HACCP plan, step by step', 'live', $bobby, 'Foundation', 5, false],
+            [-5, 19, 120, 'Hygiene audits made simple', 'live', $bobby, 'Foundation', 6, false],
+            [-3, 19, 120, 'FSSAI licences and renewals', 'live', $bobby, 'Foundation', 6, false],
             [-2, 17, 30, 'Mentorship: proposal review', 'mentorship', $bobby, null, null, false],
             [1, 19, 120, 'Discipline class: The owner\'s morning', 'live', $anjali, null, 7, false],
-            [2, 19, 120, 'Audit practice: kitchen walkthrough', 'live', $bobby, 'SOPs & Food Safety', 7, false],
+            [2, 19, 120, 'Audit practice: kitchen walkthrough', 'live', $bobby, 'Foundation', 7, false],
             [4, 11, 90, 'Webinar: Pricing cost-plus contracts', 'webinar', $bobby, null, null, false],
-            [5, 19, 120, 'Recipe cost cards', 'live', $bobby, 'Costing & Control', 8, false],
+            [5, 19, 120, 'Recipe cost cards', 'live', $bobby, 'Foundation', 8, false],
             [7, 16, 30, 'Mentorship: site expansion plan', 'mentorship', $bobby, null, null, false],
-            [8, 19, 120, 'Inventory and vendor management', 'live', $bobby, 'Costing & Control', 8, false],
+            [8, 19, 120, 'Inventory and vendor management', 'live', $bobby, 'Foundation', 8, false],
             [9, 19, 120, 'Guest session: Hospital procurement', 'live', $anjali, null, null, true],
-            [12, 19, 120, 'Your food-cost dashboard', 'live', $bobby, 'Costing & Control', 9, false],
+            [12, 19, 120, 'Your food-cost dashboard', 'live', $bobby, 'Foundation', 9, false],
         ];
 
         foreach ($seeds as $i => [$day, $hour, $mins, $title, $type, $coach, $module, $week, $cancelled]) {
@@ -280,14 +280,14 @@ class DemoSeeder extends Seeder
         ClassSession::create([
             'batch_id' => $batch->id, 'title' => 'Live Q&A: Your compliance doubts', 'type' => 'live', 'coach_id' => $bobby->id,
             'description' => 'Bring your SOP and HACCP questions. Open floor with MD Sir.',
-            'starts_at' => $live, 'ends_at' => $live->copy()->addMinutes(90), 'module_title' => 'SOPs & Food Safety', 'week' => 7,
+            'starts_at' => $live, 'ends_at' => $live->copy()->addMinutes(90), 'module_title' => 'Foundation', 'week' => 7,
             'platform' => 'zoom', 'recording_enabled' => true, 'recording_status' => 'recording',
         ]);
         $soon = now()->addMinutes(7);
         ClassSession::create([
             'batch_id' => $batch->id, 'title' => 'Hot seat: Cost-plus pricing clinic', 'type' => 'webinar', 'coach_id' => $bobby->id,
             'description' => 'Three students present a live contract. Everyone learns.',
-            'starts_at' => $soon, 'ends_at' => $soon->copy()->addMinutes(60), 'module_title' => 'Client Handling', 'week' => 7,
+            'starts_at' => $soon, 'ends_at' => $soon->copy()->addMinutes(60), 'module_title' => 'Foundation', 'week' => 7,
             'platform' => 'zoom', 'recording_enabled' => true, 'recording_status' => 'scheduled',
         ]);
     }

@@ -18,7 +18,7 @@ const STATS = [
   { value: '20+', label: 'Years in\ncontract food' },
   { value: '350+', label: 'Success\nstories' },
   { value: '4', label: 'Sectors\nwe serve' },
-  { value: '16', label: 'Weeks of\nlive training' },
+  { value: '52', label: 'Weeks of\nlive training' },
 ];
 
 const SECTORS = [

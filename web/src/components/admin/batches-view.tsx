@@ -19,7 +19,7 @@ export function BatchesView({ batches, coaches }: { batches: BatchSummary[]; coa
   const del = useAdminAction();
   return (
     <Page>
-      <PageHeader title="Programs & batches" sub="Kitchen Auto Pilot · 16 weeks" actions={<AddButton onClick={() => setEditing("new")}>New batch</AddButton>} />
+      <PageHeader title="Programs & batches" sub="Kitchen Auto Pilot · 52 weeks" actions={<AddButton onClick={() => setEditing("new")}>New batch</AddButton>} />
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
         {batches.map((b) => {
           const pct = Math.round((b.seatsTaken / b.seats) * 100);
@@ -42,7 +42,7 @@ export function BatchesView({ batches, coaches }: { batches: BatchSummary[]; coa
                 <Item icon={User} label="Coach" value={b.coachName} />
                 <Item icon={IndianRupee} label="Fee" value={formatINR(b.price)} />
                 {b.status !== "upcoming" && <Item icon={Target} label="Attendance" value={`${b.attendancePct}%`} />}
-                {b.status === "running" && <Item icon={CalendarDays} label="Progress" value={`Week ${b.currentWeek} of 16`} />}
+                {b.status === "running" && <Item icon={CalendarDays} label="Progress" value={`Week ${b.currentWeek} of 52`} />}
               </dl>
               <RowActions className="relative mt-5" onEdit={() => setEditing(b)} onDelete={() => setRemoving(b)} />
             </motion.article>
@@ -100,7 +100,7 @@ function BatchForm({ batch, coaches, onClose }: { batch: BatchSummary | "new" | 
     end: editing ? isoToIstDate(editing.endDate) : "",
     seats: editing?.seats ?? 40,
     coachName: editing?.coachName ?? coachList[0] ?? "",
-    price: editing?.price ?? 150000,
+    price: editing?.price ?? 675000,
     status: editing?.status ?? ("upcoming" as BatchSummary["status"]),
   }));
   const set =

@@ -100,10 +100,10 @@ function noBatchEnrollment(user: User): Enrollment {
       price: 0,
       status: "upcoming",
     },
-    program: { id: NO_BATCH, title: "Kitchen Auto Pilot", slug: "kitchen-auto-pilot", durationWeeks: 16 },
+    program: { id: NO_BATCH, title: "Kitchen Auto Pilot", slug: "kitchen-auto-pilot", durationWeeks: 52 },
     progressPct: 0,
     attendancePct: 0,
-    currentWeek: team ? 16 : 1,
+    currentWeek: team ? 52 : 1,
   };
 }
 
@@ -140,7 +140,7 @@ export async function getCourses(): Promise<Course[]> {
     id: enrollment.program.id,
     slug: enrollment.program.slug,
     title: enrollment.program.title,
-    tagline: "Your 16-week program: step-by-step video lessons from Bobby Singh.",
+    tagline: "Your 52-week program (52 Sundays × 2 hours = 104 hours): step-by-step video lessons from Bobby Singh.",
     kind: "program",
     level: "Advanced",
     cover: PROGRAM_COVER,

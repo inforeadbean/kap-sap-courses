@@ -98,7 +98,7 @@ export async function getAdminCourses(): Promise<Course[]> {
     id: 1,
     slug: COURSE_KAP.slug,
     title: COURSE_KAP.title,
-    tagline: "The 16-week cohort program. Weekly recordings unlock with the live classes.",
+    tagline: "The 52-week cohort program (52 Sundays × 2 hours = 104 hours). Weekly recordings unlock with the live classes.",
     kind: "program",
     level: "Advanced",
     cover: PROGRAM_COVER,

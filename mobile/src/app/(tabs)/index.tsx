@@ -125,7 +125,7 @@ function CourseCard({ course: c }: { course: FeaturedCourse }) {
       : A.kindSelf;
   const length =
     c.kind === "program"
-      ? A.weeks(c.durationWeeks ?? 16)
+      ? A.weeks(c.durationWeeks ?? 52)
       : c.durationSec
         ? minutes(c.durationSec)
         : null;

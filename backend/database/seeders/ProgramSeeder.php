@@ -6,8 +6,8 @@ use App\Models\Program;
 use Illuminate\Database\Seeder;
 
 /**
- * The two courses in the app: Kitchen Auto Pilot (KAP, the 4-month cohort program with batches and live
- * classes) and Sales Auto Pilot (SAP, self-paced). Safe to run again.
+ * The two courses in the app: Kitchen Auto Pilot (KAP, the 52-week cohort program with batches and live
+ * classes: 52 Sundays × 2 hours = 104 hours in 5 phases) and Sales Auto Pilot (SAP, self-paced). Safe to run again.
  */
 class ProgramSeeder extends Seeder
 {
@@ -15,7 +15,7 @@ class ProgramSeeder extends Seeder
 
     public const SAP = 'sales-auto-pilot';
 
-    /** Sales Auto Pilot: self-paced, open to every signed-in student. Each video lesson plays the 45 second demo clip. */
+    /** Sales Auto Pilot: self-paced, open to every signed-in student. Lessons (45 second demo clip) are made only when SEED_DEMO is on. */
     private function seedSalesAutoPilot(): void
     {
         $tagline = 'Find, pitch and close food contracts with a sales system that keeps running.';
@@ -37,6 +37,9 @@ class ProgramSeeder extends Seeder
         foreach ($modules as $moduleTitle => $lessons) {
             $module = $course->modules()->create(['title' => $moduleTitle, 'summary' => '', 'sort' => ++$m, 'week_from' => 1, 'week_to' => 6]);
             foreach ($lessons as $j => $lessonTitle) {
+                if (! config('team.seed_demo')) {
+                    break; // real lessons come from the team; no placeholder videos
+                }
                 $module->lessons()->create([
                     'title' => $lessonTitle, 'type' => 'video', 'duration_sec' => 45, 'video_path' => 'demo-lesson.mp4',
                     'sort' => $j + 1, 'is_preview' => $m === 1 && $j === 0, 'week' => null,
@@ -47,14 +50,14 @@ class ProgramSeeder extends Seeder
 
     /**
      * Price and sales copy for the app Home and the course details page. Fills only empty fields, so prices and
-     * copy changed later by the team stay. PRICES ARE PLACEHOLDERS until the client confirms them: KAP sells at
-     * its next batch's price when a batch is open.
+     * copy changed later by the team stay. Prices set by the client on Dec 8 2026: KAP 6,75,000 and SAP 7,50,000 (before GST). KAP sells
+     * at its next batch's price when a batch is open, so a new batch must carry the same price.
      */
     private function seedSalesCopy(): void
     {
         $copy = [
             self::KAP => [
-                'price' => 150000,
+                'price' => 675000,
                 'sales' => [
                     'learn' => [
                         'Set up a contract kitchen with a clean one-way flow and the right equipment',
@@ -65,7 +68,7 @@ class ProgramSeeder extends Seeder
                         'Finish with a live project, an assessment and a certificate',
                     ],
                     'includes' => [
-                        'Weekly live classes on Zoom for 16 weeks',
+                        '52 Sundays × 2 hours = 104 hours of live classes on Zoom',
                         'Recordings of every class, watch any time',
                         'Templates: costing sheets, SOPs, proposals and checklists',
                         '1:1 mentorship with MD Sir (Bobby Singh)',
@@ -80,7 +83,7 @@ class ProgramSeeder extends Seeder
                 ],
             ],
             self::SAP => [
-                'price' => 9999,
+                'price' => 750000,
                 'sales' => [
                     'learn' => [
                         'Find hospitals, offices, colleges and factories that buy contract food',
@@ -120,9 +123,9 @@ class ProgramSeeder extends Seeder
             ['slug' => self::KAP],
             [
                 'title' => 'Kitchen Auto Pilot',
-                'tagline' => 'A 4-month practical program to set up a contract kitchen that runs itself, by Bobby Singh.',
-                'description' => 'Kitchen setup, SOPs and food safety, costing and control, and a team that runs without you, with weekly live classes and direct mentorship.',
-                'duration_weeks' => 16,
+                'tagline' => 'A 52-week practical program (52 Sundays × 2 hours = 104 hours) to set up a contract kitchen that runs itself, by Bobby Singh.',
+                'description' => 'A full-year course in 5 phases: Foundation, Operations, Management, Autopilot and Practice. 52 Sundays of 2 hours each (104 hours) with weekly live classes and direct mentorship.',
+                'duration_weeks' => 52,
                 'level' => 'Advanced',
                 'cover' => '/photos/sector-hospitals.webp',
                 'is_published' => true,
@@ -132,24 +135,31 @@ class ProgramSeeder extends Seeder
         $this->seedSalesAutoPilot();
         $this->seedSalesCopy();
 
-        if ($program->modules()->exists()) {
-            return; // already seeded; admin edits must not be overwritten
+        if (! $program->modules()->exists()) { // an existing outline is never overwritten: admin edits stay
+            $this->seedKapModules($program);
         }
 
-        // [title, topics, weekFrom, weekTo, lessons]
+        // The real recorded lessons. Tests and SEED_DEMO use 45 s sample clips instead (see seedKapModules).
+        if (! config('team.seed_demo')) {
+            $this->call(KapLessonsSeeder::class);
+        }
+    }
+
+    /** The 5 phases of Kitchen Auto Pilot. Their lessons exist only with SEED_DEMO=true (sample clips). */
+    private function seedKapModules(Program $program): void
+    {
+        // [title, topics, weekFrom, weekTo, lessons]: the 5 phases of the 52-week plan
         $modules = [
-            ['Kitchen Setup', 'Layout and zoning · Equipment planning · Stores and receiving · Workflow', 1, 4,
-                ['Designing a kitchen that runs itself', 'Equipment: buy, lease or client-supplied', 'Setting up stores and receiving', 'Workflow for 3 meal services']],
-            ['SOPs & Food Safety', 'Daily SOPs · HACCP · Hygiene audits · Licences', 5, 8,
-                ['Daily SOPs that run without you', 'HACCP plan, step by step', 'Hygiene audits made simple', 'FSSAI licences and renewals']],
-            ['Costing & Control', 'Recipe costing · Inventory and vendors · Wastage · Food-cost dashboard', 9, 12,
-                ['Recipe cost cards', 'Inventory and vendor management', 'Wastage and variance', 'Your food-cost dashboard']],
-            ['Team on Auto Pilot', 'Rostering · Hiring and training · Supervisor checklists · KPIs', 13, 16,
-                ['Rostering for 24x7 sites', 'Hiring and training cooks', 'Supervisor checklists', 'KPIs and monthly reviews']],
-            ['Client Handling', 'Client reviews · Complaints · Menu planning · Renewals', 1, 16,
-                ['Monthly client reviews', 'Handling complaints calmly', 'Menu planning with the client', 'Getting the contract renewed']],
-            ['Certification & Practice', 'Live project · Case studies · Certification assessment · 1:1 mentorship', 16, 16,
-                ['Live project brief', 'Case study: a 400-bed hospital kitchen', 'Assessment prep', 'Final mentorship']],
+            ['Foundation', 'Industry · Hospital · Corporate · CAP Model · Mega Kitchen ABCD', 1, 12,
+                ['Designing a kitchen that runs itself', 'Hospital and institutional kitchens', 'The CAP model', 'Mega Kitchen ABCD']],
+            ['Operations', 'Menu · Purchasing · Storage · Cooking · Service · Team Basics', 13, 24,
+                ['Menu planning', 'Purchasing and storage', 'Cooking and service', 'Team basics checklist']],
+            ['Management', 'Costing · Hygiene · SOP · MIS · Client Reporting', 25, 36,
+                ['Recipe and menu costing', 'Hygiene and food safety', 'SOPs that run without you', 'MIS and client reporting']],
+            ['Autopilot', 'Delegation · Monitoring · Dashboards · Multi-Kitchen Systems', 37, 48,
+                ['Delegation that sticks', 'Monitoring without being on site', 'Dashboards for owners', 'Running more than one kitchen']],
+            ['Practice', 'Kitchen Audit · Mock Opening · Case Study · Final Assessment', 49, 52,
+                ['Kitchen audit', 'Mock opening', 'Case study: a 400-bed hospital kitchen', 'Final assessment']],
         ];
 
         foreach ($modules as $i => [$title, $summary, $from, $to, $lessons]) {
@@ -162,23 +172,23 @@ class ProgramSeeder extends Seeder
             ]);
 
             foreach ($lessons as $j => $lessonTitle) {
-                // Real content only: the first lesson is the real recording. The other titles are
-                // placeholders with a 45 s sample video, created only with SEED_DEMO=true (the tests set it);
-                // otherwise the team adds the real lessons.
-                if (! ($i === 0 && $j === 0) && ! config('team.seed_demo')) {
+                // Real content only: these titles are placeholders with a 45 s sample video, created only with
+                // SEED_DEMO=true (the tests set it). The real lessons come from KapLessonsSeeder.
+                if (! config('team.seed_demo')) {
                     continue;
                 }
+                $isPdf = $i === 1 && $j === 3;
                 $module->lessons()->create([
                     'title' => $lessonTitle,
-                    'type' => $i === 1 && $j === 3 ? 'pdf' : 'video',
+                    'type' => $isPdf ? 'pdf' : 'video',
                     // Demo content: every video lesson plays the same 45 second sample, so the whole
                     // watch, no-skip and mark-as-done flow can be tried in under a minute.
-                    'duration_sec' => ($i === 1 && $j === 3) ? 0 : ($i === 0 && $j === 0 ? 8735 : 45),
-                    'video_path' => ($i === 1 && $j === 3) ? null : ($i === 0 && $j === 0 ? 'kap-lesson-1.mp4' : 'demo-lesson.mp4'), // lesson 1 = real Zoom recording (720p, 2h25m)
+                    'duration_sec' => $isPdf ? 0 : ($i === 0 && $j === 0 ? 8735 : 45),
+                    'video_path' => $isPdf ? null : ($i === 0 && $j === 0 ? 'kap-lesson-1.mp4' : 'demo-lesson.mp4'), // lesson 1 = real Zoom recording (720p, 2h25m)
                     'sort' => $j + 1,
                     'is_preview' => $i === 0 && $j === 0,
-                    // Weekly modules unlock week by week; client handling spreads over the program.
-                    'week' => $i < 4 ? $from + $j : ($i === 4 ? 2 + $j * 4 : 16),
+                    // Lessons unlock week by week: the 4 lessons of a phase are spread over its weeks.
+                    'week' => $from + intdiv($j * ($to - $from + 1), 4),
                 ]);
             }
         }

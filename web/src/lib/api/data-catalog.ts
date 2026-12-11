@@ -33,7 +33,7 @@ const fromCourse = (c: Course): CatalogCourse => {
     tagline: c.tagline,
     kind: c.kind,
     level: c.level,
-    durationWeeks: c.kind === "program" ? 16 : null,
+    durationWeeks: c.kind === "program" ? 52 : null,
     coverUrl: c.cover ?? null,
     lessons: lessons.length,
     modulesCount: c.modules.length,

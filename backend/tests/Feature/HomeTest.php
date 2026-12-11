@@ -39,7 +39,7 @@ XML;
         $this->assertSame(21600, $data['featured'][0]['gst']);
         $this->assertSame('Batch 09', $data['featured'][0]['nextBatch']['name']);
         $this->assertSame(30, $data['featured'][0]['nextBatch']['seatsLeft']);
-        $this->assertSame(9999, $data['featured'][1]['price']);
+        $this->assertSame(750000, $data['featured'][1]['price']);
         $this->assertSame(0, $data['featured'][1]['learners']);
         $this->assertSame($data['featured'][1]['lessons'] * 45, $data['featured'][1]['durationSec']); // every seeded lesson is the 45 s demo clip
         $this->assertNull($data['featured'][1]['nextBatch']);
@@ -79,7 +79,7 @@ XML;
         $this->actingAs($user)->getJson('/api/v1/home/courses/'.ProgramSeeder::KAP)->assertOk()
             ->assertJsonPath('data.title', 'Kitchen Auto Pilot')
             ->assertJsonPath('data.coach.name', 'Bobby Singh')
-            ->assertJsonCount(6, 'data.modules');
+            ->assertJsonCount(5, 'data.modules');
         $this->actingAs($user)->getJson('/api/v1/home/courses/nope')->assertNotFound();
 
         $this->actingAs($user)->postJson('/api/v1/home/courses/'.ProgramSeeder::SAP.'/buy')->assertCreated();

@@ -56,12 +56,11 @@ export function mockUser(identifier: string): User {
 }
 
 const lessonTitles: Record<number, string[]> = {
-  0: ["Designing a kitchen that runs itself", "Equipment: buy, lease or client-supplied", "Setting up stores and receiving", "Workflow for 3 meal services"],
-  1: ["Daily SOPs that run without you", "HACCP plan, step by step", "Hygiene audits made simple", "FSSAI licences and renewals"],
-  2: ["Recipe cost cards", "Inventory and vendor management", "Wastage and variance", "Your food-cost dashboard"],
-  3: ["Rostering for 24×7 sites", "Hiring and training cooks", "Supervisor checklists", "KPIs and monthly reviews"],
-  4: ["Monthly client reviews", "Handling complaints calmly", "Menu planning with the client", "Getting the contract renewed"],
-  5: ["Live project brief", "Case study: a 400-bed hospital kitchen", "Assessment prep", "Final mentorship"],
+  0: ["Designing a kitchen that runs itself", "Hospital and institutional kitchens", "The CAP model", "Mega Kitchen ABCD"],
+  1: ["Menu planning", "Purchasing and storage", "Cooking and service", "Team basics checklist"],
+  2: ["Recipe and menu costing", "Hygiene and food safety", "SOPs that run without you", "MIS and client reporting"],
+  3: ["Delegation that sticks", "Monitoring without being on site", "Dashboards for owners", "Running more than one kitchen"],
+  4: ["Kitchen audit", "Mock opening", "Case study: a 400-bed hospital kitchen", "Final assessment"],
 };
 
 /** Silent branded clips made by scripts/make-demo-videos.mjs (public/demo). */
@@ -74,8 +73,8 @@ export function mockModules(now = new Date()): ProgramModule[] {
   const weeksIn = Math.floor((now.getTime() - BATCH_START(now).getTime()) / (7 * 86_400_000)) + 1;
   let lessonId = 1;
   return curriculum.map((c, i) => {
-    const weekFrom = i < 4 ? i * 4 + 1 : i === 4 ? 1 : 16;
-    const weekTo = i < 4 ? weekFrom + 3 : 16;
+    const weekFrom = c.from;
+    const weekTo = c.to;
     return {
       id: i + 1,
       title: c.title,
@@ -84,9 +83,10 @@ export function mockModules(now = new Date()): ProgramModule[] {
       weekFrom,
       weekTo,
       lessons: lessonTitles[i]!.map((title, j) => {
-        const week = i < 4 ? weekFrom + j : i === 4 ? 2 + j * 4 : 16;
+        // The 4 lessons of a phase are spread over its weeks (same rule as the Laravel seeder).
+        const week = weekFrom + Math.floor((j * (weekTo - weekFrom + 1)) / 4);
         const unlocked = week <= weeksIn;
-        const done = week < weeksIn - (i === 4 ? 1 : 0);
+        const done = week < weeksIn;
         const type = j === 3 && i === 1 ? ("pdf" as const) : ("video" as const);
         // Demo: the preview lesson plays the 12 s welcome clip, every other video lesson the 3:30 sample lesson.
         const demo = type === "pdf" ? null : i === 0 && j === 0 ? DEMO_VIDEOS.welcome : DEMO_VIDEOS.lesson;
@@ -254,7 +254,7 @@ export function mockShortCourses(): Course[] {
 
 export function mockEnrollment(now = new Date()): Enrollment {
   const start = BATCH_START(now);
-  const end = new Date(start.getTime() + 16 * 7 * 86_400_000);
+  const end = new Date(start.getTime() + 52 * 7 * 86_400_000);
   const mods = mockModules(now);
   const all = mods.flatMap((m) => m.lessons);
   const progress = Math.round((all.filter((l) => l.completed).length / all.length) * 100);
@@ -272,12 +272,12 @@ export function mockEnrollment(now = new Date()): Enrollment {
       seats: 40,
       seatsTaken: 34,
       coach: bobby,
-      price: 150000,
+      price: 675000,
       status: "running",
     },
     progressPct: progress,
     attendancePct: 87,
-    currentWeek: Math.min(16, Math.floor((now.getTime() - start.getTime()) / (7 * 86_400_000)) + 1),
+    currentWeek: Math.min(52, Math.floor((now.getTime() - start.getTime()) / (7 * 86_400_000)) + 1),
   };
 }
 
@@ -313,24 +313,24 @@ export function mockSessions(now = new Date()): ClassSession[] {
   const soon = new Date(now.getTime() + 7 * 60_000);
 
   const seeds: Seed[] = [
-    { day: -12, h: 19, mins: 120, title: "Workflow mapping for 3 meal services", type: "live", module: "Kitchen Setup", week: 4 },
-    { day: -10, h: 19, mins: 120, title: "Daily SOPs that run without you", type: "live", module: "SOPs & Food Safety", week: 5 },
+    { day: -12, h: 19, mins: 120, title: "Workflow mapping for 3 meal services", type: "live", module: "Foundation", week: 4 },
+    { day: -10, h: 19, mins: 120, title: "Daily SOPs that run without you", type: "live", module: "Foundation", week: 5 },
     { day: -8, h: 11, mins: 90, title: "Webinar: Winning hospital tenders in 2027", type: "webinar", coach: bobby, desc: "Open webinar with guest procurement heads." },
-    { day: -7, h: 19, mins: 120, title: "HACCP plan, step by step", type: "live", module: "SOPs & Food Safety", week: 5 },
-    { day: -5, h: 19, mins: 120, title: "Hygiene audits made simple", type: "live", module: "SOPs & Food Safety", week: 6 },
-    { day: -3, h: 19, mins: 120, title: "FSSAI licences and renewals", type: "live", module: "SOPs & Food Safety", week: 6, cancelled: false },
+    { day: -7, h: 19, mins: 120, title: "HACCP plan, step by step", type: "live", module: "Foundation", week: 5 },
+    { day: -5, h: 19, mins: 120, title: "Hygiene audits made simple", type: "live", module: "Foundation", week: 6 },
+    { day: -3, h: 19, mins: 120, title: "FSSAI licences and renewals", type: "live", module: "Foundation", week: 6, cancelled: false },
     { day: -2, h: 17, mins: 30, title: "Mentorship: proposal review", type: "mentorship", coach: bobby, desc: "1:1 with MD Sir on your hospital proposal." },
     { day: 1, h: 19, mins: 120, title: "Discipline class: The owner's morning", type: "live", coach: coachA, week: 7 },
-    { day: 2, h: 19, mins: 120, title: "Audit practice: kitchen walkthrough", type: "live", module: "SOPs & Food Safety", week: 7 },
+    { day: 2, h: 19, mins: 120, title: "Audit practice: kitchen walkthrough", type: "live", module: "Foundation", week: 7 },
     { day: 4, h: 11, mins: 90, title: "Webinar: Pricing cost-plus contracts", type: "webinar", desc: "Live breakdown of three real contract P&Ls." },
-    { day: 5, h: 19, mins: 120, title: "Recipe cost cards", type: "live", module: "Costing & Control", week: 8 },
+    { day: 5, h: 19, mins: 120, title: "Recipe cost cards", type: "live", module: "Foundation", week: 8 },
     { day: 7, h: 16, mins: 30, title: "Mentorship: site expansion plan", type: "mentorship", coach: bobby },
-    { day: 8, h: 19, mins: 120, title: "Inventory and vendor management", type: "live", module: "Costing & Control", week: 8 },
+    { day: 8, h: 19, mins: 120, title: "Inventory and vendor management", type: "live", module: "Foundation", week: 8 },
     { day: 9, h: 19, mins: 120, title: "Guest session: Hospital procurement", type: "live", coach: coachA, cancelled: true },
-    { day: 12, h: 19, mins: 120, title: "Your food-cost dashboard", type: "live", module: "Costing & Control", week: 9 },
-    { day: 15, h: 19, mins: 120, title: "Wastage and variance", type: "live", module: "Costing & Control", week: 9 },
-    { day: 19, h: 19, mins: 120, title: "Monthly client reviews", type: "live", module: "Client Handling", week: 10 },
-    { day: 22, h: 19, mins: 120, title: "Rostering for 24×7 sites", type: "live", module: "Team on Auto Pilot", week: 10 },
+    { day: 12, h: 19, mins: 120, title: "Your food-cost dashboard", type: "live", module: "Foundation", week: 9 },
+    { day: 15, h: 19, mins: 120, title: "Wastage and variance", type: "live", module: "Foundation", week: 9 },
+    { day: 19, h: 19, mins: 120, title: "Monthly client reviews", type: "live", module: "Foundation", week: 10 },
+    { day: 22, h: 19, mins: 120, title: "Rostering for 24×7 sites", type: "live", module: "Foundation", week: 10 },
   ];
 
   const sessions: ClassSession[] = seeds.map((s, i) => {
@@ -374,7 +374,7 @@ export function mockSessions(now = new Date()): ClassSession[] {
       startsAt: live.toISOString(),
       endsAt: new Date(live.getTime() + 90 * 60_000).toISOString(),
       status: "live",
-      moduleTitle: "SOPs & Food Safety",
+      moduleTitle: "Foundation",
       week: 7,
       platform: "zoom",
       recordingEnabled: true,
@@ -396,7 +396,7 @@ export function mockSessions(now = new Date()): ClassSession[] {
       startsAt: soon.toISOString(),
       endsAt: new Date(soon.getTime() + 60 * 60_000).toISOString(),
       status: "scheduled",
-      moduleTitle: "Client Handling",
+      moduleTitle: "Foundation",
       week: 7,
       platform: "zoom",
       recordingEnabled: true,
@@ -439,10 +439,10 @@ export function mockAnnouncements(now = new Date()): Announcement[] {
     { id: 5, title: "Mega Contract Kitchen Event 2026", body: "18 December, Lemon Tree Hotel, Lucknow. Students get a reserved seat; tell our team if you are coming.", createdAt: ago(98), pinned: false },
     { id: 6, title: "Costing template updated", body: "The recipe cost card now works out GST on its own. Download the new file from the lesson.", createdAt: ago(130), pinned: false },
     { id: 7, title: "Holiday on Monday", body: "The help line is closed on Monday. Questions sent that day are answered on Tuesday.", createdAt: ago(170), pinned: false },
-    { id: 8, title: "Week 6 lessons are open", body: "Part 2 \"SOPs & Food Safety\" now has every lesson unlocked.", createdAt: ago(200), pinned: false },
+    { id: 8, title: "Week 6 lessons are open", body: "Every lesson of Part 1 \"Foundation\" up to week 6 is now open.", createdAt: ago(200), pinned: false },
     { id: 9, title: "Watch on your phone", body: "Lessons play on any phone with internet. Your place is saved on its own.", createdAt: ago(260), pinned: false },
     { id: 10, title: "Certificate steps explained", body: "Finish every lesson of a course to get its certificate. See My profile for what is left.", createdAt: ago(330), pinned: false },
     { id: 11, title: "Hindi subtitles coming", body: "We are adding Hindi subtitles to all lessons over the next month.", createdAt: ago(420), pinned: false },
-    { id: 12, title: "Welcome to Batch 07", body: "Start with Part 1 \"Kitchen Setup\". Ask a question any time from the menu.", createdAt: ago(980), pinned: false },
+    { id: 12, title: "Welcome to Batch 07", body: "Start with Part 1 \"Foundation\". Ask a question any time from the menu.", createdAt: ago(980), pinned: false },
   ];
 }

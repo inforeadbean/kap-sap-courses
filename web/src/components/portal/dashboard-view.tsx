@@ -357,7 +357,7 @@ function ProgressTiles({ pct, done, total }: { pct: number; done: number; total:
 }
 
 /**
- * The course path as a step list. Each part shows where it sits in the 16 weeks (done / you are here / later)
+ * The course path as a step list. Each part shows where it sits in the 52 weeks (done / you are here / later)
  * and how many of its lessons are done, so one card answers "where am I" and "how much is left".
  */
 function Journey({ currentWeek, weekLabel, parts }: { currentWeek: number; weekLabel: string; parts: PartProgress[] }) {
@@ -366,16 +366,10 @@ function Journey({ currentWeek, weekLabel, parts }: { currentWeek: number; weekL
     <Section title={H.journey} action={<span className="text-sm font-medium text-fg-muted">{weekLabel}</span>} className="h-full">
       <ol className="mt-1">
         {curriculum.map((c, i) => {
-          const month = c.tag.startsWith("Month") ? Number(c.tag.replace(/\D/g, "")) - 1 : null;
           const part = parts.find((p) => p.title === c.title);
           const allDone = !!part && part.total > 0 && part.done === part.total;
-          const state =
-            c.tag === "Ongoing"
-              ? allDone ? "done" : "ongoing"
-              : month === null
-                ? currentWeek > 16 || allDone ? "done" : "next"
-                : currentWeek > (month + 1) * 4 || allDone ? "done" : currentWeek > month * 4 ? "now" : "next";
-          const n = curriculum.slice(0, i + 1).filter((x) => x.tag !== "Ongoing").length;
+          const state = currentWeek > c.to || allDone ? "done" : currentWeek >= c.from ? "now" : "next";
+          const n = i + 1;
           const last = i === curriculum.length - 1;
           return (
             <li key={c.title} className={cn("relative flex gap-4", !last && "pb-5")}>
@@ -386,7 +380,7 @@ function Journey({ currentWeek, weekLabel, parts }: { currentWeek: number; weekL
                   state === "done" ? "bg-emerald-600 text-white" : state === "now" ? "bg-bean-600 text-white" : "border border-line-strong bg-surface text-fg-muted",
                 )}
               >
-                {state === "done" ? <Check className="size-3.5" strokeWidth={3} /> : c.tag === "Ongoing" ? "∞" : n}
+                {state === "done" ? <Check className="size-3.5" strokeWidth={3} /> : n}
               </span>
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-baseline justify-between gap-x-3">

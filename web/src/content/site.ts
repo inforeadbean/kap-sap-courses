@@ -125,14 +125,13 @@ export const app = {
 export const COURSE_KAP = { slug: "kitchen-auto-pilot", title: "Kitchen Auto Pilot", short: "KAP" } as const;
 export const COURSE_SAP = { slug: "sales-auto-pilot", title: "Sales Auto Pilot", short: "SAP" } as const;
 
-/** Kitchen Auto Pilot curriculum: the cohort program students study in the portal (same modules as the Laravel seeder). */
+/** Kitchen Auto Pilot curriculum: the full-year cohort program students study in the portal, in 5 phases (same parts as the Laravel seeder). */
 export const kapCurriculum = [
-  { tag: "Month 1", weeks: "Weeks 1–4", title: "Kitchen Setup", topics: ["Layout and zoning", "Equipment planning", "Stores and receiving", "Workflow"] },
-  { tag: "Month 2", weeks: "Weeks 5–8", title: "SOPs & Food Safety", topics: ["Daily SOPs", "HACCP", "Hygiene audits", "Licences"] },
-  { tag: "Month 3", weeks: "Weeks 9–12", title: "Costing & Control", topics: ["Recipe costing", "Inventory and vendors", "Wastage", "Food-cost dashboard"] },
-  { tag: "Month 4", weeks: "Weeks 13–16", title: "Team on Auto Pilot", topics: ["Rostering", "Hiring and training", "Supervisor checklists", "KPIs"] },
-  { tag: "Ongoing", weeks: "Throughout", title: "Client Handling", topics: ["Client reviews", "Complaints", "Menu planning", "Renewals"] },
-  { tag: "Final", weeks: "Capstone", title: "Certification & Practice", topics: ["Live project", "Case studies", "Certification assessment", "1:1 mentorship"] },
+  { tag: "Phase 1", weeks: "Weeks 1–12", from: 1, to: 12, title: "Foundation", topics: ["Industry", "Hospital", "Corporate", "CAP Model", "Mega Kitchen ABCD"] },
+  { tag: "Phase 2", weeks: "Weeks 13–24", from: 13, to: 24, title: "Operations", topics: ["Menu", "Purchasing", "Storage", "Cooking", "Service", "Team Basics"] },
+  { tag: "Phase 3", weeks: "Weeks 25–36", from: 25, to: 36, title: "Management", topics: ["Costing", "Hygiene", "SOP", "MIS", "Client Reporting"] },
+  { tag: "Phase 4", weeks: "Weeks 37–48", from: 37, to: 48, title: "Autopilot", topics: ["Delegation", "Monitoring", "Dashboards", "Multi-Kitchen Systems"] },
+  { tag: "Phase 5", weeks: "Weeks 49–52", from: 49, to: 52, title: "Practice", topics: ["Kitchen Audit", "Mock Opening", "Case Study", "Final Assessment"] },
 ];
 
 /** Home page: how admission works, step by step. */

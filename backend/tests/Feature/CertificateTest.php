@@ -116,7 +116,7 @@ class CertificateTest extends TestCase
         $weeks = collect($p['steps'])->firstWhere('key', 'weeks');
         $this->assertFalse($weeks['done']);
         $this->assertSame(4, $weeks['current']);
-        $this->assertSame(16, $weeks['total']);
+        $this->assertSame(52, $weeks['total']);
         $this->assertDatabaseCount('certificates', 0);
 
         // The team can close the course early by setting the enrollment to completed.

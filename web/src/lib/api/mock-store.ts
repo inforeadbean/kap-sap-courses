@@ -120,11 +120,11 @@ function seedAssignments(now: Date): Omit<Assignment, "submission">[] {
   };
   const batchName = "Batch 07 · Oct 2026";
   return [
-    { id: 701, title: "Map your kitchen workflow", description: "Draw the flow for breakfast, lunch and dinner service for a 200-bed hospital. Mark receiving, storage, prep, cooking, plating and dispatch zones. Upload a photo or PDF.", moduleTitle: "Kitchen Setup", batchName, dueAt: at(-25), maxScore: 10 },
-    { id: 702, title: "Site budget sheet", description: "Using the template from Week 3, prepare a capex + monthly opex budget for a 600-cover corporate cafeteria.", moduleTitle: "Kitchen Setup", batchName, dueAt: at(-18), maxScore: 10 },
-    { id: 703, title: "HACCP plan for one menu item", description: "Pick one high-risk menu item and write a full HACCP plan: hazards, CCPs, critical limits, monitoring, corrective actions and records.", moduleTitle: "SOPs & Food Safety", batchName, dueAt: at(-4), maxScore: 20 },
-    { id: 704, title: "Hygiene gap checklist", description: "Walk through your current (or a visited) kitchen with the 62-point hygiene checklist. List the top 10 gaps and how you'd close each within 30 days.", moduleTitle: "SOPs & Food Safety", batchName, dueAt: at(2), maxScore: 20 },
-    { id: 705, title: "Cost-plus pricing for a real tender", description: "Find a live or recent tender (corporate or hospital). Build a cost-plus price per meal with your food cost, labour, overheads and margin. Explain your assumptions.", moduleTitle: "Client Handling", batchName, dueAt: at(9), maxScore: 30 },
+    { id: 701, title: "Map your kitchen workflow", description: "Draw the flow for breakfast, lunch and dinner service for a 200-bed hospital. Mark receiving, storage, prep, cooking, plating and dispatch zones. Upload a photo or PDF.", moduleTitle: "Foundation", batchName, dueAt: at(-25), maxScore: 10 },
+    { id: 702, title: "Site budget sheet", description: "Using the template from Week 3, prepare a capex + monthly opex budget for a 600-cover corporate cafeteria.", moduleTitle: "Foundation", batchName, dueAt: at(-18), maxScore: 10 },
+    { id: 703, title: "HACCP plan for one menu item", description: "Pick one high-risk menu item and write a full HACCP plan: hazards, CCPs, critical limits, monitoring, corrective actions and records.", moduleTitle: "Foundation", batchName, dueAt: at(-4), maxScore: 20 },
+    { id: 704, title: "Hygiene gap checklist", description: "Walk through your current (or a visited) kitchen with the 62-point hygiene checklist. List the top 10 gaps and how you'd close each within 30 days.", moduleTitle: "Foundation", batchName, dueAt: at(2), maxScore: 20 },
+    { id: 705, title: "Cost-plus pricing for a real tender", description: "Find a live or recent tender (corporate or hospital). Build a cost-plus price per meal with your food cost, labour, overheads and margin. Explain your assumptions.", moduleTitle: "Foundation", batchName, dueAt: at(9), maxScore: 30 },
   ];
 }
 

@@ -28,7 +28,7 @@ class AcademyTest extends TestCase
         $this->seed(ProgramSeeder::class);
         $this->program = Program::where('slug', 'kitchen-auto-pilot')->firstOrFail();
         $coach = User::factory()->team(Role::Admin)->create(['name' => 'Bobby Singh', 'title' => 'MD, Red Bean Hospitality']);
-        // Three weeks in: week 4 of 16.
+        // Three weeks in: week 4 of 52.
         $this->batch = Batch::create([
             'program_id' => $this->program->id, 'name' => 'Batch 01', 'start_date' => now()->subDays(21)->toDateString(),
             'end_date' => now()->addWeeks(13)->toDateString(), 'seats' => 40, 'coach_id' => $coach->id, 'price' => 150000, 'status' => 'running',
@@ -57,7 +57,7 @@ class AcademyTest extends TestCase
         Program::create(['title' => 'Draft', 'slug' => 'draft', 'duration_weeks' => 4, 'is_published' => false]);
 
         $this->getJson('/api/v1/programs')->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.slug', 'kitchen-auto-pilot');
-        $this->getJson('/api/v1/programs/kitchen-auto-pilot')->assertOk()->assertJsonCount(6, 'data.modules')->assertJsonPath('data.modules.0.lessonCount', 4);
+        $this->getJson('/api/v1/programs/kitchen-auto-pilot')->assertOk()->assertJsonCount(5, 'data.modules')->assertJsonPath('data.modules.0.lessonCount', 4);
         $this->getJson('/api/v1/programs/draft')->assertNotFound();
     }
 
@@ -69,7 +69,7 @@ class AcademyTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.0.status', 'active')
             ->assertJsonPath('data.0.program.slug', 'kitchen-auto-pilot')
-            ->assertJsonPath('data.0.program.durationWeeks', 16)
+            ->assertJsonPath('data.0.program.durationWeeks', 52)
             ->assertJsonPath('data.0.batch.coach.name', 'Bobby Singh')
             ->assertJsonPath('data.0.batch.coach.title', 'MD, Red Bean Hospitality')
             ->assertJsonPath('data.0.batch.price', 150000)
@@ -165,12 +165,13 @@ class AcademyTest extends TestCase
 
         $m0 = $res->json('data.0.lessons');
         $this->assertFalse($m0[0]['locked']);   // week 1
-        $this->assertFalse($m0[3]['locked']);   // week 4 = current week
+        $this->assertFalse($m0[1]['locked']);   // week 4 = current week
+        $this->assertTrue($m0[2]['locked']);    // week 7 is still ahead
         $this->assertSame(50, $m0[0]['watchedSec']);
         $this->assertNull($m0[0]['videoSrc']);
 
-        $m1 = $res->json('data.1.lessons');
-        $this->assertTrue($m1[0]['locked']);    // week 5 is still ahead
+        $m1 = $res->json('data.1.lessons'); // Operations opens at week 13
+        $this->assertTrue($m1[0]['locked']);    // week 13 is still ahead
     }
 
     public function test_release_date_overrides_the_week(): void

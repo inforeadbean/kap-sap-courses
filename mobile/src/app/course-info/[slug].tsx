@@ -50,7 +50,7 @@ export default function CourseInfo() {
                   </View>
                 </View>
                 <View style={styles.gStats}>
-                  <StatTile icon={c.kind === 'program' ? 'calendar-outline' : 'play-circle-outline'} value={c.kind === 'program' ? String(c.durationWeeks ?? 16) : String(c.lessons)} label={c.kind === 'program' ? T.weeks(c.durationWeeks ?? 16).replace(/^\d+\s*/, '') : t.app.lessons(c.lessons).replace(/^\d+\s*/, '')} />
+                  <StatTile icon={c.kind === 'program' ? 'calendar-outline' : 'play-circle-outline'} value={c.kind === 'program' ? String(c.durationWeeks ?? 52) : String(c.lessons)} label={c.kind === 'program' ? T.weeks(c.durationWeeks ?? 52).replace(/^\d+\s*/, '') : t.app.lessons(c.lessons).replace(/^\d+\s*/, '')} />
                   <StatTile icon="book-outline" value={String(c.kind === 'program' ? c.lessons : c.modulesCount)} label={c.kind === 'program' ? t.app.lessons(c.lessons).replace(/^\d+\s*/, '') : T.parts(c.modulesCount).replace(/^\d+\s*/, '')} />
                   <StatTile icon="people-outline" value={String(c.learners)} label={t.app.learners(c.learners).replace(/^\d+\s*/, '')} />
                 </View>
@@ -85,7 +85,7 @@ export default function CourseInfo() {
                   </View>
                   {c.price ? <Text style={styles.muted}>+ {rupees(c.gst)} GST (18%)</Text> : null}
                   <View style={[styles.facts, { gap: 6 }]}>
-                    <Fact small icon={c.kind === 'program' ? 'videocam-outline' : 'play-circle-outline'} text={c.kind === 'program' ? `${T.weeks(c.durationWeeks ?? 16)}${FEATURES.live ? ` · ${t.app.liveClasses}` : ''}` : T.selfPaced} />
+                    <Fact small icon={c.kind === 'program' ? 'videocam-outline' : 'play-circle-outline'} text={c.kind === 'program' ? `${T.weeks(c.durationWeeks ?? 52)}${FEATURES.live ? ` · ${t.app.liveClasses}` : ''}` : T.selfPaced} />
                     <Fact small icon="book-outline" text={`${T.parts(c.modulesCount)} · ${t.app.lessons(c.lessons)}`} />
                     {c.level ? <Fact small icon="stats-chart-outline" text={c.level} /> : null}
                   </View>
