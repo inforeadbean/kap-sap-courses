@@ -19,7 +19,7 @@ const sections: LegalSection[] = [
       <>
         <p>We only collect what we need to run your training and support you.</p>
         <ul>
-          <li><strong>Account details:</strong> your name, mobile (WhatsApp) number, email address, and the username and password our team sets up for you. Passwords are stored in scrambled (hashed) form, so nobody can read them.</li>
+          <li><strong>Account details:</strong> your name, mobile (WhatsApp) number, email address, city, state, preferred language, the profile photo you choose to add, and the username and password our team sets up for you. Passwords are stored in scrambled (hashed) form, so nobody can read them.</li>
           <li><strong>Google sign-in:</strong> if you choose &ldquo;Continue with Google&rdquo;, Google shares your name and email address with us, and confirms that the email is yours. We never see your Google password, and we do not get access to your Gmail, contacts, files or any other Google data.</li>
           <li><strong>Enquiries:</strong> when you fill in an application or enquiry form, we keep your name, phone, email, city and the business goals you share.</li>
           <li><strong>Learning activity:</strong> which lessons you open, how far you watch each video, lessons you finish, the questions you ask and our answers, and any certificate you earn.</li>
@@ -68,7 +68,8 @@ const sections: LegalSection[] = [
           <li>A sign-in cookie that keeps you logged in. It cannot be read by scripts on the page.</li>
           <li>Your language choice (English or Hindi) and text size.</li>
         </ul>
-        <p>Your colour choices and the notes you write on lessons are saved only in your own browser. They are not sent to us.</p>
+        <p>Your colour choices and the notes you write on lessons are saved only in your own browser or phone. They are not sent to us.</p>
+        <p>The app keeps your sign-in in your phone&rsquo;s secure storage. A sign-in lasts at most 90 days, then you sign in again.</p>
       </>
     ),
   },
@@ -87,11 +88,17 @@ const sections: LegalSection[] = [
     id: "keep",
     title: "How long we keep it",
     body: (
-      <p>
-        We keep your account and learning records while your account is open, so you can keep your progress and certificates. If you ask us to
-        delete your account, we delete or anonymise your information, except records we must keep by law, such as invoices and payment records,
-        which we keep for as long as Indian tax law requires.
-      </p>
+      <>
+        <p>
+          We keep your account and learning records while your account is open, so you can keep your progress and certificates.
+        </p>
+        <p>
+          You can delete your account yourself at any time: in the app or the student portal, open <strong>My profile</strong> and tap{" "}
+          <strong>Delete my account</strong> (see <Link href="/delete-account">how to delete your account</Link>). We then delete your name,
+          number, email, photo, sign-in, lesson progress, questions and certificates straight away. If you have paid fees, the invoices and
+          payment records stay, without your name or contact details, for as long as Indian tax law requires.
+        </p>
+      </>
     ),
   },
   {
@@ -137,7 +144,7 @@ export default function PrivacyPage() {
     <LegalPage
       eyebrow="Legal"
       title="Privacy Policy"
-      updated="4 December 2026"
+      updated="16 December 2026"
       intro={
         <p>
           This policy explains what information {brand.company} (&ldquo;we&rdquo;, &ldquo;us&rdquo;) collects when you use kitchenfoodconsultant.in,

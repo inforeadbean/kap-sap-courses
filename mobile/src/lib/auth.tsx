@@ -18,6 +18,8 @@ type AuthState = {
   /** Username (or email / number) and the password our team set in Admin → Students. Students only. */
   passwordLogin: (username: string, password: string, opts?: { remember?: boolean }) => Promise<void>;
   signOut: () => Promise<void>;
+  /** "Delete my account" (store rule). Throws ApiError when the server refuses; signs out once it is gone. */
+  deleteAccount: () => Promise<void>;
   /** Swap in the user the API sent back (after "Complete your profile" or a new photo). */
   updateUser: (user: User) => void;
 };
@@ -81,9 +83,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (token) await api('/auth/logout', { method: 'POST', token }).catch(() => undefined);
   }, [session]);
 
+  const deleteAccount = useCallback(async () => {
+    const token = session?.token;
+    if (!token) return;
+    await api('/my/account', { method: 'DELETE', token, body: JSON.stringify({ confirm: true }) });
+    setSession(null);
+    await storage.remove(TOKEN_KEY);
+  }, [session]);
+
   const updateUser = useCallback((user: User) => setSession((s) => (s ? { ...s, user } : s)), []);
 
-  const value = useMemo(() => ({ ready, session, requestOtp, verifyOtp, passwordLogin, signOut, updateUser }), [ready, session, requestOtp, verifyOtp, passwordLogin, signOut, updateUser]);
+  const value = useMemo(() => ({ ready, session, requestOtp, verifyOtp, passwordLogin, signOut, deleteAccount, updateUser }), [ready, session, requestOtp, verifyOtp, passwordLogin, signOut, deleteAccount, updateUser]);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 

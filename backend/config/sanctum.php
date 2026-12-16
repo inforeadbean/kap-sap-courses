@@ -50,7 +50,9 @@ return [
     |
     */
 
-    'expiration' => null,
+    // A sign-in lasts 90 days (web cookie, app token), then the student signs in again. A lost phone or a
+    // shared computer is not signed in for ever. Minutes; SANCTUM_TOKEN_EXPIRATION=0 would mean never.
+    'expiration' => (int) env('SANCTUM_TOKEN_EXPIRATION', 60 * 24 * 90) ?: null,
 
     /*
     |--------------------------------------------------------------------------

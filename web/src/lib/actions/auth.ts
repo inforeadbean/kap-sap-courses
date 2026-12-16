@@ -249,6 +249,28 @@ export async function googleLogin(input: { credential: string; redirectTo?: stri
   }
 }
 
+/**
+ * "Delete my account" on My profile (store rule; the app has the same button). Laravel removes the student,
+ * or keeps an anonymous shell when there are paid bills. Errors come back as `profile` dictionary keys.
+ */
+export async function deleteAccount(): Promise<{ ok: false; error: "deleteFailed" | "deleteTeam" }> {
+  const jar = await cookies();
+  if (!jar.get(SESSION_COOKIE)) redirect("/login");
+  if (!isMock) {
+    try {
+      await apiFetch("/my/account", { method: "DELETE", body: JSON.stringify({ confirm: true }) });
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 401) {
+        jar.delete(SESSION_COOKIE);
+        redirect("/login");
+      }
+      return { ok: false, error: e instanceof ApiError && e.status === 403 ? "deleteTeam" : "deleteFailed" };
+    }
+  }
+  jar.delete(SESSION_COOKIE);
+  redirect("/login");
+}
+
 export async function logout(formData?: FormData) {
   if (!isMock) await apiFetch("/auth/logout", { method: "POST" }).catch(() => undefined);
   (await cookies()).delete(SESSION_COOKIE);

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\V1\AccountController;
 use App\Http\Controllers\Api\V1\Admin\AnalyticsController;
 use App\Http\Controllers\Api\V1\Admin\BatchAdminController;
 use App\Http\Controllers\Api\V1\Admin\CourseAdminController;
@@ -58,6 +59,7 @@ Route::prefix('v1')->group(function () {
         Route::put('my/details', [ProfileController::class, 'update']);
         Route::post('my/photo', [ProfileController::class, 'photo'])->middleware('throttle:20,1');
         Route::delete('my/photo', [ProfileController::class, 'removePhoto']);
+        Route::delete('my/account', [AccountController::class, 'destroy'])->middleware('throttle:5,1');
 
         Route::get('my/enrollments', [MyController::class, 'enrollments']);
         Route::get('my/schedule', [MyController::class, 'schedule']);

@@ -1,13 +1,14 @@
 "use client";
 
 import { motion } from "motion/react";
-import { useState, useTransition, type ReactNode } from "react";
+import { useCallback, useState, useTransition, type ReactNode } from "react";
 import Link from "next/link";
-import { Award, BookOpen, Camera, ChevronRight, HelpCircle, Languages, LogOut, Mail, MapPin, MessageCircle, Palette, PlayCircle, ShieldCheck, Trophy, Type, UserRound, Users, Pencil } from "lucide-react";
+import { Award, BookOpen, Camera, ChevronRight, FileText, HelpCircle, Languages, LogOut, Mail, MapPin, MessageCircle, Palette, PlayCircle, ShieldCheck, Trash2, Trophy, Type, UserRound, Users, Pencil } from "lucide-react";
 import { toast } from "sonner";
 import { LangToggle, TextSizePicker, useT, useFmt } from "@/components/i18n";
+import { Modal } from "@/components/admin/crud";
 import { SocialLinks } from "@/components/marketing/social-links";
-import { logout } from "@/lib/actions/auth";
+import { deleteAccount, logout } from "@/lib/actions/auth";
 import { saveReminderPrefs } from "@/lib/actions/student";
 import type { TextSize } from "@/lib/i18n/dict";
 import type { ReminderPrefs, User } from "@/lib/types";
@@ -197,6 +198,8 @@ export function ProfileView({ user, batchName, since, textSize, prefs: initialPr
                 <SocialLinks />
               </div>
             </div>
+            <LinkRow href="/privacy" icon={ShieldCheck} label={T.privacy} />
+            <LinkRow href="/terms" icon={FileText} label={T.terms} />
           </Group>
 
           <form action={logout}>
@@ -207,9 +210,79 @@ export function ProfileView({ user, batchName, since, textSize, prefs: initialPr
           <p className="-mt-3 text-center text-sm text-fg-muted">
             {T.signedInAs} {user.email ?? user.phone}
           </p>
+          {user.role === "student" && <DeleteAccount />}
         </div>
       </div>
     </div>
+  );
+}
+
+/**
+ * "Delete my account" (Play Store / App Store rule). A quiet link under Log out opens a dialog that says what
+ * goes and what stays; the red button only works once "I understand" is ticked.
+ */
+function DeleteAccount() {
+  const { t } = useT();
+  const T = t.profile;
+  const [open, setOpen] = useState(false);
+  const [sure, setSure] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+
+  const close = useCallback(() => {
+    if (pending) return;
+    setOpen(false);
+    setSure(false);
+    setError(null);
+  }, [pending]);
+  const remove = () =>
+    start(async () => {
+      setError(null);
+      const res = await deleteAccount();
+      if (res && !res.ok) setError(T[res.error]);
+    });
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="mx-auto flex min-h-12 items-center gap-2 rounded-xl px-4 text-[15px] font-semibold text-fg-muted transition-colors hover:bg-bean-50 hover:text-bean-700"
+      >
+        <Trash2 className="size-[18px]" /> {T.deleteAccount}
+      </button>
+      <Modal
+        open={open}
+        onClose={close}
+        title={T.deleteTitle}
+        footer={
+          <>
+            <button type="button" onClick={close} disabled={pending} className="min-h-12 rounded-lg border border-line px-5 text-base font-semibold text-fg hover:bg-surface-2">
+              {t.common.cancel}
+            </button>
+            <button
+              type="button"
+              onClick={remove}
+              disabled={!sure || pending}
+              className="min-h-12 rounded-lg bg-bean-700 px-5 text-base font-semibold text-white transition-opacity hover:bg-bean-800 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {pending ? T.deleting : T.deleteBtn}
+            </button>
+          </>
+        }
+      >
+        <p className="text-base leading-relaxed text-fg-muted">{T.deleteBody}</p>
+        <label className="mt-5 flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border border-line px-4 py-3">
+          <input type="checkbox" checked={sure} onChange={(e) => setSure(e.target.checked)} className="size-5 shrink-0 accent-bean-600" />
+          <span className="text-[15px] font-medium text-fg">{T.deleteConfirm}</span>
+        </label>
+        {error && (
+          <p role="alert" className="mt-3 text-[15px] font-medium text-bean-700">
+            {error}
+          </p>
+        )}
+      </Modal>
+    </>
   );
 }
 

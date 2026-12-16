@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
+  Linking,
   Platform,
   Pressable,
   ScrollView,
@@ -22,7 +23,7 @@ import { HelpPill } from '@/components/ui';
 import { ApiError, parseIdentifier } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { brand, cardSurface, font, glass, glassBtn, isGlass, isMinimal, isRoyal } from '@/lib/brand';
-import { SUPPORT_PHONE } from '@/lib/config';
+import { SITE_URL, SUPPORT_PHONE } from '@/lib/config';
 import { storage } from '@/lib/storage';
 
 const LAST_KEY = 'rb_last_identifier';
@@ -326,7 +327,17 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
               </Text>
             ) : null}
 
-            <Text style={styles.terms}>By continuing you agree to the Kitchen Auto Pilot terms and privacy policy.</Text>
+            <Text style={styles.terms}>
+              By continuing you agree to the Kitchen Auto Pilot{' '}
+              <Text accessibilityRole="link" style={styles.termsLink} onPress={() => void Linking.openURL(`${SITE_URL}/terms`)}>
+                terms
+              </Text>{' '}
+              and{' '}
+              <Text accessibilityRole="link" style={styles.termsLink} onPress={() => void Linking.openURL(`${SITE_URL}/privacy`)}>
+                privacy policy
+              </Text>
+              .
+            </Text>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -576,6 +587,7 @@ const styles = StyleSheet.create({
   link: { fontFamily: font.bold, color: brand.accent, fontSize: 16 },
   resend: { fontFamily: font.bold, color: brand.accent, fontSize: 15 },
   textButton: { minHeight: 46, alignItems: 'center', justifyContent: 'center' },
+  termsLink: { fontFamily: font.bold, color: brand.muted, textDecorationLine: 'underline' },
   terms: { fontFamily: font.regular, textAlign: 'center', fontSize: 12.5, lineHeight: 18, color: brand.placeholder, paddingHorizontal: 16 },
   boxes: { flexDirection: 'row', justifyContent: 'space-between', gap: 7, marginTop: 20, alignSelf: 'stretch' },
   box: { flex: 1, aspectRatio: 0.85, maxWidth: 56, borderRadius: isGlass ? 14 : isMinimal ? 8 : 12, borderWidth: isMinimal ? 1 : 1.5, borderColor: isGlass ? glass.edge : brand.line, alignItems: 'center', justifyContent: 'center', backgroundColor: isGlass ? 'rgba(255,255,255,0.85)' : brand.surface, ...(isGlass ? { boxShadow: glass.shadowSoft } : null) },

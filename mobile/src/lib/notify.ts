@@ -12,13 +12,18 @@ export function notify(title: string, message: string) {
 }
 
 /** Yes / No question. Resolves true on yes. */
-export function confirm(title: string, message: string, yes = 'Yes'): Promise<boolean> {
+export function confirm(title: string, message: string, yes = 'Yes', opts: { no?: string; destructive?: boolean } = {}): Promise<boolean> {
   if (Platform.OS === 'web') return Promise.resolve(globalThis.confirm?.(`${title}\n${message}`) ?? false);
   return new Promise((resolve) =>
-    Alert.alert(title, message, [
-      { text: 'No', style: 'cancel', onPress: () => resolve(false) },
-      { text: yes, onPress: () => resolve(true) },
-    ]),
+    Alert.alert(
+      title,
+      message,
+      [
+        { text: opts.no ?? 'No', style: 'cancel', onPress: () => resolve(false) },
+        { text: yes, style: opts.destructive ? 'destructive' : 'default', onPress: () => resolve(true) },
+      ],
+      { cancelable: true, onDismiss: () => resolve(false) },
+    ),
   );
 }
 

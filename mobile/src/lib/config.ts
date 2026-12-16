@@ -10,3 +10,6 @@ export const API_URL = (process.env.EXPO_PUBLIC_API_URL ?? fallback).replace(/\/
 
 /** Helpline shown under More > Help. Set EXPO_PUBLIC_SUPPORT_PHONE (digits with country code) once the real number is known. */
 export const SUPPORT_PHONE = (process.env.EXPO_PUBLIC_SUPPORT_PHONE ?? '').replace(/\D/g, '');
+
+/** The public website: the privacy policy, terms and account deletion page always come from the live site. */
+export const SITE_URL = (process.env.EXPO_PUBLIC_SITE_URL ?? 'https://kitchenfoodconsultant.in').replace(/\/$/, '');

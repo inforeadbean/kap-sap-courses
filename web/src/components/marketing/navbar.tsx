@@ -12,7 +12,7 @@ import { SITE_ONLY } from "@/lib/site-only";
 import { cn } from "@/lib/utils";
 
 /** Pages whose top is on light paper get dark text; the others still open with a dark band. */
-const LIGHT_TOP = new Set(["/", "/privacy", "/terms"]);
+const LIGHT_TOP = new Set(["/", "/privacy", "/terms", "/delete-account"]);
 
 export function Navbar() {
   const pathname = usePathname();

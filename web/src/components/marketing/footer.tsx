@@ -46,6 +46,7 @@ export function Footer() {
           <span className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1">
             <Link href="/privacy" className="hover:text-white">Privacy Policy</Link>
             <Link href="/terms" className="hover:text-white">Terms of Service</Link>
+            <Link href="/delete-account" className="hover:text-white">Delete account</Link>
             <span>Made in India</span>
           </span>
         </div>

@@ -1,6 +1,6 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Linking, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { GradFill } from '@/components/glass';
@@ -13,7 +13,9 @@ import { summarize, useMyCourses } from '@/lib/courses';
 import { FEATURES } from '@/lib/features';
 import { rupees } from '@/lib/format';
 import { useT } from '@/lib/i18n';
-import { confirm, openHelp } from '@/lib/notify';
+import { ApiError } from '@/lib/api';
+import { SITE_URL } from '@/lib/config';
+import { confirm, notify, openHelp } from '@/lib/notify';
 import { SOCIALS } from '@/lib/social';
 import { useSoundsOn } from '@/lib/sounds';
 import type { PaymentSummary } from '@/lib/types';
@@ -32,7 +34,7 @@ export default function Profile() {
   const { t, lang, setLang } = useT();
   const T = t.profile;
   const A = t.app;
-  const { session, signOut } = useAuth();
+  const { session, signOut, deleteAccount } = useAuth();
   const me = session?.user;
   const data = useMyCourses();
   const payments = useApi<PaymentSummary>(FEATURES.fees ? '/my/payments' : null);
@@ -64,6 +66,19 @@ export default function Profile() {
   const logout = async () => {
     if (await confirm(t.shell.logout, '', t.shell.logout)) await signOut();
   };
+  // "Delete my account" (store rule): one clear warning that says what goes and what stays, then the server call.
+  const [deleting, setDeleting] = useState(false);
+  const removeAccount = async () => {
+    if (deleting || !(await confirm(T.deleteTitle, T.deleteBody, T.deleteBtn, { no: t.common.cancel, destructive: true }))) return;
+    setDeleting(true);
+    try {
+      await deleteAccount();
+    } catch (err) {
+      setDeleting(false);
+      notify(T.deleteAccount, err instanceof ApiError && err.status === 403 ? T.deleteTeam : T.deleteFailed);
+    }
+  };
+  const openSite = (path: string) => void Linking.openURL(`${SITE_URL}${path}`);
   const edit = () => router.push('/complete-profile?edit=1');
   const [soundsOn, setSoundsOn] = useSoundsOn();
 
@@ -233,6 +248,8 @@ export default function Profile() {
             </View>
           </View>
         </View>
+        <LinkRow icon="shield-checkmark-outline" label={T.privacy} onPress={() => openSite('/privacy')} right={<Icon name="open-outline" size={17} color={brand.placeholder} />} />
+        <LinkRow icon="document-text-outline" label={T.terms} onPress={() => openSite('/terms')} right={<Icon name="open-outline" size={17} color={brand.placeholder} />} />
       </Group>
 
       {/* 5. Log out, then who is signed in */}
@@ -245,6 +262,12 @@ export default function Profile() {
         {'\n'}
         {t.nav.appName} · {t.nav.appBy}
       </Text>
+      {me?.role === 'student' ? (
+        <Pressable accessibilityRole="button" onPress={removeAccount} disabled={deleting} style={({ pressed }) => [styles.delete, (pressed || deleting) && { opacity: 0.6 }]} hitSlop={6}>
+          <Icon name="trash-outline" size={17} color={brand.muted} />
+          <Text style={styles.deleteText}>{deleting ? T.deleting : T.deleteAccount}</Text>
+        </Pressable>
+      ) : null}
     </TabPage>
   );
 }
@@ -363,4 +386,6 @@ const styles = StyleSheet.create({
   logout: { ...cardSurface, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 56 },
   logoutText: { fontFamily: font.bold, fontSize: 16, color: brand.bad },
   footer: { fontFamily: font.medium, fontSize: 12.5, lineHeight: 19, color: brand.muted, textAlign: 'center', marginTop: -4 },
+  delete: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, alignSelf: 'center', minHeight: 48, paddingHorizontal: 16 },
+  deleteText: { fontFamily: font.bold, fontSize: 14.5, color: brand.muted },
 });

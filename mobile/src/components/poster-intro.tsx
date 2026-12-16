@@ -10,7 +10,7 @@ const SHOW_MS = 3400;
 /**
  * App entrance: MD Sir's Kitchen Auto Pilot poster (KFCI logo, his photo, "KAP with Bobby Singh, Kitchen Auto
  * Pilot"), shown whole (contain) on the full screen. The poster carries the app name itself, so there is no
- * name bar under it. Around it a white-to-black wash matches the poster's own top and bottom. Fades in, holds
+ * name bar under it. Around it a soft pink wash matches the poster's own top and bottom. Fades in, holds
  * about three seconds, then fades into the app. A tap skips it; with reduced motion it simply shows, then closes.
  */
 export function PosterIntro({ onDone }: { onDone: () => void }) {
@@ -48,8 +48,8 @@ export function PosterIntro({ onDone }: { onDone: () => void }) {
 
   return (
     <Pressable style={styles.root} onPress={close} accessibilityRole="button" accessibilityLabel="Kitchen Auto Pilot, with Bobby Singh. Tap to open the app.">
-      {/* Matches the poster: white at the top, black at the bottom, so the space around it blends in */}
-      <LinearGradient colors={['#fdfdff', '#f2f2f4', '#2a2a2c', '#080808']} locations={[0, 0.45, 0.62, 1]} style={StyleSheet.absoluteFill} />
+      {/* The poster's own edge colours (pink, lighter in the middle), so the space around it blends in */}
+      <LinearGradient colors={['#fbdcd6', '#fde6e2', '#fdd1ca']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={StyleSheet.absoluteFill} />
       {mounted ? (
         <Animated.View style={[styles.fill, { opacity: show }]}>
           <Animated.View style={[StyleSheet.absoluteFill, { top: insets.top, bottom: insets.bottom, transform: [{ scale: zoom }] }]}>
@@ -67,6 +67,6 @@ export function PosterIntro({ onDone }: { onDone: () => void }) {
 }
 
 const styles = StyleSheet.create({
-  root: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 50, backgroundColor: '#080808', overflow: 'hidden' },
+  root: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 50, backgroundColor: '#fde6e2', overflow: 'hidden' },
   fill: { flex: 1 },
 });
