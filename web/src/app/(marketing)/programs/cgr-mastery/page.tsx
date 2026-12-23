@@ -12,13 +12,13 @@ import { CourseIncludes } from "@/components/marketing/course-includes";
 export const metadata: Metadata = {
   title: "CGR Food Contract Mastery Program",
   description:
-    "A 4-month practical workshop by Bobby Singh on building a contract food business across corporate, hospital, institutional and industrial catering.",
+    "A 52-week practical program by Bobby Singh on building a contract food business across corporate, hospital, institutional and industrial catering.",
 };
 
 const facts = [
-  { icon: CalendarDays, k: "Duration", v: "16 weeks" },
+  { icon: CalendarDays, k: "Duration", v: "52 weeks · 104 hours" },
   { icon: Video, k: "Format", v: "Live online + recordings" },
-  { icon: Users, k: "Batch size", v: "40 seats" },
+  { icon: Users, k: "Live class", v: "Every Sunday · 2 hours" },
   { icon: GraduationCap, k: "Outcome", v: "Verifiable certificate" },
 ];
 
@@ -37,7 +37,7 @@ export default function ProgramPage() {
           </h1>
           <Reveal delay={0.5}>
             <p className="mt-6 max-w-2xl text-lg leading-relaxed text-white/60">
-              A 4-month practical workshop on the Cost-plus Management System: how to price, win and run food contracts
+              A 52-week practical program on the Cost-plus Management System: how to price, win and run food contracts
               that generate cash, growth and royalty.
             </p>
             <div className="mt-10 flex flex-wrap gap-3">
@@ -74,15 +74,6 @@ export default function ProgramPage() {
               Fees are shared on your discovery call so we can recommend the right plan. Pay in full or choose an
               instalment plan. Every payment comes with a GST invoice.
             </p>
-            <div className="mt-8">
-              <div className="flex justify-between text-sm">
-                <span className="font-medium text-ink-900">Batch 08 seats</span>
-                <span className="text-ink-400">29 of 40 reserved</span>
-              </div>
-              <div className="mt-2 h-2 overflow-hidden rounded-full bg-ink-100">
-                <div className="h-full w-[72%] rounded-full bg-gradient-to-r from-bean-500 to-bean-700" />
-              </div>
-            </div>
             <div className="mt-10 flex flex-wrap gap-3">
               <MkButton href="#apply">Get investment details</MkButton>
               {!SITE_ONLY && <MkButton href="/login" variant="outline">Already enrolled? Log in</MkButton>}

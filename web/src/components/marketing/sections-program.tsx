@@ -2,7 +2,7 @@
 
 import { ArrowDown, Check } from "lucide-react";
 import { Reveal, Spotlight, Stagger } from "@/components/motion/primitives";
-import { curriculum, pillars } from "@/content/site";
+import { kapCurriculum as curriculum, pillars } from "@/content/site";
 import { cn } from "@/lib/utils";
 
 export function SectionLabel({ children, dark = false }: { children: React.ReactNode; dark?: boolean }) {
@@ -174,10 +174,8 @@ export function Pillars() {
   );
 }
 
-/* ───────────── Curriculum: a 16-week overview bar, then the modules ───────────── */
-const MONTHS = curriculum.filter((m) => m.tag.startsWith("Month"));
-const ONGOING = curriculum.find((m) => m.tag === "Ongoing");
-const FINAL = curriculum.find((m) => m.tag === "Final");
+/* ───────────── Curriculum: the 52-week plan in 5 phases (same as the app), then the phase cards ───────────── */
+const TOTAL_WEEKS = curriculum[curriculum.length - 1]!.to;
 
 export function Curriculum() {
   return (
@@ -189,74 +187,63 @@ export function Curriculum() {
       <div className="relative mx-auto max-w-7xl px-5 sm:px-8">
         <SectionHead
           dark
-          label="The 16-week curriculum"
+          label={`The ${TOTAL_WEEKS}-week curriculum`}
           title={
             <>
-              From kitchen layout to{" "}
+              From the basics to a kitchen that{" "}
               <span className="text-bean-400">
-                signed contracts.
+                runs itself.
               </span>
             </>
           }
-          sub="A practical, month-by-month path through healthcare F&B consultancy, with business development running alongside every week."
+          sub={`${TOTAL_WEEKS} Sundays × 2 hours = ${TOTAL_WEEKS * 2} hours of live classes, in five phases: learn the industry, run the kitchen, manage it with numbers, put it on autopilot, then practise it for real.`}
         />
 
-        {/* Overview: 4 months in a row, business development under all of them, capstone at the end */}
+        {/* Overview: the five phases as one timeline, each as wide as its weeks */}
         <Reveal
           delay={0.1}
           className="mt-12 rounded-2xl border border-white/10 bg-white/[0.03] p-4 sm:mt-16 sm:p-6"
         >
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-[repeat(4,1fr)_0.8fr]">
-            {MONTHS.map((m, i) => (
-              <a
-                key={m.title}
-                href={`#module-${i + 1}`}
-                className="group rounded-2xl border border-white/10 bg-white/[0.04] p-3.5 transition-colors hover:border-bean-500/50 hover:bg-bean-600/10 sm:p-4"
-              >
-                <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-bean-400">
-                  {m.tag}
-                </div>
-                <div className="font-display mt-1 text-sm font-semibold leading-snug sm:text-base">
-                  {m.title}
-                </div>
-                <div className="mt-1 text-xs text-white/40">{m.weeks}</div>
-              </a>
-            ))}
-            {FINAL && (
-              <a
-                href="#module-6"
-                className="col-span-2 rounded-2xl bg-gradient-to-br from-bean-600 to-bean-800 p-3.5 sm:col-span-4 sm:p-4 lg:col-span-1 lg:row-span-2"
-              >
-                <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/70">
-                  {FINAL.tag} · {FINAL.weeks}
-                </div>
-                <div className="font-display mt-1 text-sm font-semibold leading-snug sm:text-base">
-                  {FINAL.title}
-                </div>
-                <div className="mt-1 text-xs text-white/70">
-                  Live project + certificate
-                </div>
-              </a>
-            )}
-            {ONGOING && (
-              <a
-                href="#module-5"
-                className="col-span-2 flex items-center justify-between gap-3 rounded-2xl border border-dashed border-white/15 px-4 py-3 text-sm sm:col-span-4"
-              >
-                <span>
-                  <span className="font-display font-semibold">
-                    {ONGOING.title}
-                  </span>
-                  <span className="text-white/45">
-                    {" "}
-                    runs alongside all 16 weeks
-                  </span>
-                </span>
-                <span className="hidden shrink-0 text-xs text-white/40 sm:block">
-                  Weeks 1–16
-                </span>
-              </a>
-            )}
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-[repeat(4,3fr)_2fr]">
+            {curriculum.map((m, i) => {
+              const last = i === curriculum.length - 1;
+              return (
+                <a
+                  key={m.title}
+                  href={`#module-${i + 1}`}
+                  className={cn(
+                    "group rounded-2xl p-3.5 transition-colors sm:p-4",
+                    last
+                      ? "col-span-2 bg-gradient-to-br from-bean-600 to-bean-800 sm:col-span-1"
+                      : "border border-white/10 bg-white/[0.04] hover:border-bean-500/50 hover:bg-bean-600/10",
+                  )}
+                >
+                  <div
+                    className={cn(
+                      "text-[11px] font-semibold uppercase tracking-[0.16em]",
+                      last ? "text-white/75" : "text-bean-400",
+                    )}
+                  >
+                    {m.tag}
+                  </div>
+                  <div className="font-display mt-1 text-sm font-semibold leading-snug sm:text-base">
+                    {m.title}
+                  </div>
+                  <div className={cn("mt-1 text-xs", last ? "text-white/70" : "text-white/40")}>
+                    {m.weeks}
+                  </div>
+                </a>
+              );
+            })}
+            <div className="col-span-2 flex items-center justify-between gap-3 rounded-2xl border border-dashed border-white/15 px-4 py-3 text-sm sm:col-span-3 lg:col-span-5">
+              <span>
+                <span className="font-display font-semibold">Every Sunday, live</span>
+                <span className="text-white/45"> · 2 hours with Q&amp;A, recorded for the portal and app</span>
+              </span>
+              <span className="hidden shrink-0 text-xs text-white/40 sm:block">
+                Weeks 1–{TOTAL_WEEKS}
+              </span>
+            </div>
           </div>
         </Reveal>
 
@@ -281,7 +268,7 @@ export function Curriculum() {
                     <span
                       className={cn(
                         "rounded-full px-3 py-1 font-semibold uppercase tracking-wider",
-                        m.tag === "Final"
+                        i === curriculum.length - 1
                           ? "bg-white text-bean-700"
                           : "bg-bean-600",
                       )}

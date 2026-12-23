@@ -92,10 +92,11 @@ class HomeController extends Controller
         $gst = $price ? (int) round($price * Payment::GST_RATE) : 0;
         // A cohort program is yours once you are in one of its batches. A self-paced course is open to every
         // signed-in student while fees are switched off (config/features.php), so it counts as yours then.
-        $owned = $user && ($program->kind === 'program'
+        // The team sees every course as open (a preview of the student side).
+        $owned = $user && ($user->isTeam() || ($program->kind === 'program'
             ? Enrollment::where('user_id', $user->id)->whereIn('status', ['active', 'completed'])
                 ->whereHas('batch', fn ($q) => $q->where('program_id', $program->id))->exists()
-            : ! config('features.fees'));
+            : ! config('features.fees')));
 
         return [
             'slug' => $program->slug,

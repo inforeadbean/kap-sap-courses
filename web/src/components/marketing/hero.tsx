@@ -11,7 +11,7 @@ import { brand } from "@/content/site";
 const FACTS = [
   { value: "20+", label: "Years running contract kitchens" },
   { value: "350+", label: "Food entrepreneurs coached" },
-  { value: "16", label: "Weeks of live classes" },
+  { value: "52", label: "Sundays of live classes" },
   { value: "4", label: "Sectors: corporate, hospitals, institutions, industries" },
 ];
 
@@ -34,11 +34,10 @@ export function Hero() {
             <span className="sm:hidden">CGR Mastery</span>
             <span className="hidden sm:inline">The CGR Mastery Program</span>
           </span>
-          <span className="hidden whitespace-nowrap lg:block">16 weeks · Live online · Hindi &amp; English</span>
+          <span className="hidden whitespace-nowrap lg:block">52 Sundays · Live online · Hindi &amp; English</span>
           <span className="flex items-center gap-2 whitespace-nowrap text-ink-950">
             <span aria-hidden className="size-1.5 bg-bean-600" />
-            <span className="sm:hidden">Batch 08 open</span>
-            <span className="hidden sm:inline">Batch 08 admissions open</span>
+            <span>Admissions open</span>
           </span>
         </motion.div>
 
@@ -65,7 +64,7 @@ export function Hero() {
 
             <motion.div {...rise(0.15)} className="mt-10 grid grid-cols-1 gap-8 border-t border-line pt-8 sm:mt-12 md:grid-cols-[1.1fr_0.9fr] md:gap-10 lg:mt-auto">
               <p className="max-w-md text-[17px] leading-relaxed text-ink-600">
-                A 16-week program by {brand.coach}. Live classes, direct mentorship and the exact playbooks behind 350+
+                A 52-week program by {brand.coach}. Live classes, direct mentorship and the exact playbooks behind 350+
                 contract food businesses in corporate, hospital, institutional and industrial catering.
               </p>
               <div className="flex flex-col gap-3">

@@ -190,7 +190,7 @@ export function ProfileView({ user, batchName, since, textSize, prefs: initialPr
           )}
 
           <Group title={T.helpMore}>
-            <LinkRow href="/student/doubts" icon={HelpCircle} label={t.nav.doubts} detail={t.shell.helpBody} />
+            <LinkRow href="/student/doubts" icon={HelpCircle} label={t.nav.doubts} detail={t.shell.helpBodyAsk} />
             <div className="flex items-start gap-3 px-4 py-4 sm:px-5">
               <RowIcon icon={Users} />
               <div className="min-w-0 flex-1 space-y-3">

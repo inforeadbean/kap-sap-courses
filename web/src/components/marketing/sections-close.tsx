@@ -168,7 +168,7 @@ export function ApplySection() {
       <div className="overflow-hidden rounded-2xl bg-ink-950 px-5 py-10 text-white sm:px-10 sm:py-14 lg:px-14 lg:py-16">
         <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-14">
           <Reveal className="lg:col-span-5">
-            <SectionLabel dark>Batch 08 admissions</SectionLabel>
+            <SectionLabel dark>Admissions open</SectionLabel>
             <h2 className="font-display mt-5 text-[clamp(2rem,4.2vw,3.25rem)] font-bold leading-[1.04] tracking-[-0.03em] text-balance">
               Your first contract is <span className="text-bean-400">closer than you think.</span>
             </h2>
@@ -240,7 +240,7 @@ export function StickyApplyBar() {
         >
           <div className="mx-auto flex max-w-lg items-center gap-3 rounded-[14px] bg-ink-950 py-2 pl-4 pr-2 text-white shadow-[0_16px_40px_-12px_rgb(0_0_0/0.55)]">
             <span className="min-w-0 flex-1 leading-tight">
-              <span className="block truncate text-sm font-semibold">Batch 08 · Admissions open</span>
+              <span className="block truncate text-sm font-semibold">Admissions open</span>
               <span className="block truncate text-xs text-white/50">We call you within 24 hours</span>
             </span>
             <MkButton href="/apply" size="md" className="shrink-0">

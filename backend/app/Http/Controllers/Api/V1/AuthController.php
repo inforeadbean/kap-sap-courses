@@ -126,7 +126,8 @@ class AuthController extends Controller
 
     /**
      * POST /auth/password/login: a student signs in with the username (or email / number) and password the team gave them.
-     * Team members use the admin login instead.
+     * A team member may sign in here too (the app has only this door): they then see the student side as a preview,
+     * every course open (see MyController::enrollments). The admin console still needs the admin login.
      */
     public function passwordLogin(PasswordLoginRequest $request): JsonResponse
     {
@@ -141,9 +142,6 @@ class AuthController extends Controller
 
         if (! $user || ! $user->password || ! $passwordOk) {
             return response()->json(['message' => 'Incorrect username or password.'], 422);
-        }
-        if ($user->isTeam()) {
-            return response()->json(['message' => 'Team members sign in from the admin login.'], 422);
         }
         $this->assertActive($user);
 

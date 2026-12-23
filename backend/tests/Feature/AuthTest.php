@@ -255,12 +255,12 @@ class AuthTest extends TestCase
         $this->postJson('/api/v1/auth/password/login', ['username' => 'nobody', 'password' => 'secret123'])->assertUnprocessable();
     }
 
-    public function test_password_login_is_for_students_not_the_team_and_not_disabled_accounts(): void
+    public function test_password_login_lets_the_team_preview_but_not_disabled_accounts(): void
     {
         User::factory()->team(Role::Admin)->create(['username' => 'boss', 'password' => 'secret123']);
         User::factory()->create(['username' => 'gone', 'password' => 'secret123', 'is_active' => false]);
 
-        $this->postJson('/api/v1/auth/password/login', ['username' => 'boss', 'password' => 'secret123'])->assertUnprocessable();
+        $this->postJson('/api/v1/auth/password/login', ['username' => 'boss', 'password' => 'secret123'])->assertOk(); // student side as a preview
         $this->postJson('/api/v1/auth/password/login', ['username' => 'gone', 'password' => 'secret123'])->assertForbidden();
     }
 

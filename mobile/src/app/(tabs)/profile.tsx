@@ -14,7 +14,7 @@ import { FEATURES } from '@/lib/features';
 import { rupees } from '@/lib/format';
 import { useT } from '@/lib/i18n';
 import { ApiError } from '@/lib/api';
-import { SITE_URL } from '@/lib/config';
+import { SITE_URL, SUPPORT_PHONE } from '@/lib/config';
 import { confirm, notify, openHelp } from '@/lib/notify';
 import { SOCIALS } from '@/lib/social';
 import { useSoundsOn } from '@/lib/sounds';
@@ -232,7 +232,7 @@ export default function Profile() {
       {/* Help and more */}
       <Group title={A.helpMore}>
         <LinkRow icon="notifications-outline" label={t.home.announcements} detail={T.noticesSub} onPress={() => router.push('/notices')} />
-        <LinkRow icon="call-outline" label={t.shell.helpBtn} detail={t.shell.helpBody} onPress={openHelp} />
+        <LinkRow icon="call-outline" label={t.shell.helpBtn} detail={SUPPORT_PHONE ? t.shell.helpBody : t.shell.helpBodyAsk} onPress={openHelp} />
         <LinkRow icon="chatbubbles-outline" label={t.nav.doubts} onPress={() => router.push('/doubts')} />
         <View style={[styles.row, { alignItems: 'flex-start', paddingVertical: 14 }]}>
           <RowIcon icon="share-social-outline" />

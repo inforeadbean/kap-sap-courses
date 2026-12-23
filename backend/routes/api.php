@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\V1\AccountController;
+use App\Http\Controllers\Api\V1\AppDownloadController;
 use App\Http\Controllers\Api\V1\Admin\AnalyticsController;
 use App\Http\Controllers\Api\V1\Admin\BatchAdminController;
 use App\Http\Controllers\Api\V1\Admin\CourseAdminController;
@@ -35,6 +36,9 @@ Route::prefix('v1')->group(function () {
     Route::get('programs', [ProgramController::class, 'index']);
     Route::get('programs/{slug}', [ProgramController::class, 'show']);
     Route::get('certificates/{code}', [CertificateController::class, 'verify'])->middleware('throttle:60,1');
+    // The Android app file, shared from the website until it is on the Play Store.
+    Route::get('app/info', [AppDownloadController::class, 'info'])->middleware('throttle:60,1');
+    Route::get('app/android', [AppDownloadController::class, 'android'])->middleware('throttle:20,1');
     Route::get('avatars/{file}', [ProfileController::class, 'show'])->where('file', '[A-Za-z0-9]{20,64}\\.(jpg|jpeg|png|webp)')->name('avatars.show');
 
     // The video bytes. Authority comes from the signature, which is only issued by /lessons/{id}/stream.

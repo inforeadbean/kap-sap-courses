@@ -44,6 +44,7 @@ export function Footer() {
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-2 px-5 sm:px-8 py-6 text-xs text-white/40 sm:flex-row">
           <span>© <Year /> {brand.company}. All rights reserved.</span>
           <span className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1">
+            <Link href="/app" className="hover:text-white">Get the app</Link>
             <Link href="/privacy" className="hover:text-white">Privacy Policy</Link>
             <Link href="/terms" className="hover:text-white">Terms of Service</Link>
             <Link href="/delete-account" className="hover:text-white">Delete account</Link>

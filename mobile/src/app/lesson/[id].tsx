@@ -565,7 +565,7 @@ function Player({ lesson, stream, completed, nextOpen, onNext, onTime, onWatched
       {!started ? (
         <View style={StyleSheet.absoluteFill}>
           <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.35)' }]} />
-          <Pressable accessibilityRole="button" accessibilityLabel={resumeAt ? P.continueFrom(mmss(resumeAt)) : P.play} onPress={() => start()} style={[StyleSheet.absoluteFill, styles.startBtn]}>
+          <Pressable accessibilityRole="button" accessibilityLabel={resumeAt ? P.continueFrom(mmss(resumeAt)) : P.play} onPress={() => start()} style={styles.startBtn}>
             <PlayBadge size="lg" />
             <View style={styles.startPill}>
               <Text style={styles.startPillText}>{resumeAt ? P.continueFrom(mmss(resumeAt)) : P.play}</Text>
@@ -723,7 +723,9 @@ const styles = StyleSheet.create({
   roundLabel: { fontFamily: font.bold, fontSize: 10, color: '#fff', marginTop: -2 },
   roundLg: { width: 64, height: 64, borderRadius: 32, backgroundColor: 'rgba(0,0,0,0.45)', alignItems: 'center', justifyContent: 'center' },
 
-  startBtn: { alignItems: 'center', justifyContent: 'center', gap: 12 },
+  // Leaves the bottom 46 px to "Start from the beginning" and the length, so on a small phone the play button and
+  // "Continue from" never sit on top of them.
+  startBtn: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 46, alignItems: 'center', justifyContent: 'center', gap: 8 },
   startPill: { backgroundColor: 'rgba(0,0,0,0.45)', borderRadius: 99, paddingHorizontal: 16, paddingVertical: 6 },
   startPillText: { fontFamily: font.bold, fontSize: 15, color: '#fff' },
   fromStart: { position: 'absolute', left: 10, bottom: 10, flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 36, paddingHorizontal: 12, borderRadius: 99, backgroundColor: 'rgba(0,0,0,0.45)' },

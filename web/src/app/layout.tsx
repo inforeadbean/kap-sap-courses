@@ -25,8 +25,10 @@ export const metadata: Metadata = {
     template: "%s · Kitchen Auto Pilot",
   },
   description:
-    "Learn to build a profitable contract food business with Bobby Singh. The 4-month CGR Mastery Program covers corporate, hospital, institutional and industrial catering.",
+    "Learn to build a profitable contract food business with Bobby Singh. The 52-week CGR Mastery Program covers corporate, hospital, institutional and industrial catering.",
   openGraph: { type: "website", siteName: "Kitchen Auto Pilot", locale: "en_IN" },
+  // iPhone "Add to Home Screen": opens full screen with this name (see app/manifest.ts and /app).
+  appleWebApp: { capable: true, title: "KAP", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {

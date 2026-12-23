@@ -56,6 +56,11 @@ function LivePath({ children }: { children: (path: string | null) => ReactNode }
 }
 
 const digits = (n: string) => n.replace(/\D/g, "");
+/** The helpline, or "" until a real number is set (never dial a placeholder). */
+const helpline = () => {
+  const d = digits(brand.whatsapp);
+  return d.length >= 10 && /[1-9]/.test(d) ? d : "";
+};
 
 export function Sidebar({ user, extra }: { user: ReactNode; extra?: ReactNode }) {
   const { t } = useT();
@@ -124,20 +129,28 @@ export function Sidebar({ user, extra }: { user: ReactNode; extra?: ReactNode })
 /** Quiet "Need help?" box at the bottom of the menu: Call and WhatsApp, always in reach. */
 function SidebarHelp() {
   const { t } = useT();
-  const phone = digits(brand.whatsapp);
+  const phone = helpline();
   const btn = "flex min-h-10 min-w-0 items-center gap-2.5 rounded-lg border border-[var(--nav-border)] bg-[var(--nav-bg)] px-3 text-sm font-medium text-[var(--nav-fg)] transition-colors hover:bg-[var(--nav-hover)]";
   return (
-    <div className="mt-4 rounded-xl border border-[var(--nav-border)] bg-[var(--nav-card)] p-3" title={t.shell.helpBody}>
+    <div className="mt-4 rounded-xl border border-[var(--nav-border)] bg-[var(--nav-card)] p-3" title={phone ? t.shell.helpBody : t.shell.helpBodyAsk}>
       <div className="flex items-center gap-2 px-0.5 text-sm font-semibold text-[var(--nav-fg)]">
         <Headset className="size-4 shrink-0 text-[var(--nav-muted)]" strokeWidth={1.75} /> {t.shell.help}
       </div>
       <div className="mt-2.5 grid gap-1.5">
-        <a href={`tel:+${phone}`} className={btn}>
-          <Phone className="size-4 shrink-0 text-[var(--nav-muted)]" strokeWidth={1.75} /> <span className="truncate">{t.shell.call}</span>
-        </a>
-        <a href={`https://wa.me/${phone}`} target="_blank" rel="noreferrer" className={btn}>
-          <MessageCircle className="size-4 shrink-0 text-emerald-600" strokeWidth={1.75} /> <span className="truncate">{t.shell.whatsapp}</span>
-        </a>
+        {phone ? (
+          <>
+            <a href={`tel:+${phone}`} className={btn}>
+              <Phone className="size-4 shrink-0 text-[var(--nav-muted)]" strokeWidth={1.75} /> <span className="truncate">{t.shell.call}</span>
+            </a>
+            <a href={`https://wa.me/${phone}`} target="_blank" rel="noreferrer" className={btn}>
+              <MessageCircle className="size-4 shrink-0 text-emerald-600" strokeWidth={1.75} /> <span className="truncate">{t.shell.whatsapp}</span>
+            </a>
+          </>
+        ) : (
+          <Link href="/student/doubts" className={btn}>
+            <MessageCircleQuestion className="size-4 shrink-0 text-[var(--nav-muted)]" strokeWidth={1.75} /> <span className="truncate">{t.nav.doubts}</span>
+          </Link>
+        )}
       </div>
     </div>
   );
@@ -151,7 +164,7 @@ export function HelpButton({ inline = false }: { inline?: boolean }) {
   const { t } = useT();
   const [open, setOpen] = useState(false);
   const boxRef = useRef<HTMLDivElement>(null);
-  const phone = digits(brand.whatsapp);
+  const phone = helpline();
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
@@ -197,17 +210,17 @@ export function HelpButton({ inline = false }: { inline?: boolean }) {
                 </span>
                 <div className="min-w-0">
                   <div className="text-base font-semibold leading-tight">{t.shell.help}</div>
-                  <p className="mt-1 text-sm leading-snug text-fg-muted">{t.shell.helpBody}</p>
+                  <p className="mt-1 text-sm leading-snug text-fg-muted">{phone ? t.shell.helpBody : t.shell.helpBodyAsk}</p>
                 </div>
               </div>
-              <div className="mt-4 grid gap-2">
+              {phone ? <div className="mt-4 grid gap-2">
                 <a href={`tel:+${phone}`} className="flex min-h-12 items-center justify-center gap-2 rounded-lg bg-bean-600 text-base font-semibold text-white transition-colors hover:bg-bean-700">
                   <Phone className="size-5" /> {t.shell.call}
                 </a>
                 <a href={`https://wa.me/${phone}`} target="_blank" rel="noreferrer" className="flex min-h-12 items-center justify-center gap-2 rounded-lg border border-line-strong text-base font-semibold text-fg transition-colors hover:bg-surface-2">
                   <MessageCircle className="size-5 text-emerald-600" /> {t.shell.whatsapp}
                 </a>
-              </div>
+              </div> : null}
               <Link
                 href="/student/doubts"
                 onClick={() => setOpen(false)}

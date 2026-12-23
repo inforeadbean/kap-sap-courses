@@ -5,7 +5,7 @@ import { Reveal, SplitWords } from "@/components/motion/primitives";
 
 export const metadata: Metadata = {
   title: "Apply for the CGR Workshop",
-  description: "Apply for Bobby Singh's 4-month CGR Food Contract Mastery Program. Our team calls you within 24 hours.",
+  description: "Apply for Bobby Singh's 52-week CGR Food Contract Mastery Program. Our team calls you within 24 hours.",
 };
 
 const steps = [

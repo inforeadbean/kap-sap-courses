@@ -17,7 +17,7 @@ const widths = (flag("widths") ?? "360,768,1024,1440").split(",").map(Number);
 const heightFor = (w) => (w < 600 ? 780 : w < 900 ? 1024 : 800);
 
 const PAGES = {
-  public: ["/", "/programs/cgr-mastery", "/apply", "/login", "/register", "/admin/login"],
+  public: ["/", "/about", "/events", "/programs/cgr-mastery", "/apply", "/app", "/login", "/register", "/admin/login"],
   student: ["/student", "/student/schedule", "/student/learn", "/student/learn/1", "/student/learn/9002", "/student/assignments", "/student/attendance", "/student/doubts", "/student/payments", "/student/profile", "/student/class/1000", "/student/class/2001"],
   admin: ["/admin", "/admin/analytics", "/admin/leads", "/admin/students", "/admin/students/100", "/admin/batches", "/admin/sessions", "/admin/courses", "/admin/courses/new", "/admin/courses/kitchen-costing/edit", "/admin/assignments", "/admin/doubts", "/admin/payments"],
 };

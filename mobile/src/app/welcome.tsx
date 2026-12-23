@@ -30,7 +30,7 @@ const SECTORS = [
 
 /** The two courses in the app. */
 const PILLARS = [
-  { letter: 'K', name: 'Kitchen Auto Pilot', detail: '4 months of video lessons: set up a kitchen that runs itself.' },
+  { letter: 'K', name: 'Kitchen Auto Pilot', detail: '52 Sundays of live classes and video lessons: set up a kitchen that runs itself.' },
   { letter: 'S', name: 'Sales Auto Pilot', detail: 'At your own pace: find, pitch and close food contracts.' },
 ];
 

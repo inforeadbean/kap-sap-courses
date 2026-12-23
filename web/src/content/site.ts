@@ -11,14 +11,16 @@ export const brand = {
   coach: "Bobby Singh",
   coachTitle: "MD, Red Bean Hospitality · Contract Food Business Coach",
   tagline: "India's academy for contract food entrepreneurs",
-  whatsapp: "+91 00000 00000", // TODO: real number
+  /** Helpline for Call / WhatsApp (NEXT_PUBLIC_SUPPORT_PHONE, digits with country code). Empty = the Help buttons offer "Ask a question" only. */
+  whatsapp: process.env.NEXT_PUBLIC_SUPPORT_PHONE ?? "",
   email: "info@redbeanhospitality.com",
 };
 
 export const nav = [
   { href: "/#program", label: "Program" },
   { href: "/#curriculum", label: "Curriculum" },
-  { href: "/#coach", label: "Coach" },
+  { href: "/about", label: "About" },
+  { href: "/events", label: "Events" },
   { href: "/#how", label: "How to join" },
   { href: "/#faq", label: "FAQ" },
 ];
@@ -27,7 +29,7 @@ export const stats = [
   { value: 20, suffix: "+", label: "Years in contract food" },
   { value: 350, suffix: "+", label: "Success stories" },
   { value: 4, suffix: "", label: "Sectors covered" },
-  { value: 16, suffix: "", label: "Weeks of live training" },
+  { value: 104, suffix: "", label: "Hours of live training" },
 ];
 
 export const sectors = ["Corporate", "Hospitals", "Institutions", "Industries"];
@@ -72,45 +74,6 @@ export const pillars = [
   },
 ];
 
-export const curriculum = [
-  {
-    tag: "Month 1",
-    weeks: "Weeks 1–4",
-    title: "Healthcare Infrastructure",
-    topics: ["Kitchen layout & zoning", "Equipment planning", "Budgeting", "Workflow design"],
-  },
-  {
-    tag: "Month 2",
-    weeks: "Weeks 5–8",
-    title: "Compliance & Standards",
-    topics: ["NABH requirements", "HACCP", "Food safety systems", "Regulatory compliance"],
-  },
-  {
-    tag: "Month 3",
-    weeks: "Weeks 9–12",
-    title: "Operations Management",
-    topics: ["Staff & rostering", "Inventory & supply chain", "Cost control", "Performance monitoring"],
-  },
-  {
-    tag: "Month 4",
-    weeks: "Weeks 13–16",
-    title: "Patient Care Integration",
-    topics: ["Clinical nutrition", "Therapeutic diets", "Patient meal service", "Quality assurance"],
-  },
-  {
-    tag: "Ongoing",
-    weeks: "Throughout",
-    title: "Business Development",
-    topics: ["Contract negotiation", "Client acquisition", "Proposals & tenders", "Scaling to new sites"],
-  },
-  {
-    tag: "Final",
-    weeks: "Capstone",
-    title: "Certification & Practice",
-    topics: ["Live project", "Case studies", "Certification assessment", "1:1 mentorship"],
-  },
-];
-
 /**
  * The app (student portal, admin console, mobile app) is called Kitchen Auto Pilot, a Red Bean Hospitality
  * product. The marketing site above keeps the Redbean Academy / CGR copy.
@@ -145,7 +108,7 @@ export const joinSteps = [
 /** Home page: who the program suits, and who it does not. */
 export const programNotFor = [
   "People looking for a get-rich-quick shortcut",
-  "Anyone who cannot give 4–6 hours a week for 16 weeks",
+  "Anyone who cannot give one Sunday class a week for a full year",
   "Those only interested in event or wedding catering",
 ];
 
@@ -158,19 +121,6 @@ export const benefits = [
   { icon: "CalendarCheck", title: "Webinars & events", body: "Industry webinars, guest experts and offline meet-ups." },
   { icon: "Flame", title: "Discipline classes", body: "Habits, routines and leadership for owners who want to scale." },
   { icon: "GraduationCap", title: "Certification", body: "Live project + assessment. Earn a verifiable Redbean certificate." },
-];
-
-/**
- * PLACEHOLDER stories — replace with real, consented success stories (managed from Filament in Phase 2).
- * Kept anonymous on purpose so nothing here can be mistaken for a genuine named review.
- */
-export const stories = [
-  { who: "Hospital F&B operator", where: "Pune", quote: "We moved two hospital contracts to cost-plus and finally know our margin every single day." },
-  { who: "Corporate cafeteria owner", where: "Gurugram", quote: "The proposal templates alone helped us close a 900-cover IT park." },
-  { who: "Industrial canteen contractor", where: "Ahmedabad", quote: "Food cost went from guesswork to a dashboard. That changed how I run the business." },
-  { who: "First-time caterer", where: "Indore", quote: "I came in with one site. The pipeline system gave me a plan for five." },
-  { who: "Institutional caterer", where: "Hyderabad", quote: "NABH and HACCP stopped being scary words. We passed our first audit clean." },
-  { who: "Family catering business", where: "Ludhiana", quote: "Discipline classes were the surprise. My team runs without me on site now." },
 ];
 
 export const faqs = [
@@ -212,7 +162,7 @@ export const programOutcomes = [
 ];
 
 export const programIncludes = [
-  { icon: "Video", text: "Weekly live classes for 16 weeks" },
+  { icon: "Video", text: "A 2-hour live class every Sunday for 52 weeks" },
   { icon: "PlayCircle", text: "Recordings of every class, watch any time" },
   { icon: "FileText", text: "Templates: costing sheets, SOPs, proposals, checklists" },
   { icon: "Crown", text: "1:1 mentorship with MD Sir (Bobby Singh)" },
@@ -225,7 +175,7 @@ export const programIncludes = [
 export const programRequirements = [
   "No prior catering experience needed. We start from the basics.",
   "A phone or computer with internet for live classes on Zoom.",
-  "About 4–6 hours a week for classes, recordings and homework.",
+  "2 hours of live class every Sunday, plus a little time in the week to try it in your kitchen.",
 ];
 
 export const programAudience = [
@@ -233,4 +183,98 @@ export const programAudience = [
   "Caterers moving from events into steady contract business",
   "First-time founders who want to enter contract food the right way",
   "Hospitality professionals planning to start their own company",
+];
+
+/* ───────────── /about and /events ─────────────
+   Facts as Bobby Singh's and Red Bean's own sites give them (bobbysingh.in, redbeanhospitality.com, Dec 2026).
+   Video titles checked against YouTube (Dec 22). Videos are on MD Sir's YouTube channel. */
+
+export const office = {
+  company: "Redbean Hospitality Pvt. Ltd.",
+  address: "SCO 526, 527, 528, 2nd Floor, TDI Taj Plaza, Sector 118, Airport Road, Mohali (SAS Nagar), Punjab 160055",
+  /** Red Bean's office line as printed on redbeanhospitality.com (not the student helpline). */
+  phone: "+91 90416 70646",
+  mapsUrl: "https://www.google.com/maps/search/?api=1&query=TDI+Taj+Plaza+Sector+118+Mohali",
+};
+
+export const aboutIntroVideo = { id: "uWqsIpF4el0", title: "Bobby Singh introduction video" };
+
+export const aboutTimeline = [
+  { year: "2005", title: "Red Bean Hospitality is born", body: "Bobby Singh founds Red Bean as a contract kitchen and café management company, after years in food and beverage." },
+  { year: "Cost-plus", title: "A model clients can see into", body: "Instead of a fixed plate rate, clients pay the real cost plus an agreed fee. Hospitals, schools and factories save money and still get better food, so they stay for years." },
+  { year: "Pan India", title: "From Srinagar to Chennai", body: "The same systems now run kitchens and cafés for hospitals, colleges, offices and factories across India." },
+  { year: "350+", title: "Coaching others to do it", body: "Bobby Singh starts training people to build their own contract food companies. More than 350 setups later, that coaching becomes the CGR program and Kitchen Auto Pilot." },
+  { year: "TV", title: "On Shark Tank India", body: "India’s first contract food industry professional on Shark Tank India, showing what this quiet business can do." },
+];
+
+export const expertise = [
+  { title: "Project mobilisation", body: "Opening a new kitchen on time and on budget: people, equipment and supplies lined up before day one." },
+  { title: "Scaling to many sites", body: "Going from one unit to many cities without losing quality, with the same systems in every kitchen." },
+  { title: "Operations and supply chain", body: "Lean daily routines and smart buying that cut waste and keep service steady." },
+  { title: "Menu planning", body: "Menus chosen on data: what people eat, what it costs, and what keeps them healthy." },
+  { title: "Kitchen design", body: "Layouts that make the most of small spaces, with the right equipment and safe workflow." },
+  { title: "Costing and contracts", body: "Budgets, pricing and performance-based contracts that keep a kitchen profitable for years." },
+  { title: "Hygiene and compliance", body: "Food safety systems built to hospital standards (NABH, FSSAI) that pass audits." },
+  { title: "Client relationships", body: "Transparent reporting and trust, so clients renew instead of re-tendering." },
+];
+
+export const redbeanNumbers = [
+  { value: "2005", label: "Founded by Bobby Singh" },
+  { value: "500+", label: "Corporate and institutional clients" },
+  { value: "1M+", label: "Meals prepared and served" },
+  { value: "100%", label: "Quality and hygiene commitment" },
+];
+
+export const redbeanServices = [
+  { title: "Healthcare", body: "In-house hospital kitchens and cafés for patients, attendants, staff and doctors, on the cost-plus model." },
+  { title: "Education", body: "Messes, hostels and campus cafeterias for schools, colleges and medical colleges, with balanced menus." },
+  { title: "Corporate", body: "Employee dining and cafés for offices, with tighter cost control and better food." },
+  { title: "Industries", body: "Bulk kitchens for factories and plants: shift meals, cooked fresh, at a lower cost per plate." },
+];
+
+export const redbeanProcess = [
+  { title: "Site visit and audit", body: "We study the kitchen, the people it feeds and what it costs today." },
+  { title: "Custom proposal", body: "A cost-plus proposal with the savings we expect to deliver." },
+  { title: "Agreement and setup", body: "Kitchen design, equipment sourcing and staff planning." },
+  { title: "Staff deployment", body: "Chefs, kitchen staff and an F&B manager from our verified pool." },
+  { title: "Go live", body: "Standard menus, hygiene routines and digital tracking from the first meal." },
+  { title: "Monthly reporting", body: "Cost reports, quality audits and a savings summary every month." },
+];
+
+export const awardVideo = { id: "wTrqwERrCrE", title: "Red Bean wins three healthcare awards at the Six Sigma Healthcare Excellence Awards 2024" };
+
+export const latestEvent = {
+  title: "Mega Contract Kitchen Event 2026",
+  date: "18 December 2026",
+  place: "Lemon Tree Hotel, Lucknow",
+  body: "Northern India’s biggest contract food business event. From hospitals to factories: how kitchen contracts work, and how to build your own company instead of working for someone else’s.",
+};
+
+export const pastEvents = [
+  { id: "ahYmg6lXnw0", title: "Chandigarh event: CGP", date: "15 April 2025", place: "Chandigarh", role: "Keynote speaker" },
+  { id: "bOgLj3yudBs", title: "Redbean Hospitality event", date: "15 March 2024", place: "Radisson Blu, Delhi", role: "Keynote speaker" },
+  { id: "qQtA2BEBBJs", title: "Business Development Programme", date: "15 February 2021", place: "Park Plaza, Zirakpur, Punjab", role: "Keynote speaker" },
+];
+
+export const mediaVideos = [
+  { id: "wTrqwERrCrE", title: "Three healthcare awards at Six Sigma 2024", body: "Bobby Singh and Red Bean honoured three times at the Six Sigma Healthcare Excellence Awards 2024." },
+  { id: "QlPmkRyv8AI", title: "RBC journey: 7 days with Bobby Sir", body: "A new Redbean Consultant spends seven days with Bobby Sir, learning the hospital kitchen and café business first-hand." },
+  { id: "KQUfrm3Z714", title: "Transforming hospital dining", body: "Inside the hospital kitchens and cafés Red Bean has run for 20+ years." },
+  { id: "FEHqqPTUx-M", title: "Associate feedback: Gurmeet Singh", body: "A Red Bean associate on his success with hospital kitchens and cafés." },
+];
+
+/** Real partner videos from the channel (same list as the app Home, backend/config/home.php). */
+export const partnerStories = [
+  { id: "_Y-FwLxOzIs", name: "Ganga Shahi ji", line: "Salary se aage: Salary + Royalty as a Redbean partner" },
+  { id: "0jtO60_l398", name: "Gurmeet Singh ji", line: "Sahi platform, bright future: hospital kitchens and cafés" },
+  { id: "rHiT_QBzdcg", name: "Dhiraj ji", line: "Hospitality job se partnership tak: a ₹2.5 lakh success story" },
+  { id: "3jPx0ZC5se4", name: "Anand Kumar Yadav ji", line: "11 years with Redbean: 3 kitchens, 16 workers and his dream car" },
+  { id: "HNZscHPFDZM", name: "Maninder ji", line: "1 mahine ki jaanch-padtaal, phir Redbean kyon chuna" },
+];
+
+export const speakingTopics = [
+  "Building a contract food company from zero",
+  "Hospital kitchens and cafés: the cost-plus model",
+  "Entrepreneurship in the healthcare sector",
+  "Food safety and NABH-ready kitchens",
 ];
