@@ -1,7 +1,7 @@
 "use server";
 
 import { z } from "zod";
-import { apiFetch, isMock } from "../api/client";
+import { ApiError, apiFetch, isMock } from "../api/client";
 import { requireUser } from "../api/data";
 import { nextId, store, doubtRows } from "../api/mock-store";
 import type { ActionResult, BillingProfile, Doubt, DoubtCategory, ReminderPrefs, Submission } from "../types";
@@ -95,7 +95,42 @@ export async function saveReminderPrefs(prefs: ReminderPrefs): Promise<ActionRes
   }
 }
 
-/** "Buy now": tells our team (a lead) and says a secure payment link will follow. Razorpay checkout replaces this later. */
+export type CheckoutOrder = {
+  orderId: string;
+  keyId: string;
+  amountPaise: number;
+  currency: "INR";
+  course: string;
+  batch: string | null;
+  testMode: boolean;
+  prefill: { name?: string; email?: string; contact?: string };
+};
+
+/** Pay on the website: a Razorpay order for the course price + GST (Laravel CheckoutController). */
+export async function startCheckout(slug: string): Promise<ActionResult<CheckoutOrder>> {
+  await requireUser();
+  if (!/^[a-z0-9-]+$/.test(slug)) return { ok: false, error: "Course not found." };
+  if (isMock) return { ok: false, error: "Online payment needs the live server." };
+  try {
+    return { ok: true, data: await apiFetch<CheckoutOrder>(`/checkout/${slug}/order`, { method: "POST" }) };
+  } catch (e) {
+    return { ok: false, error: e instanceof ApiError ? e.message : "Couldn't start the payment. Please try again." };
+  }
+}
+
+/** After Razorpay Checkout says paid: Laravel checks the signature and the payment, then opens the course. */
+export async function confirmCheckout(input: { orderId: string; paymentId: string; signature: string }): Promise<ActionResult<{ slug: string; kind: "program" | "short" }>> {
+  await requireUser();
+  const ok = (v: unknown, max: number) => typeof v === "string" && v.length > 0 && v.length <= max && /^[A-Za-z0-9_]+$/.test(v);
+  if (!ok(input.orderId, 60) || !ok(input.paymentId, 60) || !ok(input.signature, 200)) return { ok: false, error: "This payment could not be confirmed." };
+  try {
+    return { ok: true, data: await apiFetch(`/checkout/verify`, { method: "POST", body: JSON.stringify(input) }) };
+  } catch (e) {
+    return { ok: false, error: e instanceof ApiError ? e.message : "Couldn't confirm the payment. Please call us." };
+  }
+}
+
+/** "Buy now" without online payment: tells our team (a lead) and says a secure payment link will follow. */
 export async function buyCourse(slug: string): Promise<ActionResult<{ message: string }>> {
   await requireUser();
   if (!/^[a-z0-9-]+$/.test(slug)) return { ok: false, error: "Course not found." };

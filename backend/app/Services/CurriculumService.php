@@ -41,6 +41,7 @@ class CurriculumService
                     'durationSec' => $l->duration_sec,
                     'order' => $l->sort,
                     'isPreview' => $l->is_preview,
+                    'week' => $l->week,
                     'watchedSec' => $p?->watched_sec ?? 0,
                     'completed' => (bool) $p?->completed_at,
                     'locked' => $this->isLocked($l, $currentWeek),

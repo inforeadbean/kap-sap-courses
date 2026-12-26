@@ -9,6 +9,8 @@ use App\Models\Lead;
 use App\Models\LessonProgress;
 use App\Models\Payment;
 use App\Models\Program;
+use App\Models\RazorpayOrder;
+use App\Services\Razorpay;
 use App\Models\User;
 use App\Services\Community;
 use Illuminate\Http\JsonResponse;
@@ -96,7 +98,7 @@ class HomeController extends Controller
         $owned = $user && ($user->isTeam() || ($program->kind === 'program'
             ? Enrollment::where('user_id', $user->id)->whereIn('status', ['active', 'completed'])
                 ->whereHas('batch', fn ($q) => $q->where('program_id', $program->id))->exists()
-            : ! config('features.fees')));
+            : ! config('features.fees') || RazorpayOrder::where('user_id', $user->id)->where('program_id', $program->id)->where('status', 'paid')->exists()));
 
         return [
             'slug' => $program->slug,
@@ -120,6 +122,8 @@ class HomeController extends Controller
                 'seatsLeft' => max(0, $batch->seats - $batch->enrollments_count),
             ] : null,
             'owned' => $owned,
+            // The website can take the payment itself (Razorpay keys set); otherwise Buy now sends an enquiry.
+            'payOnline' => ! $owned && $price > 0 && app(Razorpay::class)->enabled(),
         ];
     }
 

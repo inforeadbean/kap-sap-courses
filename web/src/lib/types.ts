@@ -81,6 +81,8 @@ export interface Lesson {
   durationSec: number;
   order: number;
   isPreview: boolean;
+  /** Week of a cohort program in which the lesson opens (null = with its part, or by `releaseAt`). */
+  week?: number | null;
   /** Seconds watched by the current user. */
   watchedSec: number;
   completed: boolean;
@@ -458,6 +460,8 @@ export interface CatalogCourse {
   total: number | null;
   nextBatch: { name: string; startDate: string; seatsLeft: number } | null;
   owned: boolean;
+  /** The website takes the payment itself (Razorpay); false = Buy now sends an enquiry to our team. */
+  payOnline?: boolean;
 }
 
 export interface CatalogDetails extends CatalogCourse {

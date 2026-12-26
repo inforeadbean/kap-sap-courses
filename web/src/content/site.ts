@@ -11,8 +11,8 @@ export const brand = {
   coach: "Bobby Singh",
   coachTitle: "MD, Red Bean Hospitality · Contract Food Business Coach",
   tagline: "India's academy for contract food entrepreneurs",
-  /** Helpline for Call / WhatsApp (NEXT_PUBLIC_SUPPORT_PHONE, digits with country code). Empty = the Help buttons offer "Ask a question" only. */
-  whatsapp: process.env.NEXT_PUBLIC_SUPPORT_PHONE ?? "",
+  /** Helpline for Call / WhatsApp: the office number +91 90416 70646 (user's call, Dec 24). NEXT_PUBLIC_SUPPORT_PHONE (digits with country code) overrides it. */
+  whatsapp: (process.env.NEXT_PUBLIC_SUPPORT_PHONE || "919041670646").replace(/\D/g, ""),
   email: "info@redbeanhospitality.com",
 };
 

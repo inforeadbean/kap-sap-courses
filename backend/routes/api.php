@@ -7,11 +7,13 @@ use App\Http\Controllers\Api\V1\Admin\BatchAdminController;
 use App\Http\Controllers\Api\V1\Admin\CourseAdminController;
 use App\Http\Controllers\Api\V1\Admin\DoubtAdminController;
 use App\Http\Controllers\Api\V1\Admin\LeadAdminController;
+use App\Http\Controllers\Api\V1\Admin\LessonAdminController;
 use App\Http\Controllers\Api\V1\Admin\PaymentAdminController;
 use App\Http\Controllers\Api\V1\Admin\SessionAdminController;
 use App\Http\Controllers\Api\V1\Admin\StudentAdminController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\CertificateController;
+use App\Http\Controllers\Api\V1\CheckoutController;
 use App\Http\Controllers\Api\V1\Community\ChatController;
 use App\Http\Controllers\Api\V1\Community\CoachController;
 use App\Http\Controllers\Api\V1\Community\CommentController;
@@ -39,6 +41,8 @@ Route::prefix('v1')->group(function () {
     // The Android app file, shared from the website until it is on the Play Store.
     Route::get('app/info', [AppDownloadController::class, 'info'])->middleware('throttle:60,1');
     Route::get('app/android', [AppDownloadController::class, 'android'])->middleware('throttle:20,1');
+    // Razorpay tells us about payments here (signature checked inside).
+    Route::post('webhooks/razorpay', [CheckoutController::class, 'webhook'])->middleware('throttle:120,1');
     Route::get('avatars/{file}', [ProfileController::class, 'show'])->where('file', '[A-Za-z0-9]{20,64}\\.(jpg|jpeg|png|webp)')->name('avatars.show');
 
     // The video bytes. Authority comes from the signature, which is only issued by /lessons/{id}/stream.
@@ -138,6 +142,9 @@ Route::prefix('v1')->group(function () {
         Route::get('home', [HomeController::class, 'index']);
         Route::get('home/courses/{slug}', [HomeController::class, 'show']);
         Route::post('home/courses/{slug}/buy', [HomeController::class, 'buy'])->middleware('throttle:10,1');
+        // Buy a course on the website with Razorpay (the app keeps the enquiry above).
+        Route::post('checkout/{slug}/order', [CheckoutController::class, 'order'])->middleware('throttle:10,1');
+        Route::post('checkout/verify', [CheckoutController::class, 'verify'])->middleware('throttle:30,1');
 
         Route::get('events', [EventController::class, 'index']);
         Route::get('events/{id}', [EventController::class, 'show'])->whereNumber('id');
@@ -191,6 +198,14 @@ Route::prefix('v1')->group(function () {
                 Route::post('courses', [CourseAdminController::class, 'store']);
                 Route::patch('courses/{slug}', [CourseAdminController::class, 'update']);
                 Route::delete('courses/{slug}', [CourseAdminController::class, 'destroy']);
+
+                // Course content: lessons and their videos (uploaded in pieces, see LessonAdminController).
+                Route::post('uploads', [LessonAdminController::class, 'start'])->middleware('throttle:30,1');
+                Route::put('uploads/{id}', [LessonAdminController::class, 'chunk'])->where('id', '[A-Za-z0-9]{32}');
+                Route::post('uploads/{id}/finish', [LessonAdminController::class, 'finish'])->where('id', '[A-Za-z0-9]{32}');
+                Route::delete('uploads/{id}', [LessonAdminController::class, 'cancel'])->where('id', '[A-Za-z0-9]{32}');
+                Route::patch('lessons/{id}', [LessonAdminController::class, 'update'])->whereNumber('id');
+                Route::delete('lessons/{id}', [LessonAdminController::class, 'destroy'])->whereNumber('id');
 
                 Route::get('payments', [PaymentAdminController::class, 'index']);
                 Route::post('payments', [PaymentAdminController::class, 'store']);

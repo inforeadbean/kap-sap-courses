@@ -14,3 +14,12 @@ Schedule::command('sanctum:prune-expired --hours=24')->daily();
 
 // A consistent copy of the SQLite database every night at 03:00 India time (21:30 UTC); the last 14 are kept.
 Schedule::command('app:backup-db')->dailyAt('21:30');
+
+// Video uploads from Admin → Course content that were never finished (the tab was closed): pieces older than 2 days go.
+Schedule::call(function () {
+    foreach (glob(storage_path('app/private/uploads/*.part')) ?: [] as $file) {
+        if (filemtime($file) < now()->subDays(2)->getTimestamp()) {
+            @unlink($file);
+        }
+    }
+})->name('clear-stale-uploads')->dailyAt('21:45');

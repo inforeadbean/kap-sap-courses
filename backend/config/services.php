@@ -44,6 +44,14 @@ return [
     ],
 
 
+    // Course checkout on the website (App\Services\Razorpay). Off until both keys are set; rzp_test_ keys take test payments.
+    'razorpay' => [
+        'key_id' => env('RAZORPAY_KEY_ID'),
+        'key_secret' => env('RAZORPAY_KEY_SECRET'),
+        // Dashboard → Webhooks → secret, for POST /api/v1/webhooks/razorpay (events payment.captured, order.paid).
+        'webhook_secret' => env('RAZORPAY_WEBHOOK_SECRET'),
+    ],
+
     // "Continue with Google" on the web sign in and create account screens. Off until GOOGLE_CLIENT_ID is set.
     'google' => [
         'client_id' => env('GOOGLE_CLIENT_ID'),

@@ -5,6 +5,8 @@
 #   bash infra/deploy-kap.sh                deploy the committed code (HEAD)
 #   bash infra/deploy-kap.sh --videos       also upload the KAP class 1 videos and seed their lessons
 #   bash infra/deploy-kap.sh --apk=FILE     also put this Android APK behind kitchenfoodconsultant.in/app (Download the app)
+#   bash infra/deploy-kap.sh --env=RAZORPAY_KEY_ID=rzp_test_xxx --env=RAZORPAY_KEY_SECRET=xxx
+#                                           also set these keys in the server Laravel .env (a copy is kept first)
 #
 # Needs the SSH alias `redbean-vps` (key ~/.ssh/redbean_vps). The server is shared with other live sites: this script
 # only touches /home/redbean/kap-api, /home/redbean/kap-web, the PM2 app kap-web, php8.4-fpm and one cron line.
@@ -19,12 +21,19 @@ SITE=https://kitchenfoodconsultant.in
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 VIDEOS=("$ROOT/backend/storage/app/private/videos/kap-class1-a.mp4" "$ROOT/backend/storage/app/private/videos/kap-class1-b.mp4")
 
-DRY=0; WITH_VIDEOS=0; APK=""
+DRY=0; WITH_VIDEOS=0; APK=""; ENVS=()
+# Keys --env may set in the server .env (nothing else, so a typo cannot break the site).
+ENV_ALLOWED="RAZORPAY_KEY_ID RAZORPAY_KEY_SECRET RAZORPAY_WEBHOOK_SECRET FEATURE_FEES BREVO_API_KEY OTP_MAIL_FROM OTP_DRIVER"
 for a in "$@"; do
   case "$a" in
     --dry-run) DRY=1 ;;
     --videos) WITH_VIDEOS=1 ;;
     --apk=*) APK=${a#--apk=} ;;
+    --env=*)
+      kv=${a#--env=}; k=${kv%%=*}; v=${kv#*=}
+      case " $ENV_ALLOWED " in *" $k "*) ;; *) echo "--env: $k is not one of: $ENV_ALLOWED" >&2; exit 2 ;; esac
+      [[ "$v" =~ ^[A-Za-z0-9_.@-]+$ ]] || { echo "--env: the value of $k has characters this script does not pass on" >&2; exit 2; }
+      ENVS+=("$k=$v") ;;
     *) echo "Unknown option: $a" >&2; exit 2 ;;
   esac
 done
@@ -64,6 +73,8 @@ if [ -n "$APK" ]; then
   run scp -q "$APK" "$HOST:/tmp/kitchen-auto-pilot.apk"
 fi
 WITH_APK=$([ -n "$APK" ] && echo 1 || echo 0)
+# KEY=VALUE lines for the server .env, one per line (values were checked above, so they need no quoting).
+ENV_LINES=$(printf "%s\n" "${ENVS[@]+"${ENVS[@]}"}")
 
 step "Server: Laravel, then the website"
 REMOTE=$(cat <<EOS
@@ -88,12 +99,26 @@ if [ "\$WITH_APK" = 1 ]; then
   \$SUDO chown -R redbean:redbean \$API/storage/app/private/app
 fi
 
+if [ -n "$ENV_LINES" ]; then
+  echo "  settings in .env (copy kept as .env.bak-before-deploy-env)"
+  \$AS "cp \$API/.env \$API/.env.bak-before-deploy-env"
+  while IFS= read -r kv; do
+    [ -n "\$kv" ] || continue
+    k=\${kv%%=*}
+    \$AS "grep -v '^\$k=' \$API/.env > \$API/.env.new" </dev/null
+    # The value goes in through stdin (printf is built in), so it never shows in the server process list.
+    printf '%s\n' "\$kv" | \$AS "cat >> \$API/.env.new && chmod 600 \$API/.env.new && mv \$API/.env.new \$API/.env"
+    echo "    \$k set"
+  done <<'ENVEOF'
+$ENV_LINES
+ENVEOF
+fi
+
 echo "  Laravel"
 \$AS "cd \$API && tar -xzf /tmp/kap-api.tar.gz && composer install --no-dev -o --no-interaction && php8.4 artisan migrate --force"
-if [ -f \$API/storage/app/private/videos/kap-class1-a.mp4 ] && [ -f \$API/storage/app/private/videos/kap-class1-b.mp4 ]; then
+# Only with --videos: later runs must not bring back a class-1 lesson the team deleted or replaced in Admin.
+if [ "\$WITH_VIDEOS" = 1 ]; then
   \$AS "cd \$API && php8.4 artisan db:seed --class=KapLessonsSeeder --force"
-else
-  echo "  (class 1 videos not on the server yet: lessons not seeded; run again with --videos)"
 fi
 \$AS "cd \$API && php8.4 artisan config:cache && php8.4 artisan route:cache"
 \$SUDO systemctl reload php8.4-fpm
@@ -124,6 +149,7 @@ else
     printf '  %-16s %s\n' "$p" "$(curl -s -o /dev/null --max-time 30 -w '%{http_code}' "$SITE$p")"
   done
   printf '  %-16s %s (401 = route exists)\n' "DELETE my/account" "$(curl -s -o /dev/null --max-time 30 -X DELETE -H 'Accept: application/json' -w '%{http_code}' "$SITE/api/v1/my/account")"
+  printf '  %-16s %s (400 = route exists)\n' "Razorpay webhook" "$(curl -s -o /dev/null --max-time 30 -X POST -H 'Accept: application/json' -w '%{http_code}' "$SITE/api/v1/webhooks/razorpay")"
 fi
 echo
 echo "Done."

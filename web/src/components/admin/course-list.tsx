@@ -78,7 +78,7 @@ export function CourseList({ courses, serverNow, highlight }: { courses: Course[
                 <div className="flex items-center gap-2">
                   <CalendarRange className="size-4 shrink-0 text-fg-muted" />
                   <dt className="sr-only">Dates</dt>
-                  <dd>{c.startsAt && c.endsAt ? `${fmtDate(c.startsAt)} – ${fmtDate(c.endsAt)}` : "Self-paced, no end date"}</dd>
+                  <dd>{c.kind === "program" ? `${Math.max(0, ...c.modules.map((m) => m.weekTo ?? 0))} weeks · runs in batches` : c.startsAt && c.endsAt ? `${fmtDate(c.startsAt)} – ${fmtDate(c.endsAt)}` : "Self-paced, no end date"}</dd>
                 </div>
                 <div className="flex items-center gap-2">
                   <Layers className="size-4 shrink-0 text-fg-muted" />
@@ -97,7 +97,7 @@ export function CourseList({ courses, serverNow, highlight }: { courses: Course[
                 <div className="flex items-center gap-2">
                   <UserRound className="size-4 shrink-0 text-fg-muted" />
                   <dt className="sr-only">Coach</dt>
-                  <dd className="truncate">{c.coach.name}</dd>
+                  <dd className="truncate">{c.coach?.name ?? "Not set"}</dd>
                 </div>
               </dl>
               <div className="mt-auto flex flex-wrap gap-1.5 pt-5">

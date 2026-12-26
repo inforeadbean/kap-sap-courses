@@ -1,4 +1,4 @@
-# Google Play: Kitchen Auto Pilot
+# Google Play: KAP (Kitchen Auto Pilot)
 
 Everything to paste into the Play Console for the first release. Images are in `graphics/`.
 Check every answer against the app before you submit: the forms are a legal declaration by the account owner.
@@ -7,7 +7,7 @@ Check every answer against the app before you submit: the forms are a legal decl
 
 | Field | Value |
 |---|---|
-| App name (max 30) | Kitchen Auto Pilot |
+| App name (max 30) | KAP |
 | Default language | English (India), en-IN |
 | App or game | App |
 | Free or paid | Free (courses are sold outside the app, see section 6) |
@@ -17,7 +17,7 @@ Check every answer against the app before you submit: the forms are a legal decl
 | Website | https://kitchenfoodconsultant.in |
 | Privacy policy | https://kitchenfoodconsultant.in/privacy |
 | Account deletion link | https://kitchenfoodconsultant.in/delete-account |
-| Package name | com.redbeanhospitality.kitchenautopilot (can never change after the first upload: confirm it first) |
+| Package name | com.redbeanhospitality.kitchenautopilot (confirmed by the user on Dec 24, 2026; can never change after the first upload) |
 
 ## 2. Store listing, English
 
@@ -30,7 +30,7 @@ Bobby Singh's contract food courses: live classes, video lessons, certificates.
 **Full description** (max 4000):
 
 ```
-Kitchen Auto Pilot is the student app for the contract food business courses of Bobby Singh, MD of Red Bean Hospitality.
+KAP (Kitchen Auto Pilot) is the student app for the contract food business courses of Bobby Singh, MD of Red Bean Hospitality.
 
 Learn how to set up, run and grow kitchens for hospitals, corporate offices, institutions and industries, step by step, until your kitchen runs itself.
 
@@ -68,7 +68,7 @@ Need help? Write to info@redbeanhospitality.com.
 **Full description:**
 
 ```
-Kitchen Auto Pilot, Red Bean Hospitality के MD बॉबी सिंह के कॉन्ट्रैक्ट फ़ूड बिज़नेस कोर्स का स्टूडेंट ऐप है।
+KAP (Kitchen Auto Pilot), Red Bean Hospitality के MD बॉबी सिंह के कॉन्ट्रैक्ट फ़ूड बिज़नेस कोर्स का स्टूडेंट ऐप है।
 
 हॉस्पिटल, कॉर्पोरेट ऑफ़िस, संस्थान और इंडस्ट्री के लिए किचन सेट करना, चलाना और बढ़ाना सीखें, क़दम दर क़दम, जब तक आपका किचन अपने आप न चलने लगे।
 

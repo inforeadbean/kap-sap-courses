@@ -7,7 +7,8 @@ import { useState, useTransition } from "react";
 import { ArrowLeft, ArrowRight, Award, BookOpen, Check, Layers, Loader2, MessageCircleQuestion, Play, PlayCircle, Users } from "lucide-react";
 import { toast } from "sonner";
 import { useT } from "@/components/i18n";
-import { buyCourse } from "@/lib/actions/student";
+import { useRouter } from "next/navigation";
+import { buyCourse, confirmCheckout, startCheckout } from "@/lib/actions/student";
 import { DEFAULT_COVER } from "@/lib/course-covers";
 import type { CatalogCourse, CatalogDetails } from "@/lib/types";
 import { cn, formatINR, secondsLabel } from "@/lib/utils";
@@ -16,6 +17,26 @@ import { Bar, PageHeader, Segmented, SearchBox, ShowMore, btnPrimary, btnSeconda
 const EASE = [0.16, 1, 0.3, 1] as const;
 const clock = (sec: number) => (sec >= 3600 ? secondsLabel(sec) : `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, "0")}`);
 const learnHref = (c: Pick<CatalogCourse, "slug">) => `/student/learn?course=${c.slug}`;
+
+type RazorpayResult = { razorpay_payment_id: string; razorpay_order_id: string; razorpay_signature: string };
+type RazorpayInstance = { open: () => void; on: (event: string, cb: () => void) => void };
+declare global {
+  interface Window {
+    Razorpay?: new (options: Record<string, unknown>) => RazorpayInstance;
+  }
+}
+
+/** Razorpay Checkout's script, loaded the first time someone pays. */
+function loadRazorpay(): Promise<boolean> {
+  if (window.Razorpay) return Promise.resolve(true);
+  return new Promise((resolve) => {
+    const s = document.createElement("script");
+    s.src = "https://checkout.razorpay.com/v1/checkout.js";
+    s.onload = () => resolve(!!window.Razorpay);
+    s.onerror = () => resolve(false);
+    document.body.appendChild(s);
+  });
+}
 
 export type CourseProgress = { done: number; total: number; started: boolean; coach: string | null };
 type Pane = "all" | "mine" | "shop";
@@ -195,14 +216,50 @@ function CourseCard({ c, p, wide }: { c: CatalogCourse; p?: CourseProgress; wide
 export function CourseDetailsView({ c }: { c: CatalogDetails }) {
   const { t } = useT();
   const T = t.courses;
+  const router = useRouter();
   const [ask, setAsk] = useState(false);
+  const [testMode, setTestMode] = useState(false);
   const [pending, start] = useTransition();
-  const buy = () =>
+  const enquire = () =>
     start(async () => {
       const res = await buyCourse(c.slug);
       setAsk(false);
       if (res.ok) toast.success(T.requested, { description: res.data.message });
       else toast.error(res.error);
+    });
+  // Razorpay Checkout on the website: order → Razorpay window → our server confirms → the course opens.
+  const pay = () =>
+    start(async () => {
+      const order = await startCheckout(c.slug);
+      if (!order.ok) return void toast.error(order.error);
+      setTestMode(order.data.testMode);
+      if (!(await loadRazorpay())) return void toast.error(T.payFailed);
+      const result = await new Promise<RazorpayResult | null>((resolve) => {
+        const rzp = new window.Razorpay!({
+          key: order.data.keyId,
+          order_id: order.data.orderId,
+          amount: order.data.amountPaise,
+          currency: order.data.currency,
+          name: "KAP · Kitchen Auto Pilot",
+          description: order.data.batch ? `${order.data.course} · ${order.data.batch}` : order.data.course,
+          image: "/app-icons/icon-192.png",
+          prefill: order.data.prefill,
+          theme: { color: "#d1242a" },
+          handler: (r: RazorpayResult) => resolve(r),
+          modal: { ondismiss: () => resolve(null) },
+        });
+        rzp.on("payment.failed", () => toast.error(T.payFailed));
+        setAsk(false);
+        rzp.open();
+      });
+      if (!result) return;
+      const toastId = toast.loading(T.paying);
+      const done = await confirmCheckout({ orderId: result.razorpay_order_id, paymentId: result.razorpay_payment_id, signature: result.razorpay_signature });
+      toast.dismiss(toastId);
+      if (!done.ok) return void toast.error(done.error);
+      toast.success(T.paid);
+      router.push(learnHref(c));
+      router.refresh();
     });
   const blocks: { title: string; items: string[] }[] = [
     { title: T.learnTitle, items: c.learn },
@@ -319,13 +376,14 @@ export function CourseDetailsView({ c }: { c: CatalogDetails }) {
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => !pending && setAsk(false)} className="fixed inset-0 z-[70] bg-ink-950/50 backdrop-blur-sm" />
             <motion.div role="dialog" aria-modal initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 16 }} className="fixed inset-x-4 top-1/2 z-[71] mx-auto max-w-md -translate-y-1/2 rounded-xl border border-line bg-surface p-6 shadow-xl">
               <h2 className="text-lg font-semibold text-fg">{T.confirmTitle(c.title)}</h2>
-              <p className="mt-2 text-base text-fg-muted">{T.confirmBody(c.total ? formatINR(c.total) : "")}</p>
+              <p className="mt-2 text-base text-fg-muted">{(c.payOnline ? T.payBody : T.confirmBody)(c.total ? formatINR(c.total) : "")}</p>
+              {c.payOnline && testMode && <p className="mt-2 text-sm font-medium text-amber-700">{T.payTest}</p>}
               <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
                 <button onClick={() => setAsk(false)} disabled={pending} className={btnSecondary}>
                   {T.cancel}
                 </button>
-                <button onClick={buy} disabled={pending} className={btnPrimary}>
-                  {pending && <Loader2 className="size-4 animate-spin" />} {T.confirmYes}
+                <button onClick={c.payOnline ? pay : enquire} disabled={pending} className={btnPrimary}>
+                  {pending && <Loader2 className="size-4 animate-spin" />} {c.payOnline ? T.payYes : T.confirmYes}
                 </button>
               </div>
             </motion.div>
