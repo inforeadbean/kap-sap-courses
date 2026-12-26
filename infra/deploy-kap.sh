@@ -135,7 +135,8 @@ EOS
 if [ "$DRY" = 1 ]; then
   printf '%s\n' "$REMOTE" | sed 's/^/  [dry-run on server] /'
 else
-  ssh "$HOST" 'bash -s' <<<"$REMOTE"
+  # Run from a file with empty stdin: with "bash -s", composer / npm / sudo could swallow the remaining steps.
+  ssh "$HOST" 'f=$(mktemp) && cat > "$f" && { r=0; bash "$f" </dev/null || r=$?; rm -f "$f"; exit $r; }' <<<"$REMOTE"
 fi
 
 step "Check the live site"
