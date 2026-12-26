@@ -69,6 +69,12 @@ export function Navbar() {
           </ul>
 
           <div className="flex items-center gap-2 sm:gap-5">
+            <Link
+              href="/app"
+              className={cn("hidden whitespace-nowrap text-[15px] font-medium transition-colors xl:block", light ? "text-ink-600 hover:text-ink-950" : "text-white/75 hover:text-white")}
+            >
+              Get the app
+            </Link>
             {!SITE_ONLY && <Link
               href="/login"
               className={cn("hidden text-[15px] font-medium transition-colors sm:block", light ? "text-ink-600 hover:text-ink-950" : "text-white/75 hover:text-white")}
@@ -99,17 +105,18 @@ export function Navbar() {
       <AnimatePresence>
         {open && (
           <motion.div
-            className="fixed inset-0 z-40 bg-ink-950 text-white lg:hidden"
+            data-lenis-prevent
+            className="fixed inset-0 z-40 overflow-y-auto bg-ink-950 text-white lg:hidden"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.25 }}
           >
-            <div className="flex h-full flex-col justify-between px-5 pb-10 pt-28 sm:px-8">
+            <div className="flex min-h-full flex-col justify-between gap-6 px-5 pb-8 pt-24 sm:px-8">
               <ul className="divide-y divide-white/10 border-y border-white/10">
-                {[...nav, ...(SITE_ONLY ? [] : [{ href: "/login", label: "Student login" }])].map((n, i) => (
+                {[...nav, { href: "/app", label: "Get the app" }, ...(SITE_ONLY ? [] : [{ href: "/login", label: "Student login" }])].map((n, i) => (
                   <motion.li key={n.href} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 + i * 0.04, duration: 0.4, ease: EASE }}>
-                    <Link href={n.href} onClick={() => setOpen(false)} className="font-display flex items-center justify-between py-4 text-2xl font-semibold tracking-tight">
+                    <Link href={n.href} onClick={() => setOpen(false)} className="font-display flex items-center justify-between py-3 text-[22px] font-semibold tracking-tight">
                       {n.label}
                       <ArrowUpRight className="size-5 text-white/40" />
                     </Link>
@@ -119,7 +126,7 @@ export function Navbar() {
               <Link
                 href="/apply"
                 onClick={() => setOpen(false)}
-                className="flex h-14 items-center justify-center gap-2 rounded-[10px] bg-bean-600 text-base font-semibold text-white"
+                className="flex h-14 shrink-0 items-center justify-center gap-2 rounded-[10px] bg-bean-600 text-base font-semibold text-white"
               >
                 Apply for CGR Workshop <ArrowUpRight className="size-4" />
               </Link>

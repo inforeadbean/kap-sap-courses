@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { motion } from "motion/react";
-import { ArrowRight, ArrowUpRight } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Smartphone } from "lucide-react";
 import { EASE } from "@/components/motion/primitives";
 import { useReducedMotionSafe } from "@/components/motion/motion-provider";
 import { brand } from "@/content/site";
@@ -83,6 +83,16 @@ export function Hero() {
                   <ArrowRight className="size-5 transition-transform duration-300 group-hover:translate-x-1" />
                 </Link>
                 <span className="text-sm text-ink-400">Our team calls you within 24 hours.</span>
+                <Link
+                  href="/app"
+                  className="group inline-flex h-14 items-center justify-between gap-3 rounded-[10px] bg-ink-950 px-6 text-base font-semibold text-white transition-colors hover:bg-ink-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink-950 focus-visible:ring-offset-2 focus-visible:ring-offset-cream-50"
+                >
+                  <span className="flex items-center gap-3">
+                    <Smartphone aria-hidden className="size-5" />
+                    Get the Android app
+                  </span>
+                  <ArrowRight className="size-5 transition-transform duration-300 group-hover:translate-x-1" />
+                </Link>
               </div>
             </motion.div>
           </div>
