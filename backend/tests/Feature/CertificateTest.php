@@ -138,6 +138,7 @@ class CertificateTest extends TestCase
     public function test_short_course_certificate_after_every_lesson(): void
     {
         $course = Program::where('slug', 'sales-auto-pilot')->firstOrFail();
+        $course->update(['access' => 'open']);
         $first = $course->lessons()->orderBy('lessons.id')->first();
         LessonProgress::create(['user_id' => $this->student->id, 'lesson_id' => $first->id, 'watched_sec' => 45, 'completed_at' => now()]);
 

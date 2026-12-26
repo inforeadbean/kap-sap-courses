@@ -1,17 +1,17 @@
 import "server-only";
-import type { CatalogCourse, CatalogDetails, Course } from "../types";
+import type { CatalogCourse, CatalogDetails, Course, User } from "../types";
 import { apiFetch, isMock } from "./client";
 import { getCourses, requireUser } from "./data";
-import { MOCK_FOR_SALE, mockShortCourses } from "./mock";
+import { MOCK_LOCKED, mockShortCourses } from "./mock";
+import { store } from "./mock-store";
 
-/** Mock mode: demo courses for sale, shown as not bought with a price (+18% GST). */
-const forSale = (): CatalogCourse[] =>
+/** Mock mode: the locked demo courses, with this student's request if there is one. */
+const locked = (user: User, open: Course[]): CatalogCourse[] =>
   mockShortCourses()
-    .filter((c) => c.slug in MOCK_FOR_SALE)
+    .filter((c) => MOCK_LOCKED.has(c.slug) && !open.some((o) => o.slug === c.slug))
     .map((c) => {
-      const price = MOCK_FOR_SALE[c.slug]!;
-      const gst = Math.round(price * 0.18);
-      return { ...fromCourse(c), owned: false, price, gst, total: price + gst };
+      const r = store.courseRequests.find((x) => x.student.id === user.id && x.course.slug === c.slug);
+      return { ...fromCourse(c), owned: false, request: r ? { status: r.status, requestedAt: r.requestedAt, reply: r.reply } : null };
     });
 
 /** Laravel sends absolute photo URLs; the site serves the same files from /public/photos, so keep just the path. */
@@ -39,28 +39,30 @@ const fromCourse = (c: Course): CatalogCourse => {
     modulesCount: c.modules.length,
     durationSec: lessons.reduce((a, l) => a + l.durationSec, 0),
     learners: 0,
-    price: null,
-    gst: 0,
-    total: null,
     nextBatch: null,
     owned: true,
+    request: null,
   };
 };
 
-/** Every course the academy sells, with price, length and whether the student already has it. Same as GET /home in the app. */
+/** Every course, with its length and whether it is open to this student or locked. Same as GET /home in the app. */
 export async function getCatalog(): Promise<CatalogCourse[]> {
-  await requireUser();
-  if (isMock) return [...(await getCourses()).map(fromCourse), ...forSale()];
+  const user = await requireUser();
+  if (isMock) {
+    const open = await getCourses();
+    return [...open.map(fromCourse), ...locked(user, open)];
+  }
   const home = await apiFetch<{ featured: CatalogCourse[] }>("/home");
   return home.featured.map((c) => ({ ...c, coverUrl: coverPath(c.coverUrl) }));
 }
 
 export async function getCatalogCourse(slug: string): Promise<CatalogDetails | null> {
-  await requireUser();
+  const user = await requireUser();
   if (isMock) {
-    const c = (await getCourses()).find((x) => x.slug === slug) ?? mockShortCourses().find((x) => x.slug === slug && x.slug in MOCK_FOR_SALE);
-    const sale = forSale().find((x) => x.slug === slug);
-    return c ? { ...fromCourse(c), ...(sale ?? {}), description: c.description ?? null, learn: [], includes: [], audience: [], modules: c.modules.map((m) => ({ title: m.title, lessons: m.lessons.length, weeks: null })), coach: { name: c.coach.name, title: c.coach.title } } : null;
+    const open = await getCourses();
+    const c = open.find((x) => x.slug === slug) ?? mockShortCourses().find((x) => x.slug === slug && MOCK_LOCKED.has(x.slug));
+    const shut = locked(user, open).find((x) => x.slug === slug);
+    return c ? { ...fromCourse(c), ...(shut ?? {}), description: c.description ?? null, learn: [], includes: [], audience: [], modules: c.modules.map((m) => ({ title: m.title, lessons: m.lessons.length, weeks: null })), coach: { name: c.coach.name, title: c.coach.title } } : null;
   }
   try {
     const c = await apiFetch<CatalogDetails>(`/home/courses/${encodeURIComponent(slug)}`);

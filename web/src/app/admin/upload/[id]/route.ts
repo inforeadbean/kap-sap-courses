@@ -4,7 +4,7 @@ import { API_URL, SESSION_COOKIE } from "@/lib/api/client";
 /**
  * One piece of a lesson video on its way to Laravel (PUT /admin/uploads/{id}?offset=N, see
  * LessonAdminController). It passes through here because the Sanctum token sits in an httpOnly cookie the
- * browser script can't read. Pieces stay under 1 MB so nginx's default body limit lets them through.
+ * browser script can't read. Pieces stay under 10 MB, the body limit of nginx and of Next's proxy.
  * Laravel checks the role and that the upload belongs to this admin.
  */
 export async function PUT(req: NextRequest, ctx: RouteContext<"/admin/upload/[id]">) {

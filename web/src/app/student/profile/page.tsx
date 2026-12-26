@@ -4,7 +4,7 @@ import { PageTransition } from "@/components/portal/shell";
 import { PortalSkeleton } from "@/components/portal/skeletons";
 import { ProfileView } from "@/components/portal/profile-view";
 import { FEATURES } from "@/lib/features";
-import { getAssignments, getEnrollment, getModules, getReminderPrefs, requireUser } from "@/lib/api/data";
+import { getAssignments, getCourses, getEnrollment, getReminderPrefs, hasProgram, requireUser } from "@/lib/api/data";
 import { getTextSize } from "@/lib/i18n/server";
 
 export const metadata: Metadata = { title: "My profile" };
@@ -20,12 +20,14 @@ export default function ProfilePage() {
 }
 
 async function Profile() {
-  const [user, enrollment, modules, assignments, prefs, textSize] = await Promise.all([requireUser(), getEnrollment(), getModules(), FEATURES.homework ? getAssignments() : Promise.resolve([]), getReminderPrefs(), getTextSize()]);
-  const lessons = modules.flatMap((m) => m.lessons);
+  const [user, enrollment, courses, assignments, prefs, textSize] = await Promise.all([requireUser(), getEnrollment(), getCourses(), FEATURES.homework ? getAssignments() : Promise.resolve([]), getReminderPrefs(), getTextSize()]);
+  const program = hasProgram(user, enrollment);
+  // The certificate steps are about the 52-week program when it is open, else about every open course.
+  const lessons = (program ? courses.slice(0, 1) : courses).flatMap((c) => c.modules.flatMap((m) => m.lessons));
   return (
     <ProfileView
       user={user}
-      batchName={enrollment.batch.name}
+      batchName={program ? enrollment.batch.name : null}
       since={enrollment.enrolledAt}
       textSize={textSize}
       prefs={prefs}

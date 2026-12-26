@@ -79,10 +79,9 @@ export function CourseIncludes() {
               <MkButton href="#apply" className="w-full">
                 Apply for CGR Workshop
               </MkButton>
-              <MkButton href="#investment" variant="outline" className="w-full">
-                Get investment details
+              <MkButton href="#talk" variant="outline" className="w-full">
+                Talk to our team
               </MkButton>
-              <p className="pt-1 text-center text-sm text-ink-400">Pay in full or in instalments · GST invoice</p>
             </div>
           </Reveal>
         </aside>

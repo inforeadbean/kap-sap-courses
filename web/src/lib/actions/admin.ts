@@ -157,6 +157,7 @@ const courseSchema = z
     startsAt: z.iso.datetime({ message: "Pick a start date." }),
     endsAt: z.iso.datetime({ message: "Pick an end date." }),
     publish: z.boolean(),
+    access: z.enum(["request", "open"]),
     modules: z
       .array(
         z.object({
@@ -198,7 +199,7 @@ export async function createCourse(input: CourseDraft): Promise<ActionResult<{ i
   const d = p.data;
   if (!isMock) {
     try {
-      return { ok: true, data: await apiFetch("/admin/courses", { method: "POST", body: JSON.stringify(d) }) };
+      return { ok: true, data: await apiFetch("/admin/courses", { method: "POST", body: JSON.stringify({ ...d, cover: input.cover ?? null }) }) };
     } catch {
       return { ok: false, error: "Couldn't create the course. Please try again." };
     }
@@ -222,6 +223,7 @@ export async function createCourse(input: CourseDraft): Promise<ActionResult<{ i
     level: d.level,
     coach,
     cover,
+    access: d.access,
     startsAt: d.startsAt,
     endsAt: d.endsAt,
     status: d.publish ? "published" : "draft",

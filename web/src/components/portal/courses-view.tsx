@@ -4,39 +4,19 @@ import Image from "next/image";
 import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
 import { useState, useTransition } from "react";
-import { ArrowLeft, ArrowRight, Award, BookOpen, Check, Layers, Loader2, MessageCircleQuestion, Play, PlayCircle, Users } from "lucide-react";
+import { ArrowLeft, ArrowRight, Award, BookOpen, Check, Clock, Info, Layers, Loader2, Lock, MessageCircleQuestion, Play, Send, PlayCircle, Users } from "lucide-react";
 import { toast } from "sonner";
-import { useT } from "@/components/i18n";
+import { useFmt, useT } from "@/components/i18n";
 import { useRouter } from "next/navigation";
-import { buyCourse, confirmCheckout, startCheckout } from "@/lib/actions/student";
+import { requestCourse } from "@/lib/actions/student";
 import { DEFAULT_COVER } from "@/lib/course-covers";
 import type { CatalogCourse, CatalogDetails } from "@/lib/types";
-import { cn, formatINR, secondsLabel } from "@/lib/utils";
+import { cn, secondsLabel } from "@/lib/utils";
 import { Bar, PageHeader, Segmented, SearchBox, ShowMore, btnPrimary, btnSecondary, card, matches, panel } from "./ui";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 const clock = (sec: number) => (sec >= 3600 ? secondsLabel(sec) : `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, "0")}`);
 const learnHref = (c: Pick<CatalogCourse, "slug">) => `/student/learn?course=${c.slug}`;
-
-type RazorpayResult = { razorpay_payment_id: string; razorpay_order_id: string; razorpay_signature: string };
-type RazorpayInstance = { open: () => void; on: (event: string, cb: () => void) => void };
-declare global {
-  interface Window {
-    Razorpay?: new (options: Record<string, unknown>) => RazorpayInstance;
-  }
-}
-
-/** Razorpay Checkout's script, loaded the first time someone pays. */
-function loadRazorpay(): Promise<boolean> {
-  if (window.Razorpay) return Promise.resolve(true);
-  return new Promise((resolve) => {
-    const s = document.createElement("script");
-    s.src = "https://checkout.razorpay.com/v1/checkout.js";
-    s.onload = () => resolve(!!window.Razorpay);
-    s.onerror = () => resolve(false);
-    document.body.appendChild(s);
-  });
-}
 
 export type CourseProgress = { done: number; total: number; started: boolean; coach: string | null };
 type Pane = "all" | "mine" | "shop";
@@ -45,7 +25,7 @@ type State = "progress" | "new" | "finished" | "shop";
 /**
  * The Courses tab, as cards like the phone app (Dec 8, glass look): the program first, then the self-paced
  * courses in a grid. Each card: photo with chips, name, one line about it, facts, the progress with one button
- * (or the price and View details when it is not bought).
+ * (or a lock and the state of the request when it is not open yet).
  */
 export function CoursesView({ courses, progress = {} }: { courses: CatalogCourse[]; progress?: Record<string, CourseProgress> }) {
   const { t } = useT();
@@ -60,7 +40,7 @@ export function CoursesView({ courses, progress = {} }: { courses: CatalogCourse
   const reset = () => setLimit(STEP);
   // The program group is short (one), so the limit applies to the self-paced list.
   const programs = shown.filter((c) => c.kind === "program");
-  // Self-paced order: carrying on, not started, finished, then the ones to buy.
+  // Self-paced order: carrying on, not started, finished, then the locked ones.
   const rank = (c: CatalogCourse) => {
     const p = progress[c.slug];
     if (!c.owned) return 3;
@@ -131,7 +111,7 @@ function Group({ title, items, count, progress }: { title: string; items: Catalo
 }
 
 /**
- * One course as a card, like the app: the photo inset with glass chips (kind, and the price or % done), then the
+ * One course as a card, like the app: the photo inset with glass chips (kind, and a lock or % done), then the
  * name, one line about it, facts with icons, the progress bar (or next batch) and one button. A lone card (the
  * program) lies on its side from laptop width up.
  */
@@ -152,9 +132,7 @@ function CourseCard({ c, p, wide }: { c: CatalogCourse; p?: CourseProgress; wide
         <span className="absolute inset-x-3 bottom-3 flex items-end justify-between gap-2">
           <span className={chip}>{kind}</span>
           {state === "shop" ? (
-            <span className="rb-hero inline-flex items-center gap-1 rounded-full border border-white/60 px-3 py-1 text-[13px] font-extrabold text-white">
-              {c.price ? formatINR(c.price) : T.onRequest}
-            </span>
+            <LockChip c={c} />
           ) : (
             <span className={cn(chip, state === "finished" && "text-emerald-700")}>{state === "finished" ? <><Check className="size-3.5" strokeWidth={3} /> {t.learn.filterFinished}</> : `${pct}%`}</span>
           )}
@@ -178,11 +156,16 @@ function CourseCard({ c, p, wide }: { c: CatalogCourse; p?: CourseProgress; wide
         <div className="mt-auto flex flex-col gap-3 pt-1">
           {state === "shop" ? (
             <>
-              {c.price ? <p className="text-sm text-fg-muted">{T.priceGst(formatINR(c.price))}</p> : null}
               {c.nextBatch && <p className={cn(panel, "px-3 py-2 text-sm font-semibold text-fg")}>{T.nextBatch(c.nextBatch.name.split(" · ")[0]!, c.nextBatch.seatsLeft)}</p>}
-              <Link href={detail} className={btnSecondary}>
-                {T.viewDetails} <ArrowRight className="size-4" />
-              </Link>
+              {c.request?.status === "pending" ? (
+                <Link href={detail} className={btnSecondary}>
+                  {T.viewDetails} <ArrowRight className="size-4" />
+                </Link>
+              ) : (
+                <Link href={detail} className={cn(btnPrimary, "w-full")}>
+                  {c.request?.status === "rejected" ? T.viewDetails : T.ask} <ArrowRight className="size-4" />
+                </Link>
+              )}
             </>
           ) : (
             <>
@@ -212,53 +195,64 @@ function CourseCard({ c, p, wide }: { c: CatalogCourse; p?: CourseProgress; wide
   );
 }
 
-/** A course's sales page: what you learn, what is inside, the price and Buy now (or Open if it is yours). */
+/** Photo chip of a locked course: locked, asked, or not approved. */
+function LockChip({ c }: { c: CatalogCourse }) {
+  const T = useT().t.courses;
+  const s = c.request?.status;
+  const base = "inline-flex items-center gap-1.5 rounded-full border border-white/95 px-3 py-1 text-xs font-bold backdrop-blur";
+  if (s === "pending") return <span className={cn(base, "bg-amber-100 text-amber-900")}><Clock className="size-3.5" /> {T.waitingChip}</span>;
+  if (s === "rejected") return <span className={cn(base, "bg-white/90 text-bean-700")}><Info className="size-3.5" /> {T.refusedChip}</span>;
+  return <span className={cn(base, "bg-ink-950/80 text-white")}><Lock className="size-3.5" /> {T.lockedChip}</span>;
+}
+
+/** The side card of a locked course: ask for it, wait for the answer, or see why it was not approved. */
+function LockedPanel({ c, onAsk }: { c: CatalogDetails; onAsk: () => void }) {
+  const T = useT().t.courses;
+  const { fmtDate } = useFmt();
+  const s = c.request?.status;
+  const waiting = s === "pending";
+  const refused = s === "rejected";
+  const Icon = waiting ? Clock : refused ? Info : Lock;
+  return (
+    <>
+      <span className={cn("grid size-12 place-items-center rounded-2xl", waiting ? "bg-amber-100 text-amber-800" : "bg-bean-600/10 text-bean-600")}>
+        <Icon className="size-6" strokeWidth={2} />
+      </span>
+      <h2 className="font-display mt-4 text-xl font-bold leading-snug text-fg">{waiting ? T.waitingTitle : refused ? T.refusedTitle : T.lockedTitle}</h2>
+      <p className="mt-1.5 text-base leading-relaxed text-fg-muted">{waiting ? T.waitingBody : refused ? T.refusedBody : T.lockedBody}</p>
+      {refused && c.request?.reply && (
+        <p className={cn(panel, "mt-4 px-4 py-3 text-base text-fg")}>
+          <span className="block text-sm font-medium text-fg-muted">{T.teamReply}</span>
+          {c.request.reply}
+        </p>
+      )}
+      {c.nextBatch && !waiting && <p className={cn(panel, "mt-4 px-3 py-2 text-sm font-medium text-fg")}>{T.nextBatch(c.nextBatch.name.split(" · ")[0]!, c.nextBatch.seatsLeft)}</p>}
+      {waiting ? (
+        <p className="mt-4 text-sm font-medium text-fg-muted">{T.askedOn(fmtDate(c.request!.requestedAt))}</p>
+      ) : (
+        <button onClick={onAsk} className={cn(btnPrimary, "mt-5 w-full")}>
+          <Send className="size-4" /> {refused ? T.askAgain : T.ask}
+        </button>
+      )}
+    </>
+  );
+}
+
+/** A course's details: what you learn, what is inside, and Open (or a request when it is locked). */
 export function CourseDetailsView({ c }: { c: CatalogDetails }) {
   const { t } = useT();
   const T = t.courses;
   const router = useRouter();
   const [ask, setAsk] = useState(false);
-  const [testMode, setTestMode] = useState(false);
+  const [note, setNote] = useState("");
   const [pending, start] = useTransition();
-  const enquire = () =>
+  const send = () =>
     start(async () => {
-      const res = await buyCourse(c.slug);
+      const res = await requestCourse(c.slug, note);
+      if (!res.ok) return void toast.error(T.askFailed, { description: res.error });
       setAsk(false);
-      if (res.ok) toast.success(T.requested, { description: res.data.message });
-      else toast.error(res.error);
-    });
-  // Razorpay Checkout on the website: order → Razorpay window → our server confirms → the course opens.
-  const pay = () =>
-    start(async () => {
-      const order = await startCheckout(c.slug);
-      if (!order.ok) return void toast.error(order.error);
-      setTestMode(order.data.testMode);
-      if (!(await loadRazorpay())) return void toast.error(T.payFailed);
-      const result = await new Promise<RazorpayResult | null>((resolve) => {
-        const rzp = new window.Razorpay!({
-          key: order.data.keyId,
-          order_id: order.data.orderId,
-          amount: order.data.amountPaise,
-          currency: order.data.currency,
-          name: "KAP · Kitchen Auto Pilot",
-          description: order.data.batch ? `${order.data.course} · ${order.data.batch}` : order.data.course,
-          image: "/app-icons/icon-192.png",
-          prefill: order.data.prefill,
-          theme: { color: "#d1242a" },
-          handler: (r: RazorpayResult) => resolve(r),
-          modal: { ondismiss: () => resolve(null) },
-        });
-        rzp.on("payment.failed", () => toast.error(T.payFailed));
-        setAsk(false);
-        rzp.open();
-      });
-      if (!result) return;
-      const toastId = toast.loading(T.paying);
-      const done = await confirmCheckout({ orderId: result.razorpay_order_id, paymentId: result.razorpay_payment_id, signature: result.razorpay_signature });
-      toast.dismiss(toastId);
-      if (!done.ok) return void toast.error(done.error);
-      toast.success(T.paid);
-      router.push(learnHref(c));
+      setNote("");
+      toast.success(T.requested, { description: T.askBody });
       router.refresh();
     });
   const blocks: { title: string; items: string[] }[] = [
@@ -329,7 +323,7 @@ export function CourseDetailsView({ c }: { c: CatalogDetails }) {
           </section>
         </div>
 
-        <aside className="min-w-0 lg:sticky lg:top-24 lg:order-2 lg:h-fit">
+        <aside className="order-first min-w-0 lg:sticky lg:top-24 lg:order-2 lg:h-fit">
           <div className={cn(card, "overflow-hidden")}>
             <div className="p-6">
               {c.owned ? (
@@ -340,14 +334,7 @@ export function CourseDetailsView({ c }: { c: CatalogDetails }) {
                   </Link>
                 </>
               ) : (
-                <>
-                  <div className="font-display text-3xl font-semibold tracking-[-0.02em] text-fg">{c.price ? formatINR(c.price) : T.onRequest}</div>
-                  {c.price ? <p className="mt-1 text-sm text-fg-muted">{T.priceGst(formatINR(c.price))}</p> : null}
-                  {c.nextBatch && <p className={cn(panel, "mt-4 px-3 py-2 text-sm font-medium text-fg")}>{T.nextBatch(c.nextBatch.name.split(" · ")[0]!, c.nextBatch.seatsLeft)}</p>}
-                  <button onClick={() => setAsk(true)} className={cn(btnPrimary, "mt-5 w-full")}>
-                    {T.buyNow}
-                  </button>
-                </>
+                <LockedPanel c={c} onAsk={() => setAsk(true)} />
               )}
               <ul className="mt-5 space-y-2.5 border-t border-line pt-5 text-[15px] text-fg">
                 {[
@@ -375,15 +362,18 @@ export function CourseDetailsView({ c }: { c: CatalogDetails }) {
           <>
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => !pending && setAsk(false)} className="fixed inset-0 z-[70] bg-ink-950/50 backdrop-blur-sm" />
             <motion.div role="dialog" aria-modal initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 16 }} className="fixed inset-x-4 top-1/2 z-[71] mx-auto max-w-md -translate-y-1/2 rounded-xl border border-line bg-surface p-6 shadow-xl">
-              <h2 className="text-lg font-semibold text-fg">{T.confirmTitle(c.title)}</h2>
-              <p className="mt-2 text-base text-fg-muted">{(c.payOnline ? T.payBody : T.confirmBody)(c.total ? formatINR(c.total) : "")}</p>
-              {c.payOnline && testMode && <p className="mt-2 text-sm font-medium text-amber-700">{T.payTest}</p>}
+              <h2 className="text-lg font-semibold text-fg">{T.askTitle(c.title)}</h2>
+              <p className="mt-2 text-base text-fg-muted">{T.askBody}</p>
+              <label className="mt-4 block text-sm font-medium text-fg">
+                {T.askNote}
+                <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={3} maxLength={500} placeholder={T.askNotePh} className="mt-1.5 w-full resize-none rounded-xl border border-line bg-surface p-3 text-base text-fg outline-none focus:border-ink-900" />
+              </label>
               <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
                 <button onClick={() => setAsk(false)} disabled={pending} className={btnSecondary}>
                   {T.cancel}
                 </button>
-                <button onClick={c.payOnline ? pay : enquire} disabled={pending} className={btnPrimary}>
-                  {pending && <Loader2 className="size-4 animate-spin" />} {c.payOnline ? T.payYes : T.confirmYes}
+                <button onClick={send} disabled={pending} className={btnPrimary}>
+                  {pending ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />} {pending ? T.asking : T.askYes}
                 </button>
               </div>
             </motion.div>

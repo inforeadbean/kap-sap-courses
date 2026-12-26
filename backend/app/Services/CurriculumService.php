@@ -30,7 +30,7 @@ class CurriculumService
             'order' => $m->sort,
             'weekFrom' => $m->week_from,
             'weekTo' => $m->week_to,
-            'lessons' => $m->lessons->map(function (Lesson $l) use ($progress, $currentWeek) {
+            'lessons' => $m->lessons->map(function (Lesson $l) use ($progress, $currentWeek, $user) {
                 $p = $progress->get($l->id);
 
                 return [
@@ -49,7 +49,12 @@ class CurriculumService
                     'videoSrc' => null,
                     'posterSrc' => null,
                     'releaseAt' => $l->release_at?->toIso8601String(),
-                ];
+                ] + ($user->isTeam() ? [
+                    // For Admin → Course content: the size, and how far the background shrinking is
+                    'videoBytes' => $l->video_bytes,
+                    'uploadedBytes' => $l->uploaded_bytes,
+                    'shrink' => $l->shrink_status,
+                ] : []);
             })->values()->all(),
         ])->values()->all();
     }

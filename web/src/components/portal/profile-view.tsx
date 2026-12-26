@@ -26,7 +26,7 @@ type Cert = { attendancePct: number; lessonsDone: number; lessonsTotal: number; 
  * Right: the certificate as one progress card, then grouped lists like a phone's Settings: My details,
  * Reading comfort (text size, language, colour), reminders when live classes are on, Help and more, and Log out.
  */
-export function ProfileView({ user, batchName, since, textSize, prefs: initialPrefs, cert }: { user: User; batchName: string; since: string; textSize: TextSize; prefs: ReminderPrefs; cert: Cert }) {
+export function ProfileView({ user, batchName, since, textSize, prefs: initialPrefs, cert }: { user: User; batchName: string | null; since: string; textSize: TextSize; prefs: ReminderPrefs; cert: Cert }) {
   const { fmtDate } = useFmt();
   const { t } = useT();
   const T = t.profile;
@@ -89,7 +89,7 @@ export function ProfileView({ user, batchName, since, textSize, prefs: initialPr
               </span>
             </Link>
             <h2 className="font-display mt-3 px-5 text-[1.45rem] font-extrabold leading-tight tracking-[-0.02em] text-fg">{user.name}</h2>
-            <p className="mt-1 px-5 text-[15px] text-fg-muted">{place ? `${batchName} · ${place}` : batchName}</p>
+            <p className="mt-1 px-5 text-[15px] text-fg-muted">{[batchName, place].filter(Boolean).join(" · ")}</p>
             <p className="px-5 text-sm text-fg-muted">{T.since(fmtDate(since))}</p>
             <div className="mt-4 flex flex-wrap items-center justify-center gap-2 px-5">
               <span className="inline-flex h-9 items-center gap-1.5 rounded-full bg-emerald-50 px-3 text-sm font-semibold text-emerald-700">
@@ -147,7 +147,7 @@ export function ProfileView({ user, batchName, since, textSize, prefs: initialPr
             <Row icon={MessageCircle} label={T.phone} value={user.phone} verified={user.phoneVerified} />
             <Row icon={Mail} label={T.email} value={user.email} verified={user.emailVerified} />
             <Row icon={MapPin} label={`${T.city}, ${T.state}`} value={place} />
-            <Row icon={Users} label={T.batch} value={batchName} />
+            {batchName && <Row icon={Users} label={T.batch} value={batchName} />}
             <LinkRow href="/complete-profile?edit=1" icon={Pencil} label={T.editDetails} accent />
           </Group>
 

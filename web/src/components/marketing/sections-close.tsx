@@ -24,7 +24,7 @@ export function HowItWorks() {
               From application to your first class <span className="text-bean-600">in under a week.</span>
             </>
           }
-          sub="No long forms and no payment to apply. A real person from our team calls you and helps you pick the right batch."
+          sub="No long forms. A real person from our team calls you and helps you pick the right batch."
         />
 
         <Stagger className="mt-10 grid grid-cols-1 sm:mt-14 sm:grid-cols-2 lg:grid-cols-4" gap={0.08}>
@@ -45,7 +45,7 @@ export function HowItWorks() {
         </Stagger>
 
         <Reveal delay={0.1} className="mt-6 flex flex-col gap-4 border-t border-ink-950/15 pt-8 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-[15px] text-ink-500">Takes about 2 minutes · No payment needed to apply</p>
+          <p className="text-[15px] text-ink-500">Takes about 2 minutes</p>
           <MkButton href="/apply" className="w-full sm:w-auto">
             Start step 1: Apply now <ArrowUpRight />
           </MkButton>
@@ -173,11 +173,11 @@ export function ApplySection() {
               Your first contract is <span className="text-bean-400">closer than you think.</span>
             </h2>
             <p className="mt-5 max-w-md text-base leading-relaxed text-white/65 sm:text-lg">
-              Apply for the CGR Workshop. Our team will call you within 24 hours to understand your goals and share the
-              investment details.
+              Apply for the CGR Workshop. Our team will call you within 24 hours to understand your goals and help you
+              pick the right batch.
             </p>
             <ul className="mt-8 space-y-3">
-              {["Limited seats per batch", "Pay in full or in instalments", "GST invoice for every payment"].map((t) => (
+              {["Limited seats per batch", "Live class every Sunday", "Direct mentorship from Bobby Singh"].map((t) => (
                 <li key={t} className="flex items-center gap-3 text-white/85">
                   <span className="grid size-6 place-items-center rounded-full bg-bean-600">
                     <Check className="size-3.5" strokeWidth={3} />

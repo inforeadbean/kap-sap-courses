@@ -70,6 +70,7 @@ class CourseAdminController extends Controller
                 'kind' => 'short',
                 'duration_weeks' => $this->weeks($data['startsAt'], $data['endsAt']),
                 'is_published' => $data['publish'],
+                'access' => $data['access'] ?? 'request',
             ]);
             $this->syncModules($program, $data['modules']);
 
@@ -113,6 +114,7 @@ class CourseAdminController extends Controller
                 'coach_id' => $data['coachId'],
                 'cover' => $data['cover'] ?? null,
                 'is_published' => $data['publish'],
+                'access' => $data['access'] ?? $program->access,
             ] + ($full ? ['duration_weeks' => $this->weeks($data['startsAt'], $data['endsAt'])] : []));
             if ($full) {
                 $this->syncModules($program, $data['modules']);
@@ -157,6 +159,7 @@ class CourseAdminController extends Controller
             'description' => $p->description,
             'cover' => $p->cover,
             'status' => $p->is_published ? 'published' : 'draft',
+            'access' => $p->access,
             'builtIn' => in_array($p->slug, self::BUILT_IN, true),
             // Team members see every lesson unlocked (a full preview).
             'modules' => $this->curriculum->forUser($p, $viewer, $p->duration_weeks),
@@ -174,6 +177,8 @@ class CourseAdminController extends Controller
             // The coach shown on the course must be on the team, never a student account.
             'coachId' => ['required', 'integer', Rule::exists('users', 'id')->whereIn('role', array_map(fn ($r) => $r->value, Role::team()))],
             'publish' => ['required', 'boolean'],
+            // request = locked until our team approves the student; open = every signed-in student
+            'access' => ['nullable', Rule::in(['request', 'open'])],
             // Only photos from the site's own library (web/src/lib/course-covers.ts).
             'cover' => ['nullable', 'string', 'max:200', 'regex:#^/photos/[a-z0-9-]+\.(webp|jpg|jpeg|png)$#'],
         ];

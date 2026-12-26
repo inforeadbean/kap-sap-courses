@@ -15,7 +15,7 @@ import { Page, fadeUp } from "./ui";
 /**
  * Admin → Course content. Pick a course, then add lessons to its parts by uploading the video (an MP4, such as
  * the Sunday Zoom recording), edit a lesson (title, week, part, free preview, a new video) or delete it.
- * The video goes to Laravel in 1 MB pieces through app/admin/upload/[id]/route.ts, so a 1 GB file works with
+ * The video goes to Laravel in 8 MB pieces through app/admin/upload/[id]/route.ts, so a 13 GB file works with
  * the server's default limits; a dropped piece is retried and the upload carries on where it stopped.
  */
 
@@ -24,7 +24,14 @@ type Draft = { moduleId: number; lessonId?: number; file: File | null; title: st
 
 class Fatal extends Error {}
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-const mb = (n: number) => `${(n / 1_048_576).toFixed(n > 100 * 1_048_576 ? 0 : 1)} MB`;
+const mb = (n: number) => (n >= 1_073_741_824 ? `${(n / 1_073_741_824).toFixed(2)} GB` : `${(n / 1_048_576).toFixed(n > 100 * 1_048_576 ? 0 : 1)} MB`);
+
+/** "13.10 GB, making it smaller…" or "1.30 GB (was 13.10 GB)" for a video uploaded here. */
+function sizeLabel(l: Lesson) {
+  if (!l.videoBytes) return "";
+  if (l.shrink === "pending" || l.shrink === "running") return ` · ${mb(l.videoBytes)}, making it smaller…`;
+  return ` · ${mb(l.videoBytes)}${l.shrink === "done" && l.uploadedBytes ? ` (was ${mb(l.uploadedBytes)})` : ""}`;
+}
 
 /** Length of a local video file in whole seconds (0 = the browser could not read it). */
 function videoLength(file: File): Promise<number> {
@@ -133,7 +140,7 @@ export function CoursesView({ courses }: { courses: Course[] }) {
       const done = await finishLessonUpload(begun.data.uploadId);
       if (!done.ok) throw new Fatal(done.error);
       setModules(done.data);
-      toast.success(d.lessonId ? "Video replaced" : "Lesson added", { description: "Students see it right away (when its week has opened)." });
+      toast.success(d.lessonId ? "Video replaced" : "Lesson added", { description: "Students can watch it now (when its week has opened). The server makes the file smaller in the background." });
     } catch (e) {
       if (!ctrl.signal.aborted) {
         toast.error(e instanceof Error ? e.message : "Upload failed.", { description: "Nothing was changed for students. Try again." });
@@ -218,7 +225,7 @@ export function CoursesView({ courses }: { courses: Course[] }) {
       )}
 
       <motion.p variants={fadeUp} className="rounded-lg border border-line bg-surface px-4 py-3 text-sm text-fg-muted">
-        Upload each class as an MP4 file (the Zoom recording works). {isProgram ? "A lesson opens for a batch in its week; a free preview is open to everyone." : "Lessons of a self-paced course are open as soon as they are added."} Keep this tab open while a video uploads.
+        Upload each class as an MP4 file, up to 20 GB (the Zoom recording works, no zip needed). After the upload the server makes the video smaller by itself and removes the big file. {isProgram ? "A lesson opens for a batch in its week; a free preview is open to everyone." : "Lessons of a self-paced course are open as soon as they are added."} Keep this tab open while a video uploads.
       </motion.p>
 
       {upload && (
@@ -354,6 +361,7 @@ function LessonRow({ l, n, showWeek, busy, onEdit, onDelete }: { l: Lesson; n: n
         <div className="text-xs text-fg-muted">
           {showWeek && l.week ? `Week ${l.week} · ` : ""}
           {l.type === "pdf" ? "PDF" : l.durationSec > 0 ? secondsLabel(l.durationSec) : "No video yet"}
+          {sizeLabel(l)}
         </div>
       </div>
       {l.isPreview && (

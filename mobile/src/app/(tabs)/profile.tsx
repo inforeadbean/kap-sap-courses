@@ -57,7 +57,7 @@ export default function Profile() {
   const allDone = doneSteps === steps.length;
   const nextStep = steps.find((s) => !s.done);
   const dueNow = (payments.data?.installments ?? []).filter((i) => i.status === 'due' || i.status === 'overdue').reduce((s, i) => s + i.amount, 0);
-  const batchName = e ? e.batch.name : t.learn.shortCourse;
+  const batchName = e ? e.batch.name : data.courses.length ? t.learn.shortCourse : '';
   const place = [me?.city, me?.state].filter(Boolean).join(', ');
 
   const reload = async () => {
@@ -114,7 +114,7 @@ export default function Profile() {
           {me?.name}
         </Text>
         <Text style={styles.batch} numberOfLines={1}>
-          {place ? `${batchName}  ·  ${place}` : batchName}
+          {[batchName, place].filter(Boolean).join('  ·  ')}
         </Text>
         <View style={styles.activeRow}>
           <View style={styles.active}>

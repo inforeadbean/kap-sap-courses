@@ -20,7 +20,7 @@ export default function CourseScreen() {
           <CoursePage mine={summarize(course)} />
         ) : (
           <>
-            {/* Not one of my courses (not bought, or no batch yet): its details page has the price and Buy now. */}
+            {/* Not one of my courses (still locked): its details page has the request button. */}
             <Empty icon="school-outline" title={t.learn.noCourses} />
             <Button label={t.courses.viewDetails} variant="quiet" onPress={() => router.replace(`/course-info/${slug}`)} />
           </>

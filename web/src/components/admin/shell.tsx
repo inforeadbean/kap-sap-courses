@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
 import { useState, type ReactNode } from "react";
-import { ArrowUpRight, BarChart3, BookOpen, CalendarRange, ClipboardList, CreditCard, GraduationCap, Inbox, Layers, LayoutDashboard, LogOut, Menu, MessageCircleQuestion, X } from "lucide-react";
+import { ArrowUpRight, BarChart3, BookOpen, CalendarRange, ClipboardList, CreditCard, GraduationCap, Inbox, KeyRound, Layers, LayoutDashboard, LogOut, Menu, MessageCircleQuestion, X } from "lucide-react";
 import { AppName, Logo } from "@/components/ui/logo";
 import { WithPath } from "@/components/portal/shell";
 import { logout } from "@/lib/actions/auth";
@@ -16,6 +16,7 @@ const allAdminNav: readonly NavItem[] = [
   { href: "/admin", label: "Overview", icon: LayoutDashboard, group: "main" },
   { href: "/admin/analytics", label: "Analytics", icon: BarChart3, group: "main" },
   { href: "/admin/leads", label: "Leads", icon: Inbox, group: "main" },
+  { href: "/admin/requests", label: "Course requests", icon: KeyRound, group: "main" },
   { href: "/admin/students", label: "Students", icon: GraduationCap, group: "main" },
   { href: "/admin/payments", label: "Payments", icon: CreditCard, feature: "fees", group: "main" },
   { href: "/admin/courses", label: "Course content", icon: BookOpen, group: "content" },
@@ -112,7 +113,7 @@ export function AdminSidebar({ user, badges }: { user: ReactNode; badges?: Parti
 }
 
 /** Top bar: where you are (breadcrumb), the colour picker; the menu button on phones. */
-export function AdminTopbar({ user, mobileUser }: { user: ReactNode; mobileUser: ReactNode }) {
+export function AdminTopbar({ user, mobileUser, badges }: { user: ReactNode; mobileUser: ReactNode; badges?: Partial<Record<string, ReactNode>> }) {
   const [open, setOpen] = useState(false);
   void user; // the sidebar shows who is signed in on desktop
   return (
@@ -156,7 +157,7 @@ export function AdminTopbar({ user, mobileUser }: { user: ReactNode; mobileUser:
               <button onClick={() => setOpen(false)} className="absolute right-3 top-5 grid size-9 place-items-center rounded-lg text-[var(--nav-muted)] hover:bg-[var(--nav-hover)]" aria-label="Close menu">
                 <X className="size-4" />
               </button>
-              <SidebarBody user={mobileUser} onNavigate={() => setOpen(false)} />
+              <SidebarBody user={mobileUser} badges={badges} onNavigate={() => setOpen(false)} />
             </motion.aside>
           </>
         )}

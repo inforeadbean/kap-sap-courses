@@ -200,8 +200,8 @@ const shortCourseSeeds: { slug: string; title: string; tagline: string; cover: s
   },
 ];
 
-/** Demo courses the demo student has not bought (mock mode): they show in Courses with a price, not in My learning. */
-export const MOCK_FOR_SALE: Record<string, number> = { "hospital-diet-kitchen-basics": 4999, "winning-government-canteen-tenders": 7999 };
+/** Demo courses that are locked for the demo student (mock mode): they can send a request for these. */
+export const MOCK_LOCKED = new Set(["hospital-diet-kitchen-basics", "winning-government-canteen-tenders"]);
 
 export function mockShortCourses(): Course[] {
   let lessonId = 9001;

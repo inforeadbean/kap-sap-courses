@@ -7,7 +7,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { CoursePage } from '@/components/course-page';
 import { Icon } from '@/components/icon';
 import { TabPage } from '@/components/kap';
-import { Async, Bar, PageTitle, SearchBox, Segmented, ShowMore } from '@/components/ui';
+import { Async, Bar, Button, PageTitle, SearchBox, Segmented, ShowMore } from '@/components/ui';
 import { assetUrl } from '@/lib/assets';
 import { brand, font, cardSurface, glassBtn, softFill } from '@/lib/brand';
 import { clock, DEFAULT_COVER, matches, summarize, useMyCourses, type Mine } from '@/lib/courses';
@@ -74,7 +74,12 @@ export default function Learn() {
             {listed.slice(0, limit).map((m) => (
               <CourseCard key={m.course.slug} mine={m} />
             ))}
-            {mine.length === 0 ? <Text style={styles.none}>{t.learn.noCourses}</Text> : null}
+            {mine.length === 0 ? (
+              <>
+                <Text style={styles.none}>{t.learn.noCourses}</Text>
+                <Button label={t.courses.chooseCourse} icon="arrow-forward" onPress={() => router.push('/courses')} />
+              </>
+            ) : null}
             {mine.length > 0 && listed.length === 0 ? <Text style={styles.none}>{t.common.noMatch}</Text> : null}
             <ShowMore shown={limit} total={listed.length} step={STEP} onChange={setLimit} moreLabel={t.common.showMore} lessLabel={t.common.showLess} />
           </>

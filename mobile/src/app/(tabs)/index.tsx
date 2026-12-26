@@ -15,13 +15,13 @@ import { useAuth } from '@/lib/auth';
 import { brand, cardSurface, font, glass, isGlass } from '@/lib/brand';
 import { DEFAULT_COVER, summarize, useMyCourses, type Mine } from '@/lib/courses';
 import { FEATURES } from '@/lib/features';
-import { minutes, rupees } from '@/lib/format';
-import { buyCourse, openVideo, type FeaturedCourse, type HomeData, type Testimonial } from '@/lib/home';
+import { minutes } from '@/lib/format';
+import { accessOf, openVideo, requestCourse, type FeaturedCourse, type HomeData, type Testimonial } from '@/lib/home';
 import { useFmt, useT } from '@/lib/i18n';
-import { useApi, useWrite } from '@/lib/use-api';
+import { useApi, useReloadOnFocus, useWrite } from '@/lib/use-api';
 
 /**
- * Home (Nov 28, the client's order): the slider, featured courses with prices (View details / Buy now), free
+ * Home (Nov 28, the client's order): the slider, featured courses (open one, or ask for a locked one), free
  * videos from MD Sir's YouTube channel, partner testimonials, and the AI short film of his life story.
  * The community feed moved to /community.
  */
@@ -30,6 +30,7 @@ export default function Home() {
   const A = t.app;
   const home = useApi<HomeData>('/home');
   const mine = useMyCourses();
+  useReloadOnFocus(home.reload);
   const d = home.data;
   const { session } = useAuth();
   const reload = async () => {
@@ -49,7 +50,7 @@ export default function Home() {
       <Heading action={A.seeAll} onAction={() => router.push('/courses')}>
         {A.featured}
       </Heading>
-      {d ? d.featured.map((c) => <CourseCard key={c.slug} course={c} />) : <ActivityIndicator color={brand.accent} style={{ marginVertical: 24 }} />}
+      {d ? d.featured.map((c) => <CourseCard key={c.slug} course={c} onAsked={() => void home.reload()} />) : <ActivityIndicator color={brand.accent} style={{ marginVertical: 24 }} />}
       {home.error && !d ? (
         <View style={styles.errorBox}>
           <Text style={styles.errorText}>{home.error}</Text>
@@ -105,14 +106,19 @@ export default function Home() {
 
 /**
  * Featured course, compact (Dec 8, user: the big photo cards took a whole screen each): photo on the left (the
- * client's rule for course cards), then kind, title, facts, the next batch and the price with one main button.
+ * client's rule for course cards), then kind, title, facts, the next batch, then open / locked / waiting with one main button.
  * The whole card opens the course details.
  */
-function CourseCard({ course: c }: { course: FeaturedCourse }) {
+function CourseCard({ course: c, onAsked }: { course: FeaturedCourse; onAsked: () => void }) {
   const { t } = useT();
   const A = t.app;
   const { fmtDay } = useFmt();
   const write = useWrite();
+  const T = t.courses;
+  const state = accessOf(c);
+  const ask = async () => {
+    if (await requestCourse(c, write, T)) onAsked();
+  };
   const details = () =>
     router.push({ pathname: "/course-info/[slug]", params: { slug: c.slug } });
   const open = () =>
@@ -150,11 +156,15 @@ function CourseCard({ course: c }: { course: FeaturedCourse }) {
           <View style={styles.coverBadge}>
             <Icon name="checkmark-circle" size={13} color="#fff" />
           </View>
-        ) : null}
+        ) : (
+          <View accessibilityLabel={T.lockedChip} style={[styles.coverBadge, { backgroundColor: 'rgba(17,17,19,0.72)' }]}>
+            <Icon name="lock-closed" size={12} color="#fff" />
+          </View>
+        )}
       </Pressable>
 
       <View style={styles.courseBody}>
-        {/* The words open the details too; the price row holds the one main button (no button inside a button) */}
+        {/* The words open the details too; the last row holds the one main button (no button inside a button) */}
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`${c.title}, ${A.viewDetails}`}
@@ -201,34 +211,23 @@ function CourseCard({ course: c }: { course: FeaturedCourse }) {
                 {t.courses.enrolled}
               </Text>
             </View>
-          ) : (
-            <View style={{ flexShrink: 1 }}>
-              <Text style={styles.price} numberOfLines={1}>
-                {c.price ? rupees(c.price) : A.priceOnRequest}
+          ) : state === 'locked' ? null : (
+            <View style={styles.ownedRow}>
+              {state === 'waiting' ? <Icon name="time-outline" size={15} color={brand.muted} /> : null}
+              <Text style={[styles.owned, { color: brand.muted }]} numberOfLines={1}>
+                {state === 'waiting' ? T.waitingChip : T.refusedChip}
               </Text>
-              {c.price ? (
-                <Text style={styles.gst} numberOfLines={1}>
-                  {c.mrp ? (
-                    <Text style={styles.mrp}>{rupees(c.mrp)} </Text>
-                  ) : null}
-                  {A.gst}
-                </Text>
-              ) : null}
             </View>
           )}
           <Pressable
             accessibilityRole="button"
-            onPress={
-              c.owned
-                ? open
-                : () => void buyCourse(c, (p, m) => write(p, m), t.courses)
-            }
-            style={({ pressed }) => [styles.cta, pressed && { opacity: 0.85 }]}
+            onPress={state === 'open' ? open : state === 'waiting' ? details : () => void ask()}
+            style={({ pressed }) => [styles.cta, state === 'locked' && { flex: 1 }, pressed && { opacity: 0.85 }]}
             hitSlop={6}
           >
             {isGlass ? <GradFill /> : null}
             <Text style={styles.ctaText} numberOfLines={1}>
-              {c.owned ? A.openCourse : A.buyNow}
+              {state === 'open' ? A.openCourse : state === 'waiting' ? T.view : state === 'refused' ? T.askAgain : T.ask}
             </Text>
           </Pressable>
         </View>
@@ -431,9 +430,6 @@ const styles = StyleSheet.create({
   batch: { flexDirection: 'row', alignItems: 'flex-start', gap: 5, marginTop: 1 },
   batchText: { fontFamily: font.bold, fontSize: 12.5, color: brand.accent, flexShrink: 1 },
   foot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 'auto', paddingTop: 6 },
-  price: { fontFamily: font.heavy, fontSize: 17, color: brand.ink },
-  mrp: { fontFamily: font.medium, color: brand.muted, textDecorationLine: 'line-through' },
-  gst: { fontFamily: font.medium, fontSize: 11.5, color: brand.muted },
   ownedRow: { flexDirection: 'row', alignItems: 'center', gap: 5, flexShrink: 1 },
   owned: { fontFamily: font.bold, fontSize: 13.5, color: brand.ok, flexShrink: 1 },
   cta: { minHeight: 40, paddingHorizontal: 14, borderRadius: 12, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: brand.accent, flexShrink: 0 },

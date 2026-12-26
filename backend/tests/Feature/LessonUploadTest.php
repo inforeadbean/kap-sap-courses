@@ -51,7 +51,7 @@ class LessonUploadTest extends TestCase
     private function begin(array $body, int $size = 2500): array
     {
         $id = $this->postJson('/api/v1/admin/uploads', $body + ['fileName' => 'Class 2.mp4', 'size' => $size, 'durationSec' => 7200])
-            ->assertCreated()->assertJsonPath('data.chunkSize', 1_000_000)->json('data.uploadId');
+            ->assertCreated()->assertJsonPath('data.chunkSize', 8_000_000)->json('data.uploadId');
 
         return [$id, $this->mp4($size)];
     }

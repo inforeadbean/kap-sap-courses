@@ -23,6 +23,8 @@ use App\Models\User;
  */
 class CertificateService
 {
+    public function __construct(private CourseAccess $access) {}
+
     public const MIN_ATTENDANCE = 75;
 
     /** @return array<int, array<string, mixed>> one entry per course the student is on */
@@ -34,12 +36,20 @@ class CertificateService
         foreach ($enrollments as $e) {
             $out[] = $this->entry($user, $e->batch->program, $this->programSteps($user, $e), $e->batch_id, $e->batch->name);
         }
+        // A program our team opened without a batch: every lesson done, and the full course year passed.
+        foreach ($this->access->directEnrollments($user) as $e) {
+            $out[] = $this->entry($user, $e->batch->program, $this->programSteps($user, $e), null, null);
+        }
 
         // Self-paced courses show up once the student has started them.
         $started = LessonProgress::where('user_id', $user->id)->pluck('lesson_id');
         $shortCourses = Program::where('kind', 'short')->where('is_published', true)
             ->whereHas('lessons', fn ($q) => $q->whereIn('lessons.id', $started))->orderBy('id')->get();
         foreach ($shortCourses as $course) {
+            // Locked again and never finished: nothing to show.
+            if (! $this->access->has($user, $course) && ! Certificate::where('user_id', $user->id)->where('program_id', $course->id)->exists()) {
+                continue;
+            }
             $out[] = $this->entry($user, $course, [$this->lessonsStep($user, $course)], null, null);
         }
 
@@ -81,7 +91,9 @@ class CertificateService
         $steps = [];
 
         // Steps for a switched-off feature (config/features.php) are not asked for. The final test goes with homework.
-        if (config('features.attendance')) {
+        // Someone without a batch has no classes or homework to count.
+        $hasBatch = (bool) $e->batch_id;
+        if ($hasBatch && config('features.attendance')) {
             $held = ClassSession::where('batch_id', $e->batch_id)->where('is_cancelled', false)->where('ends_at', '<', now())->pluck('id');
             $joined = $held->isEmpty() ? 0 : Attendance::where('user_id', $user->id)->whereIn('class_session_id', $held)->count();
             $pct = $held->isEmpty() ? 0 : (int) round($joined / $held->count() * 100);
@@ -91,7 +103,7 @@ class CertificateService
         $steps[] = $this->lessonsStep($user, $e->batch->program);
         $steps[] = $this->courseEndStep($e);
 
-        if (config('features.homework')) {
+        if ($hasBatch && config('features.homework')) {
             $assignments = Assignment::where('batch_id', $e->batch_id)->pluck('id');
             $sent = AssignmentSubmission::where('user_id', $user->id)->whereIn('assignment_id', $assignments)->count();
             $steps[] = ['key' => 'homework', 'label' => 'Send all your homework', 'done' => $assignments->isNotEmpty() && $sent >= $assignments->count(), 'current' => $sent, 'total' => $assignments->count(), 'unit' => null];

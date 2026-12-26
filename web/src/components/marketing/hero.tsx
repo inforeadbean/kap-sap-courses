@@ -76,10 +76,10 @@ export function Hero() {
                   <ArrowUpRight className="size-5 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
                 </Link>
                 <Link
-                  href="/programs/cgr-mastery#investment"
+                  href="/programs/cgr-mastery#talk"
                   className="group inline-flex h-14 items-center justify-between gap-3 rounded-[10px] border border-ink-950/80 px-6 text-base font-semibold text-ink-950 transition-colors hover:bg-ink-950 hover:text-cream-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink-950 focus-visible:ring-offset-2 focus-visible:ring-offset-cream-50"
                 >
-                  Get investment details
+                  Talk to our team
                   <ArrowRight className="size-5 transition-transform duration-300 group-hover:translate-x-1" />
                 </Link>
                 <span className="text-sm text-ink-400">Our team calls you within 24 hours.</span>

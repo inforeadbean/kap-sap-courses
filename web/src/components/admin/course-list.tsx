@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { motion } from "motion/react";
 import { useState } from "react";
-import { CalendarRange, Eye, EyeOff, Layers, Loader2, Pencil, Plus, PlayCircle, Trash2, UserRound } from "lucide-react";
+import { CalendarRange, Eye, EyeOff, Layers, Loader2, Lock, LockOpen, Pencil, Plus, PlayCircle, Trash2, UserRound } from "lucide-react";
 import { ButtonLink } from "@/components/ui/button";
 import { deleteCourse, setCoursePublished } from "@/lib/actions/admin-crud";
 import { DEFAULT_COVER } from "@/lib/course-covers";
@@ -98,6 +98,11 @@ export function CourseList({ courses, serverNow, highlight }: { courses: Course[
                   <UserRound className="size-4 shrink-0 text-fg-muted" />
                   <dt className="sr-only">Coach</dt>
                   <dd className="truncate">{c.coach?.name ?? "Not set"}</dd>
+                </div>
+                <div className="flex items-center gap-2">
+                  {c.access === "open" ? <LockOpen className="size-4 shrink-0 text-fg-muted" /> : <Lock className="size-4 shrink-0 text-fg-muted" />}
+                  <dt className="sr-only">Who can watch</dt>
+                  <dd>{c.access === "open" ? "Open to every student" : "Opens by request"}</dd>
                 </div>
               </dl>
               <div className="mt-auto flex flex-wrap gap-1.5 pt-5">

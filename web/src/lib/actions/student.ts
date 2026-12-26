@@ -3,6 +3,7 @@
 import { z } from "zod";
 import { ApiError, apiFetch, isMock } from "../api/client";
 import { requireUser } from "../api/data";
+import { MOCK_LOCKED, mockShortCourses } from "../api/mock";
 import { nextId, store, doubtRows } from "../api/mock-store";
 import type { ActionResult, BillingProfile, Doubt, DoubtCategory, ReminderPrefs, Submission } from "../types";
 
@@ -95,49 +96,29 @@ export async function saveReminderPrefs(prefs: ReminderPrefs): Promise<ActionRes
   }
 }
 
-export type CheckoutOrder = {
-  orderId: string;
-  keyId: string;
-  amountPaise: number;
-  currency: "INR";
-  course: string;
-  batch: string | null;
-  testMode: boolean;
-  prefill: { name?: string; email?: string; contact?: string };
-};
-
-/** Pay on the website: a Razorpay order for the course price + GST (Laravel CheckoutController). */
-export async function startCheckout(slug: string): Promise<ActionResult<CheckoutOrder>> {
-  await requireUser();
+/** Ask our team to open a locked course. Asking again while it is waiting changes nothing. */
+export async function requestCourse(slug: string, note: string): Promise<ActionResult<{ message: string }>> {
+  const user = await requireUser();
   if (!/^[a-z0-9-]+$/.test(slug)) return { ok: false, error: "Course not found." };
-  if (isMock) return { ok: false, error: "Online payment needs the live server." };
-  try {
-    return { ok: true, data: await apiFetch<CheckoutOrder>(`/checkout/${slug}/order`, { method: "POST" }) };
-  } catch (e) {
-    return { ok: false, error: e instanceof ApiError ? e.message : "Couldn't start the payment. Please try again." };
+  const text = note.trim().slice(0, 500);
+  if (isMock) {
+    const course = mockShortCourses().find((c) => c.slug === slug && MOCK_LOCKED.has(c.slug));
+    if (!course) return { ok: false, error: "Course not found." };
+    const mine = store.courseRequests.find((r) => r.student.id === user.id && r.course.slug === slug);
+    const asked = { status: "pending" as const, note: text || null, reply: null, batchName: null, requestedAt: new Date().toISOString(), decidedAt: null, decidedBy: null };
+    if (mine && mine.status !== "pending") Object.assign(mine, asked);
+    if (!mine)
+      store.courseRequests.unshift({
+        id: nextId(),
+        student: { id: user.id, name: user.name, phone: user.phone ?? "", email: user.email ?? "", city: user.city ?? "", state: user.state ?? "", avatar: user.avatar ?? null },
+        course: { slug, title: course.title, kind: "short" },
+        ...asked,
+      });
+    return { ok: true, data: { message: "Our team will check it. The course opens here as soon as it is approved." } };
   }
-}
-
-/** After Razorpay Checkout says paid: Laravel checks the signature and the payment, then opens the course. */
-export async function confirmCheckout(input: { orderId: string; paymentId: string; signature: string }): Promise<ActionResult<{ slug: string; kind: "program" | "short" }>> {
-  await requireUser();
-  const ok = (v: unknown, max: number) => typeof v === "string" && v.length > 0 && v.length <= max && /^[A-Za-z0-9_]+$/.test(v);
-  if (!ok(input.orderId, 60) || !ok(input.paymentId, 60) || !ok(input.signature, 200)) return { ok: false, error: "This payment could not be confirmed." };
   try {
-    return { ok: true, data: await apiFetch(`/checkout/verify`, { method: "POST", body: JSON.stringify(input) }) };
+    return { ok: true, data: await apiFetch<{ message: string }>(`/home/courses/${slug}/request`, { method: "POST", body: JSON.stringify({ note: text || null }) }) };
   } catch (e) {
-    return { ok: false, error: e instanceof ApiError ? e.message : "Couldn't confirm the payment. Please call us." };
-  }
-}
-
-/** "Buy now" without online payment: tells our team (a lead) and says a secure payment link will follow. */
-export async function buyCourse(slug: string): Promise<ActionResult<{ message: string }>> {
-  await requireUser();
-  if (!/^[a-z0-9-]+$/.test(slug)) return { ok: false, error: "Course not found." };
-  if (isMock) return { ok: true, data: { message: "Thank you! Our team will call you and send a secure payment link on WhatsApp." } };
-  try {
-    return { ok: true, data: await apiFetch<{ message: string }>(`/home/courses/${slug}/buy`, { method: "POST" }) };
-  } catch {
-    return { ok: false, error: "Couldn't send your request. Please try again." };
+    return { ok: false, error: e instanceof ApiError && e.status === 422 ? e.message : "Couldn't send your request. Please try again." };
   }
 }

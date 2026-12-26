@@ -1,8 +1,7 @@
-import { useFocusEffect } from 'expo-router';
-import { useCallback, useRef } from 'react';
+import { useCallback } from 'react';
 
 import type { Coach, Enrollment, Lesson, ProgramModule } from './types';
-import { useApi } from './use-api';
+import { useApi, useReloadOnFocus } from './use-api';
 
 /** A course the student can watch: the enrolled program, or a self-paced course (web/src/lib/types.ts Course). */
 export interface Course {
@@ -51,13 +50,14 @@ export function summarize(course: Course): Mine {
 }
 
 /**
- * Everything the student can watch, like the website's getCourses(): the enrolled program first (its lessons unlock
- * by batch week), then the self-paced courses. Reloads quietly whenever the screen comes back into view, so progress
+ * Everything the student can watch, like the website's getCourses(): the program first (when our team opened
+ * it, or by batch week in a batch), then the other courses that are open. Reloads quietly whenever the screen comes back into view, so progress
  * made in a lesson shows at once.
  */
 export function useMyCourses() {
   const enrollments = useApi<Enrollment[]>('/my/enrollments');
-  const e = enrollments.data?.[0];
+  // A seat that is not active yet keeps the program locked (the API would refuse its lessons)
+  const e = enrollments.data?.find((x) => x.status === 'active' || x.status === 'completed');
   const modules = useApi<ProgramModule[]>(e ? `/programs/${e.program.slug}/modules` : null);
   const short = useApi<Course[]>('/my/courses?kind=short');
 
@@ -85,14 +85,8 @@ export function useMyCourses() {
     await Promise.all([reloadEnrollments(), reloadShort(), reloadModules()]);
   }, [reloadEnrollments, reloadShort, reloadModules]);
 
-  // Back from a lesson: fetch again (the old list stays on screen meanwhile). Not on the first focus.
-  const seen = useRef(false);
-  useFocusEffect(
-    useCallback(() => {
-      if (seen.current) void reload();
-      seen.current = true;
-    }, [reload]),
-  );
+  // Back from a lesson: fetch again (the old list stays on screen meanwhile)
+  useReloadOnFocus(reload);
 
   return { courses, enrollment: e ?? null, loading, error, reload };
 }

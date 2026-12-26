@@ -5,13 +5,14 @@ import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-na
 import { Icon } from '@/components/icon';
 import { brand, font, cardSurface } from '@/lib/brand';
 import { FEATURES } from '@/lib/features';
+import { useT } from '@/lib/i18n';
 import { ago, compact } from '@/lib/community';
-import { minutes, rupees } from '@/lib/format';
-import { openVideo, type FeaturedCourse, type YouTubeVideo } from '@/lib/home';
+import { minutes } from '@/lib/format';
+import { accessOf, openVideo, type FeaturedCourse, type YouTubeVideo } from '@/lib/home';
 
 /**
  * Cards shared by Home and Courses: a YouTube video card (with its 16:9 thumbnail) and a course card with
- * price, learners, videos and hours (photo on the left).
+ * learners, videos and hours (photo on the left).
  */
 
 /** A 16:9 photo with a red play button and an optional length badge. */
@@ -45,11 +46,13 @@ export function VideoCard({ video: v, width = 250 }: { video: YouTubeVideo; widt
 }
 
 /**
- * A course for sale or in progress, photo on the left and details on the right (the client asked for that on
- * Courses): kind badge, title, coach, videos and total time, learners, then price (or Enrolled) and a red
+ * A course, open or locked, photo on the left and details on the right (the client asked for that on
+ * Courses): kind badge, title, coach, videos and total time, learners, then Enrolled or Locked and a red
  * View button. The photo is about a third of the card, 104 to 150 px, so small phones keep room for the text.
  */
 export function CourseTile({ course: c }: { course: FeaturedCourse }) {
+  const T = useT().t.courses;
+  const state = accessOf(c);
   const width = useWindowDimensions().width;
   const photoW = Math.round(Math.min(150, Math.max(104, (Math.min(width, 640) - 32) * 0.36)));
   const open = () =>
@@ -86,13 +89,9 @@ export function CourseTile({ course: c }: { course: FeaturedCourse }) {
           </View>
         ) : null}
         <View style={styles.tileFoot}>
-          {c.owned ? (
-            <Text style={[styles.price, { color: brand.ok, fontSize: 14 }]}>Enrolled</Text>
-          ) : (
-            <Text style={styles.price} numberOfLines={1}>
-              {c.price ? rupees(c.price) : 'Ask us'}
-            </Text>
-          )}
+          <Text style={[styles.price, { color: c.owned ? brand.ok : brand.muted }]} numberOfLines={1}>
+            {state === 'open' ? T.enrolled : state === 'waiting' ? T.waitingChip : state === 'refused' ? T.refusedChip : T.lockedChip}
+          </Text>
           <View style={styles.viewBtn}>
             <Text style={styles.viewBtnText}>{c.owned ? 'Open' : 'View'}</Text>
           </View>
@@ -120,7 +119,7 @@ const styles = StyleSheet.create({
   facts: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   factText: { flex: 1, fontFamily: font.medium, fontSize: 12.5, color: brand.muted },
   tileFoot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 6 },
-  price: { flexShrink: 1, fontFamily: font.heavy, fontSize: 17, color: brand.ink },
+  price: { flexShrink: 1, fontFamily: font.bold, fontSize: 14 },
   viewBtn: { minHeight: 36, borderRadius: 999, backgroundColor: brand.accent, paddingHorizontal: 16, justifyContent: 'center' },
   viewBtnText: { fontFamily: font.heavy, fontSize: 13.5, color: '#fff' },
 });

@@ -43,6 +43,7 @@ class StudentTest extends TestCase
 
     public function test_payments_derive_status_from_dates(): void
     {
+        config(['features.fees' => true]);
         $this->enrollment->installments()->createMany([
             ['label' => 'Booking', 'due_date' => now()->subDays(20)->toDateString(), 'amount' => 25000, 'paid_at' => now()->subDays(21), 'invoice_no' => 'INV-1'],
             ['label' => 'Late', 'due_date' => now()->subDays(2)->toDateString(), 'amount' => 25000],
@@ -129,9 +130,11 @@ class StudentTest extends TestCase
         $this->getJson('/api/v1/my/reminder-prefs')->assertJsonPath('data.whatsapp', false)->assertJsonPath('data.min15', false);
     }
 
-    public function test_short_courses_are_open_to_any_student_with_their_progress(): void
+    public function test_short_courses_set_to_open_work_for_any_student_with_their_progress(): void
     {
         $outsider = User::factory()->create(); // not enrolled in any batch
+        $this->actingAs($outsider)->getJson('/api/v1/my/courses?kind=short')->assertOk()->assertJsonCount(0, 'data'); // locked until approved
+        Program::where('slug', 'sales-auto-pilot')->update(['access' => 'open']);
         $res = $this->actingAs($outsider)->getJson('/api/v1/my/courses?kind=short')->assertOk()->assertJsonCount(1, 'data');
         $this->assertSame(['sales-auto-pilot'], array_column($res->json('data'), 'slug'));
         $this->assertSame('/photos/sector-corporate.webp', $res->json('data.0.cover'));

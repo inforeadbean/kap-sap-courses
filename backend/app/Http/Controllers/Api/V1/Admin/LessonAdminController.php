@@ -22,23 +22,27 @@ use Illuminate\Validation\Rule;
  * Admin → Course content: add, edit and remove lessons of any course (Kitchen Auto Pilot too) and upload their
  * videos from the browser.
  *
- * A video arrives in pieces so a 1 GB class recording passes nginx's 1 MB body limit and PHP's upload limits:
+ * A video arrives in pieces so a 13 GB class recording passes the body limits of nginx and Next (10 MB each):
  *  1. POST   /admin/uploads             the lesson details + file size + length → { uploadId, chunkSize }
  *  2. PUT    /admin/uploads/{id}?offset  the raw bytes of one piece, in order (a repeated piece is ignored)
  *  3. POST   /admin/uploads/{id}/finish  the file goes to the private videos disk and the lesson is saved
  * Nothing changes for students until step 3, so a half-finished upload never shows a broken lesson.
+ * The video plays at once; app:shrink-videos then makes a small copy in the background and removes the big file.
  * Each step answers with the whole module list, so the admin page redraws from one source.
  */
 class LessonAdminController extends Controller
 {
-    /** Bytes per piece: under nginx's default client_max_body_size of 1 MiB. */
-    public const CHUNK = 1_000_000;
+    /** Bytes per piece: under the 10 MB body limits of nginx and Next. Bigger pieces = fewer round trips = faster. */
+    public const CHUNK = 8_000_000;
 
     /** Largest piece we accept (a bigger nginx limit lets the browser send more). */
     private const MAX_CHUNK = 8 * 1024 * 1024;
 
-    /** 4 GB: a full Zoom class in 1080p fits. */
-    private const MAX_SIZE = 4 * 1024 * 1024 * 1024;
+    /** 20 GB: a full Zoom class in 1080p is about 13 GB. */
+    private const MAX_SIZE = 20 * 1024 * 1024 * 1024;
+
+    /** Space that always stays free on the server: other sites live on the same disk. */
+    private const KEEP_FREE = 10 * 1024 * 1024 * 1024;
 
     /** Videos uploaded here live under this folder of the videos disk; only those are ever deleted. */
     private const FOLDER = 'lessons';
@@ -57,13 +61,19 @@ class LessonAdminController extends Controller
             'fileName' => ['required', 'string', 'max:240'],
             'size' => ['required', 'integer', 'min:1024', 'max:'.self::MAX_SIZE],
             'durationSec' => ['required', 'integer', 'min:1', 'max:86400'],
-        ]);
+        ], ['size.max' => 'This video is bigger than 20 GB. Export it in 720p, or split it into two parts.']);
+        if (preg_match('/\.(zip|rar|7z)$/i', $data['fileName'])) {
+            return $this->refuse('Upload the MP4 itself, not a zip. A zip does not make a video smaller; the server shrinks it by itself after the upload.');
+        }
         if (! preg_match('/\.(mp4|m4v|mov)$/i', $data['fileName'])) {
             return $this->refuse('Upload an MP4 video (a Zoom recording is MP4).');
         }
 
         $id = Str::random(32);
         File::ensureDirectoryExists($this->tmpDir());
+        if (disk_free_space($this->tmpDir()) < $data['size'] + self::KEEP_FREE) {
+            return $this->refuse('The server does not have enough free space for this video. Delete old videos first.');
+        }
         File::put($this->part($id), '');
         Cache::put($this->key($id), $data + ['userId' => $request->user()->id], now()->addDay());
 
@@ -132,7 +142,7 @@ class LessonAdminController extends Controller
         DB::transaction(function () use ($lesson, $module, $state, $path) {
             if ($lesson) {
                 // A new video for the same lesson: the old watch progress no longer matches it.
-                $lesson->update(['video_path' => $path, 'duration_sec' => $state['durationSec'], 'type' => 'video']);
+                $lesson->update(['video_path' => $path, 'duration_sec' => $state['durationSec'], 'type' => 'video', 'shrink_status' => 'pending', 'video_bytes' => $state['size'], 'uploaded_bytes' => $state['size']]);
                 LessonProgress::where('lesson_id', $lesson->id)->delete();
 
                 return;
@@ -142,6 +152,9 @@ class LessonAdminController extends Controller
                 'title' => trim($state['title']),
                 'type' => 'video',
                 'video_path' => $path,
+                'shrink_status' => 'pending',
+                'video_bytes' => $state['size'],
+                'uploaded_bytes' => $state['size'],
                 'duration_sec' => $state['durationSec'],
                 'sort' => (int) Lesson::where('program_module_id', $module->id)->max('sort') + 1,
                 'is_preview' => (bool) ($state['isPreview'] ?? false),

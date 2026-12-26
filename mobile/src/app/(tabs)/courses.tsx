@@ -11,25 +11,32 @@ import { Async, Bar, PageTitle, SearchBox, Segmented, ShowMore } from '@/compone
 import { assetUrl } from '@/lib/assets';
 import { brand, font, cardSurface, glass, glassBtn, isGlass } from '@/lib/brand';
 import { clock, DEFAULT_COVER, matches, useMyCourses } from '@/lib/courses';
-import { rupees } from '@/lib/format';
-import type { FeaturedCourse } from '@/lib/home';
+import { accessOf, type FeaturedCourse } from '@/lib/home';
 import { useT } from '@/lib/i18n';
-import { useApi } from '@/lib/use-api';
+import { useApi, useReloadOnFocus } from '@/lib/use-api';
 
 type Pane = 'all' | 'mine' | 'shop';
+/** Locked, waiting or not approved: the words and the icon on a course that is not open. */
+function useLock(c: FeaturedCourse) {
+  const T = useT().t.courses;
+  const s = accessOf(c);
+  return s === 'waiting' ? { icon: 'time-outline' as const, label: T.waitingChip } : { icon: 'lock-closed' as const, label: s === 'refused' ? T.refusedChip : T.lockedChip };
+}
+
 type State = 'progress' | 'new' | 'finished' | 'shop';
 type Progress = { done: number; total: number; started: boolean; coach: string | null };
 
 /**
- * The Courses tab, same as the website's "B · Simple list" (picked Dec 4): tabs All / My courses / Not bought,
+ * The Courses tab, same as the website's "B · Simple list" (picked Dec 4): tabs All / My courses / More courses,
  * a search box once there are more than 4 courses, "Your program" then "Self-paced courses" (carrying on, not
- * started, finished, then the ones for sale; 8 at a time). Each row: photo, name, one line, facts, then the
- * progress with one button, or the price with View details when it is not bought.
+ * started, finished, then the locked ones; 8 at a time). Each row: photo, name, one line, facts, then the
+ * progress with one button, or a Locked / Request sent chip with View details when it is not open.
  */
 export default function Courses() {
   const { t } = useT();
   const T = t.courses;
   const home = useApi<{ featured: FeaturedCourse[] }>('/home');
+  useReloadOnFocus(home.reload);
   const mine = useMyCourses();
   const [pane, setPane] = useState<Pane>('all');
   const [q, setQ] = useState('');
@@ -138,11 +145,12 @@ function courseState(c: FeaturedCourse, p?: Progress): State {
 
 /**
  * Glass look: a course as a tall card in a two-column grid (like the reference shots): photo with glass chips
- * (kind on top, coach and price or % done at the bottom), name, videos and time, then the bar and one button.
+ * (kind on top, coach and Locked or % done at the bottom), name, videos and time, then the bar and one button.
  */
 function CourseCard({ c, p, full }: { c: FeaturedCourse; p?: Progress; full?: boolean }) {
   const { t } = useT();
   const T = t.courses;
+  const lock = useLock(c);
   const width = useWindowDimensions().width;
   const w = full ? Math.min(width, 640) - 32 : Math.floor((Math.min(width, 640) - 32 - 12) / 2);
   const pct = p && p.total ? Math.round((p.done / p.total) * 100) : 0;
@@ -167,17 +175,19 @@ function CourseCard({ c, p, full }: { c: FeaturedCourse; p?: Progress; full?: bo
               {coach.split(' ')[0]}
             </Text>
           </View>
-          {state === 'shop' && c.price ? (
-            <View style={styles.priceChip}>
-              <GradFill />
-              <Text style={styles.priceChipText}>{rupees(c.price)}</Text>
+          {state === 'shop' ? (
+            <View style={[styles.pctChip, styles.lockChip]}>
+              <Icon name={lock.icon} size={11} color="#fff" />
+              <Text style={styles.pctChipText} numberOfLines={1}>
+                {lock.label}
+              </Text>
             </View>
-          ) : state !== 'shop' ? (
-            <View style={[styles.priceChip, state === 'finished' && { backgroundColor: brand.ok }]}>
+          ) : (
+            <View style={[styles.pctChip, state === 'finished' && { backgroundColor: brand.ok }]}>
               {state === 'finished' ? null : <GradFill />}
-              <Text style={styles.priceChipText}>{pct}%</Text>
+              <Text style={styles.pctChipText}>{pct}%</Text>
             </View>
-          ) : null}
+          )}
         </View>
       </View>
       <View style={styles.cardBody}>
@@ -202,10 +212,11 @@ function CourseCard({ c, p, full }: { c: FeaturedCourse; p?: Progress; full?: bo
   );
 }
 
-/** One course as a row: photo · name and facts, then the progress (or price) and one button. */
+/** One course as a row: photo · name and facts, then the progress (or Locked) and one button. */
 function CourseRow({ c, p }: { c: FeaturedCourse; p?: Progress }) {
   const { t } = useT();
   const T = t.courses;
+  const lock = useLock(c);
   const pct = p && p.total ? Math.round((p.done / p.total) * 100) : 0;
   const state = courseState(c, p);
   const kind = c.kind === 'program' ? `${T.program}${c.durationWeeks ? ` · ${T.weeks(c.durationWeeks)}` : ''}` : T.selfPaced;
@@ -228,10 +239,10 @@ function CourseRow({ c, p }: { c: FeaturedCourse; p?: Progress }) {
 
       {state === 'shop' ? (
         <View style={styles.bottomRow}>
-          <Text style={styles.price}>
-            {c.price ? rupees(c.price) : T.onRequest}
-            {c.price ? <Text style={styles.gst}> + GST</Text> : null}
-          </Text>
+          <View style={styles.lockRow}>
+            <Icon name={lock.icon} size={16} color={brand.muted} />
+            <Text style={styles.pctText}>{lock.label}</Text>
+          </View>
           <Pressable accessibilityRole="button" onPress={open} style={({ pressed }) => [styles.btnQuiet, pressed && { opacity: 0.8 }]}>
             <Text style={styles.btnQuietText}>{T.viewDetails}</Text>
             <Icon name="arrow-forward" size={16} color={brand.ink} />
@@ -278,8 +289,7 @@ const styles = StyleSheet.create({
   facts: { fontFamily: font.regular, fontSize: 14, lineHeight: 20, color: brand.muted },
   batch: { fontFamily: font.medium, fontSize: 14, color: brand.ink },
   bottomRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
-  price: { fontFamily: font.heavy, fontSize: 19, color: brand.ink },
-  gst: { fontFamily: font.regular, fontSize: 14, color: brand.muted },
+  lockRow: { flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 },
   pctRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   pctText: { fontFamily: font.medium, fontSize: 14.5, color: brand.ink },
   count: { fontFamily: font.regular, fontSize: 14, color: brand.muted },
@@ -295,8 +305,9 @@ const styles = StyleSheet.create({
   chip: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: 'rgba(255,255,255,0.84)', borderWidth: 1, borderColor: glass.edge, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3 },
   chipText: { fontFamily: font.bold, fontSize: 11, color: brand.ink },
   coachDot: { width: 16, height: 16, borderRadius: 8, marginLeft: -3 },
-  priceChip: { borderRadius: 999, overflow: 'hidden', paddingHorizontal: 9, paddingVertical: 4, borderWidth: 1, borderColor: 'rgba(255,255,255,0.6)' },
-  priceChipText: { fontFamily: font.heavy, fontSize: 12, color: '#fff' },
+  lockChip: { flexDirection: 'row', alignItems: 'center', gap: 4, flexShrink: 0, backgroundColor: 'rgba(17,17,19,0.72)' },
+  pctChip: { borderRadius: 999, overflow: 'hidden', paddingHorizontal: 9, paddingVertical: 4, borderWidth: 1, borderColor: 'rgba(255,255,255,0.6)' },
+  pctChipText: { fontFamily: font.heavy, fontSize: 12, color: '#fff' },
   cardBody: { padding: 10, paddingTop: 10, gap: 7, flex: 1 },
   cardTitle: { fontFamily: font.heavy, fontSize: 16, lineHeight: 20, color: brand.ink, minHeight: 40 },
   cardFacts: { flexDirection: 'row', alignItems: 'center', gap: 4 },

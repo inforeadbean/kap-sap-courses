@@ -4,6 +4,7 @@ import type {
   ReminderPrefs,
   Assignment,
   AssignmentAdmin,
+  CourseRequestRow,
   BatchSummary,
   BillingProfile,
   ClassSession,
@@ -63,11 +64,14 @@ type Store = {
   profiles: Map<number, Partial<User>>;
   /** New sign-ups the team put into a batch (they move to the student list). */
   enrolledSignups: Set<number>;
+  /** Requests for locked courses, newest first. */
+  courseRequests: CourseRequestRow[];
   seq: number;
 };
 
 const g = globalThis as unknown as { __rbMockStore?: Store };
 const fresh = (): Store => ({
+  courseRequests: [],
   createdSessions: [],
   sessionPatches: new Map(),
   leadStatus: new Map(),

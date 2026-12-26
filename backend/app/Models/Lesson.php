@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['program_module_id', 'title', 'type', 'duration_sec', 'sort', 'is_preview', 'week', 'release_at', 'video_path'])]
+#[Fillable(['program_module_id', 'title', 'type', 'duration_sec', 'sort', 'is_preview', 'week', 'release_at', 'video_path', 'shrink_status', 'video_bytes', 'uploaded_bytes'])]
 class Lesson extends Model
 {
     protected function casts(): array

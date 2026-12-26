@@ -33,7 +33,8 @@ class EnrollmentResource extends JsonResource
                 'seats' => $batch->seats,
                 'seatsTaken' => $batch->enrollments()->whereIn('status', ['pending', 'active', 'completed'])->count(),
                 'coach' => $batch->coach ? new CoachResource($batch->coach) : null,
-                'price' => $batch->price,
+                // Prices are never shown to students while fees are off (config/features.php).
+                'price' => config('features.fees') ? $batch->price : 0,
                 'status' => $batch->status,
             ],
             'program' => [

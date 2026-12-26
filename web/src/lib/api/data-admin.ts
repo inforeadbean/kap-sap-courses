@@ -1,6 +1,7 @@
 import "server-only";
-import type { Coach, Course, BusinessAnalytics, LearningAnalytics, StudentProfile, AdminOverview, AssignmentAdmin, BatchSummary, ClassSession, Doubt, Lead, PaymentRow, ProgramModule, SignupRow, StudentRow } from "../types";
+import type { Coach, Course, BusinessAnalytics, LearningAnalytics, StudentProfile, AdminOverview, AssignmentAdmin, BatchSummary, ClassSession, CourseRequestRow, Doubt, Lead, PaymentRow, ProgramModule, SignupRow, StudentRow } from "../types";
 import { apiFetch, isMock } from "./client";
+import { cache } from "react";
 import { requireRole } from "./data";
 import * as mock from "./mock-admin";
 import { mockCoaches, mockModules, mockSessions, mockShortCourses } from "./mock";
@@ -36,6 +37,13 @@ export async function getSignups(): Promise<SignupRow[]> {
   await requireRole();
   return isMock ? mock.mockSignups(new Date()).filter((r) => !mstore.store.enrolledSignups.has(r.id)) : apiFetch<SignupRow[]>("/admin/signups");
 }
+
+/** Students asking for a locked course; waiting ones first. cache(): the menu badge and the page share one call. */
+export const getCourseRequests = cache(async (): Promise<CourseRequestRow[]> => {
+  await requireRole();
+  if (!isMock) return apiFetch<CourseRequestRow[]>("/admin/course-requests");
+  return [...mstore.store.courseRequests].sort((a, b) => Number(b.status === "pending") - Number(a.status === "pending"));
+});
 
 export async function getAdminPayments(): Promise<PaymentRow[]> {
   await requireRole();

@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Models\Batch;
-use App\Models\Lead;
 use App\Models\Program;
 use App\Models\User;
 use Database\Seeders\ProgramSeeder;
@@ -24,7 +23,7 @@ class HomeTest extends TestCase
 </feed>
 XML;
 
-    public function test_home_lists_courses_with_prices_videos_testimonials_and_story(): void
+    public function test_home_lists_courses_without_prices_videos_testimonials_and_story(): void
     {
         $this->seed(ProgramSeeder::class);
         Http::fake(['www.youtube.com/*' => Http::response(self::FEED)]);
@@ -35,21 +34,21 @@ XML;
         $data = $this->actingAs($user)->getJson('/api/v1/home')->assertOk()->json('data');
 
         $this->assertSame([ProgramSeeder::KAP, ProgramSeeder::SAP], array_column($data['featured'], 'slug'));
-        $this->assertSame(120000, $data['featured'][0]['price']); // the next batch's price wins
-        $this->assertSame(21600, $data['featured'][0]['gst']);
+        // Students never get a price, whatever the batch or the course says.
+        foreach ($data['featured'] as $row) {
+            $this->assertNull($row['price']);
+            $this->assertNull($row['total']);
+            $this->assertNull($row['mrp']);
+            $this->assertSame(0, $row['gst']);
+        }
         $this->assertSame('Batch 09', $data['featured'][0]['nextBatch']['name']);
         $this->assertSame(30, $data['featured'][0]['nextBatch']['seatsLeft']);
-        $this->assertSame(750000, $data['featured'][1]['price']);
         $this->assertSame(0, $data['featured'][1]['learners']);
         $this->assertSame($data['featured'][1]['lessons'] * 45, $data['featured'][1]['durationSec']); // every seeded lesson is the 45 s demo clip
         $this->assertNull($data['featured'][1]['nextBatch']);
         $this->assertFalse($data['featured'][0]['owned']); // not in a batch of the program
-        $this->assertTrue($data['featured'][1]['owned']); // self-paced and open to everyone while fees are off
-
-        // With fees on, a self-paced course has to be bought.
-        config(['features.fees' => true]);
-        $this->assertFalse($this->actingAs($user)->getJson('/api/v1/home')->json('data.featured.1.owned'));
-        config(['features.fees' => false]);
+        $this->assertFalse($data['featured'][1]['owned']); // locked until our team approves a request
+        $this->assertNull($data['featured'][1]['request']);
 
         $this->assertSame(['AAAAAAAAAAA', 'BBBBBBBBBBB'], array_column($data['videos'], 'youtubeId'));
         $this->assertSame('Contract Food Business & You', $data['videos'][0]['title']);
@@ -71,7 +70,7 @@ XML;
         $this->actingAs(User::factory()->create())->getJson('/api/v1/home')->assertOk()->assertJsonPath('data.videos', []);
     }
 
-    public function test_course_details_and_buy_now_records_one_lead(): void
+    public function test_course_details(): void
     {
         $this->seed(ProgramSeeder::class);
         $user = User::factory()->create(['phone' => '+919812345678']);
@@ -81,9 +80,5 @@ XML;
             ->assertJsonPath('data.coach.name', 'Bobby Singh')
             ->assertJsonCount(5, 'data.modules');
         $this->actingAs($user)->getJson('/api/v1/home/courses/nope')->assertNotFound();
-
-        $this->actingAs($user)->postJson('/api/v1/home/courses/'.ProgramSeeder::SAP.'/buy')->assertCreated();
-        $this->actingAs($user)->postJson('/api/v1/home/courses/'.ProgramSeeder::SAP.'/buy')->assertOk(); // no duplicate
-        $this->assertSame(1, Lead::where('phone', '+919812345678')->where('source', 'App')->count());
     }
 }

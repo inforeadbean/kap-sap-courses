@@ -72,7 +72,7 @@ class AcademyTest extends TestCase
             ->assertJsonPath('data.0.program.durationWeeks', 52)
             ->assertJsonPath('data.0.batch.coach.name', 'Bobby Singh')
             ->assertJsonPath('data.0.batch.coach.title', 'MD, Red Bean Hospitality')
-            ->assertJsonPath('data.0.batch.price', 150000)
+            ->assertJsonPath('data.0.batch.price', 0) // students see no prices while fees are off
             ->assertJsonPath('data.0.currentWeek', 4)
             ->assertJsonPath('data.0.batch.seatsTaken', 1);
     }

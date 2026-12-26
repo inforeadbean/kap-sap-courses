@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Models\Certificate;
+use App\Models\CourseRequest;
 use App\Models\Doubt;
 use App\Models\Enrollment;
 use App\Models\Installment;
@@ -56,6 +57,7 @@ class AccountController extends Controller
                 LessonProgress::where('user_id', $me->id)->delete();
                 Doubt::where('user_id', $me->id)->delete();
                 Certificate::where('user_id', $me->id)->delete();
+                CourseRequest::where('user_id', $me->id)->delete();
                 ReminderPref::where('user_id', $me->id)->delete();
                 $me->forceFill([
                     'name' => 'Deleted account',

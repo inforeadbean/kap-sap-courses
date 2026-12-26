@@ -75,6 +75,10 @@ export function DashboardView({
   announcements,
   serverNow,
   parts = [],
+  program,
+  start,
+  courseNames,
+  progressPct,
 }: {
   todos?: TodoItem[];
   /** The lesson to carry on with; shown as the main card while live classes are off. */
@@ -88,6 +92,12 @@ export function DashboardView({
   announcements: Announcement[];
   serverNow: number;
   parts?: PartProgress[];
+  /** The 52-week program is open to them: week chip and course journey show */
+  program: boolean;
+  /** No course is open yet: ask them to choose one, or say the request is waiting */
+  start: "choose" | "waiting" | null;
+  courseNames: string[];
+  progressPct: number;
 }) {
   const { fmtDate, fmtDayLong, fmtTime, fmtDay, locale } = useFmt();
   const { t } = useT();
@@ -107,13 +117,17 @@ export function DashboardView({
 
   return (
     <motion.div initial="hidden" animate="show" variants={{ show: { transition: { staggerChildren: 0.05 } } }} className="space-y-6 lg:space-y-7">
-      <Welcome userName={userName} date={fmtDayLong(new Date(serverNow).toISOString())} line={`${enrollment.program.title} · ${enrollment.batch.name}`} week={weekLabel} />
+      <Welcome userName={userName} date={fmtDayLong(new Date(serverNow).toISOString())} line={program ? `${enrollment.program.title} · ${enrollment.batch.name}` : courseNames.join(" · ") || "Kitchen Auto Pilot"} week={program ? weekLabel : null} />
 
-      {!FEATURES.live && <Hero href={resume?.href ?? "/student/learn"} started={!!resume && resume.watchedSec > 0} />}
+      {!FEATURES.live && !start && <Hero href={resume?.href ?? "/student/learn"} started={!!resume && resume.watchedSec > 0} />}
 
       {/* 1. The one thing to do now, and how far along you are */}
+      {start ? (
+        <StartCard waiting={start === "waiting"} />
+      ) : (
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
-        {!FEATURES.live ? (
+        {/* The next live class when there is one, else the lesson to carry on with */}
+        {!FEATURES.live || !next ? (
           <ResumeCard resume={resume} />
         ) : (
           <motion.section variants={item} className="rb-hero relative isolate overflow-hidden rounded-[26px] border border-white/35 p-6 text-white shadow-[0_14px_30px_-12px_rgb(var(--accent-rgb)/0.6)] sm:p-8">
@@ -157,13 +171,14 @@ export function DashboardView({
           </motion.section>
         )}
 
-        <ProgressTiles pct={enrollment.progressPct} done={lessonsDone} total={lessonsTotal} />
+        <ProgressTiles pct={progressPct} done={lessonsDone} total={lessonsTotal} />
       </div>
+      )}
 
       {todos.length > 0 && <TodoCard items={todos} />}
 
       {/* Stat tiles only matter when classes, attendance or fees are switched on */}
-      {(FEATURES.attendance || FEATURES.live || FEATURES.fees) && (
+      {!start && (FEATURES.attendance || FEATURES.live || FEATURES.fees) && (
         <motion.div variants={item} className={cn("grid grid-cols-2 gap-4", FEATURES.live && FEATURES.attendance && FEATURES.fees ? "lg:grid-cols-4" : "lg:grid-cols-3")}>
           {FEATURES.attendance && <Stat icon={Target} label={H.attendance} value={`${enrollment.attendancePct}%`} hint={H.last4} bar={enrollment.attendancePct} />}
           <Stat icon={BookOpenCheck} label={H.lessons} value={`${lessonsDone}/${lessonsTotal}`} hint={FEATURES.live ? H.recordedLive : H.lessonsHint} bar={lessonsTotal ? (lessonsDone / lessonsTotal) * 100 : 0} />
@@ -184,8 +199,8 @@ export function DashboardView({
 
       {/* 2. Shortcuts, notices (and classes, when on) beside the course journey */}
       {/* Up to 1279px everything stacks. Laptop: shortcuts row, then notices | journey. Wide desktop: shortcuts + notices | journey. */}
-      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
-          <motion.section variants={item} aria-labelledby="quick-title" className="@container xl:col-span-2 2xl:col-span-1 2xl:col-start-1 2xl:row-start-1">
+      <div className={cn("grid grid-cols-1 gap-5", program && "xl:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]")}>
+          <motion.section variants={item} aria-labelledby="quick-title" className={cn("@container", program && "xl:col-span-2 2xl:col-span-1 2xl:col-start-1 2xl:row-start-1")}>
             <h2 id="quick-title" className="font-display text-[1.2rem] font-bold text-fg">{H.quickTitle}</h2>
             <ul className="mt-3 grid grid-cols-1 gap-3 @lg:grid-cols-2">
               {QUICK.map(({ href, key, icon: Icon }) => (
@@ -204,8 +219,8 @@ export function DashboardView({
               ))}
             </ul>
           </motion.section>
-        <div className="space-y-5 xl:col-start-1 xl:row-start-2">
-          {FEATURES.live && (
+        <div className={cn("space-y-5", program && "xl:col-start-1 xl:row-start-2")}>
+          {FEATURES.live && (program || upcoming.length > 0) && (
             <motion.div variants={item}>
               <Section title={H.comingUp} action={<Link href="/student/schedule" className="text-[15px] font-medium text-fg hover:underline">{H.fullSchedule}</Link>}>
                 <ul className="-my-1 divide-y divide-line">
@@ -265,16 +280,18 @@ export function DashboardView({
           </motion.div>
         </div>
 
-        <motion.div variants={item} className="xl:col-start-2 xl:row-start-2 2xl:row-span-2 2xl:row-start-1">
-          <Journey currentWeek={enrollment.currentWeek} weekLabel={weekLabel} parts={parts} />
-        </motion.div>
+        {program && (
+          <motion.div variants={item} className="xl:col-start-2 xl:row-start-2 2xl:row-span-2 2xl:row-start-1">
+            <Journey currentWeek={enrollment.currentWeek} weekLabel={weekLabel} parts={parts} />
+          </motion.div>
+        )}
       </div>
     </motion.div>
   );
 }
 
 /** Greeting row like the app: initials in a gradient circle, "Good morning, Name", the program line, date and week chips. */
-function Welcome({ userName, date, line, week }: { userName: string; date: string; line: string; week: string }) {
+function Welcome({ userName, date, line, week }: { userName: string; date: string; line: string; week: string | null }) {
   const initials = userName.split(" ").filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
   return (
     <motion.header variants={item} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
@@ -291,9 +308,11 @@ function Welcome({ userName, date, line, week }: { userName: string; date: strin
         <span className="inline-flex items-center gap-1.5 rounded-full border border-white/90 bg-white/70 px-3 py-1.5 text-sm font-semibold text-fg shadow-[0_6px_18px_-8px_rgb(120_45_30/0.18)] backdrop-blur">
           <CalendarDays className="size-4 text-bean-600" /> {date}
         </span>
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/12 px-3 py-1.5 text-sm font-semibold text-emerald-700">
-          <span aria-hidden className="size-1.5 rounded-full bg-emerald-500" /> {week}
-        </span>
+        {week && (
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/12 px-3 py-1.5 text-sm font-semibold text-emerald-700">
+            <span aria-hidden className="size-1.5 rounded-full bg-emerald-500" /> {week}
+          </span>
+        )}
       </div>
     </motion.header>
   );
@@ -324,6 +343,22 @@ function Hero({ href, started }: { href: string; started: boolean }) {
             {started ? H.heroContinue : H.heroStart} <ArrowRight className="size-4" />
           </span>
         </div>
+      </Link>
+    </motion.section>
+  );
+}
+
+/** First visit, nothing open yet: choose a course and send a request, or wait for the answer. */
+function StartCard({ waiting }: { waiting: boolean }) {
+  const { t } = useT();
+  const T = t.courses;
+  return (
+    <motion.section variants={item} className="rb-hero relative isolate overflow-hidden rounded-[26px] border border-white/35 p-6 text-white shadow-[0_14px_30px_-12px_rgb(var(--accent-rgb)/0.6)] sm:p-9">
+      <span aria-hidden className="absolute -right-10 -top-14 -z-10 size-44 rounded-full border border-white/20 bg-white/10" />
+      <h2 className="font-display max-w-xl text-2xl font-extrabold leading-tight tracking-tight sm:text-[2rem]">{waiting ? T.waitingTitle : T.startTitle}</h2>
+      <p className="mt-2 max-w-xl text-base leading-relaxed text-white/90 sm:text-lg">{waiting ? T.startWaiting : T.startBody}</p>
+      <Link href="/student/courses" className="mt-6 inline-flex min-h-12 items-center gap-2 rounded-2xl bg-white px-5 text-base font-extrabold text-bean-600">
+        {waiting ? T.allTab : T.chooseCourse} <ArrowRight className="size-4" />
       </Link>
     </motion.section>
   );

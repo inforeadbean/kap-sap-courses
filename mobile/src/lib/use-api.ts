@@ -1,3 +1,4 @@
+import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { api, ApiError } from './api';
@@ -47,6 +48,17 @@ export function useApi<T>(path: string | null) {
   }, [load]);
 
   return { data, setData, error, loading, reload: load };
+}
+
+/** Fetch again whenever the screen comes back into view (not on its first showing); the old data stays meanwhile. */
+export function useReloadOnFocus(reload: () => Promise<unknown>) {
+  const seen = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      if (seen.current) void reload();
+      seen.current = true;
+    }, [reload]),
+  );
 }
 
 /** Send a write request with the signed-in token. */

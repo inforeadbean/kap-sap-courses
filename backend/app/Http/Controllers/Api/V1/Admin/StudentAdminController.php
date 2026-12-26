@@ -9,6 +9,7 @@ use App\Models\Assignment;
 use App\Models\AssignmentSubmission;
 use App\Models\Attendance;
 use App\Models\ClassSession;
+use App\Models\CourseRequest;
 use App\Models\Doubt;
 use App\Models\Enrollment;
 use App\Models\Lead;
@@ -37,7 +38,8 @@ class StudentAdminController extends Controller
      */
     public function signups(): JsonResponse
     {
-        $rows = User::where('role', Role::Student)->whereDoesntHave('enrollments')->latest()->limit(1000)->get()
+        $rows = User::where('role', Role::Student)->whereDoesntHave('enrollments')
+            ->with(['courseRequests' => fn ($q) => $q->where('status', CourseRequest::APPROVED)->with('program')])->latest()->limit(1000)->get()
             ->map(fn (User $u) => [
                 'id' => $u->id,
                 'name' => $u->name,
@@ -49,6 +51,8 @@ class StudentAdminController extends Controller
                 'avatar' => $u->avatarUrl(),
                 'profileComplete' => ! $u->needsProfile(),
                 'isActive' => (bool) $u->is_active,
+                // Courses our team opened for them without a batch
+                'courses' => $u->courseRequests->map(fn (CourseRequest $r) => $r->program->title)->values(),
                 'joinedAt' => $u->created_at->toIso8601String(),
             ]);
 

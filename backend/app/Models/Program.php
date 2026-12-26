@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 
-#[Fillable(['title', 'slug', 'tagline', 'description', 'duration_weeks', 'kind', 'coach_id', 'level', 'cover', 'price', 'mrp', 'sales', 'is_featured', 'is_published'])]
+#[Fillable(['title', 'slug', 'tagline', 'description', 'duration_weeks', 'kind', 'coach_id', 'level', 'cover', 'price', 'mrp', 'sales', 'is_featured', 'is_published', 'access'])]
 class Program extends Model
 {
     protected function casts(): array

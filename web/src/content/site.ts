@@ -100,7 +100,7 @@ export const kapCurriculum = [
 /** Home page: how admission works, step by step. */
 export const joinSteps = [
   { title: "Apply in 2 minutes", body: "Tell us about your business and goals with the short form." },
-  { title: "Talk to our team", body: "We call you within 24 hours to understand where you are and share fees." },
+  { title: "Talk to our team", body: "We call you within 24 hours to understand where you are and pick the right batch." },
   { title: "Join your batch", body: "Get your login, the class calendar and your welcome kit on WhatsApp." },
   { title: "Learn, apply, grow", body: "Weekly live classes, MD Sir mentorship and a certificate at the end." },
 ];
@@ -137,8 +137,8 @@ export const faqs = [
     a: "Every class is recorded and added to your portal, usually within a few hours. Your progress and attendance are tracked automatically.",
   },
   {
-    q: "Is there an EMI or instalment option?",
-    a: "Yes. You can pay in full or choose an instalment plan at checkout. GST invoices are generated automatically for every payment.",
+    q: "How do I join?",
+    a: "Fill the short application form. Our team calls you within 24 hours, understands your business and tells you about the next batch. Once you are approved you get your login for the portal and the app.",
   },
   {
     q: "Do I get a certificate?",

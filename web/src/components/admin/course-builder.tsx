@@ -4,13 +4,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId, useRef, useState, useTransition } from "react";
 import Image from "next/image";
-import { ArrowLeft, CalendarDays, Check, Paperclip, Plus, Trash2, Wand2 } from "lucide-react";
+import { ArrowLeft, CalendarDays, Check, Lock, LockOpen, Paperclip, Plus, Trash2, Wand2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { createCourse } from "@/lib/actions/admin";
 import { updateCourse } from "@/lib/actions/admin-crud";
 import { COVER_LIBRARY } from "@/lib/course-covers";
-import type { Coach, Course, CourseDraft } from "@/lib/types";
+import type { Coach, Course, CourseAccess, CourseDraft } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { Page, PageHeader } from "./ui";
 
@@ -55,6 +55,7 @@ export function CourseBuilder({ coaches, serverNow, initial, detailsOnly = false
   const [level, setLevel] = useState<Course["level"]>(initial?.level ?? "Beginner");
   const [coachId, setCoachId] = useState(initial?.coach.id ?? coaches[0]?.id ?? 0);
   const [cover, setCover] = useState<string | null>(initial?.cover ?? COVER_LIBRARY[1].src);
+  const [access, setAccess] = useState<CourseAccess>(initial?.access ?? "request");
   const [start, setStart] = useState(startInit);
   const [end, setEnd] = useState(initial?.endsAt ? istDay(initial.endsAt) : addDays(firstStart, 4 * 7 - 1));
   const [gap, setGap] = useState(7);
@@ -150,6 +151,7 @@ export function CourseBuilder({ coaches, serverNow, initial, detailsOnly = false
       startsAt: startIso(start),
       endsAt: endIso(end),
       publish,
+      access,
       cover,
       modules: modules.map((m) => ({
         id: m.id,
@@ -164,7 +166,7 @@ export function CourseBuilder({ coaches, serverNow, initial, detailsOnly = false
         return void toast.error(res.error);
       }
       toast.success(initial ? (publish ? "Changes published" : "Saved as draft") : publish ? "Course published" : "Saved as draft", {
-        description: publish ? "Students see it in My course. Each lesson opens on its date." : "Only admins can see it until you publish.",
+        description: publish ? (access === "open" ? "Every student can watch it. Each lesson opens on its date." : "Students see it locked and can send a request.") : "Only admins can see it until you publish.",
       });
       router.push(`/admin/courses?created=${res.data.slug}`);
     });
@@ -227,6 +229,7 @@ export function CourseBuilder({ coaches, serverNow, initial, detailsOnly = false
                   </select>
                 </label>
               </div>
+              <AccessPicker value={access} onChange={setAccess} />
               <CoverPicker value={cover} onChange={setCover} />
             </div>
           </Section>
@@ -336,6 +339,7 @@ export function CourseBuilder({ coaches, serverNow, initial, detailsOnly = false
             <h2 className="font-display text-lg font-semibold text-fg">Summary</h2>
             <dl className="mt-3 space-y-2 text-sm">
               <Row k="Name" v={title.trim() || "—"} />
+              <Row k="Who can watch" v={access === "open" ? "Everyone" : "By request"} />
               {detailsOnly && initial ? (
                 <>
                   <Row k="Modules" v={String(initial.modules.length)} />
@@ -373,7 +377,7 @@ export function CourseBuilder({ coaches, serverNow, initial, detailsOnly = false
                 Save as draft
               </Button>
             </div>
-            <p className="mt-3 text-xs text-fg-muted">Published courses appear in every student’s “My course” page. Lessons open on their dates.</p>
+            <p className="mt-3 text-xs text-fg-muted">Published courses show in every student’s Courses page. Lessons open on their dates.</p>
           </div>
         </aside>
       </div>
@@ -391,6 +395,37 @@ function Section({ step, title, sub, children }: { step: number; title: string; 
       </div>
       {children}
     </section>
+  );
+}
+
+/** Who can watch the course: only students the team approved, or everyone who signs in. */
+function AccessPicker({ value, onChange }: { value: CourseAccess; onChange: (v: CourseAccess) => void }) {
+  const options = [
+    { v: "request" as const, icon: Lock, title: "By request", body: "Locked. A student sends a request and you approve it in Course requests." },
+    { v: "open" as const, icon: LockOpen, title: "Open to everyone", body: "Every signed-in student can watch it, no request needed." },
+  ];
+  return (
+    <div>
+      <span className={label}>Who can watch</span>
+      <div role="radiogroup" aria-label="Who can watch" className="mt-1.5 grid grid-cols-1 gap-2 sm:grid-cols-2">
+        {options.map(({ v, icon: Icon, title, body }) => (
+          <button
+            key={v}
+            type="button"
+            role="radio"
+            aria-checked={value === v}
+            onClick={() => onChange(v)}
+            className={cn("flex items-start gap-3 rounded-xl border p-3.5 text-left transition-colors", value === v ? "border-bean-600 bg-bean-600/5 ring-1 ring-bean-600" : "border-line hover:bg-surface-2")}
+          >
+            <Icon className={cn("mt-0.5 size-5 shrink-0", value === v ? "text-bean-600" : "text-fg-muted")} />
+            <span>
+              <span className="block text-sm font-semibold text-fg">{title}</span>
+              <span className="mt-0.5 block text-[13px] leading-snug text-fg-muted">{body}</span>
+            </span>
+          </button>
+        ))}
+      </div>
+    </div>
   );
 }
 

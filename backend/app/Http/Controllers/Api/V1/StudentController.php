@@ -12,6 +12,7 @@ use App\Models\Enrollment;
 use App\Http\Resources\CoachResource;
 use App\Models\Program;
 use App\Models\ReminderPref;
+use App\Services\CourseAccess;
 use App\Services\CurriculumService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -25,7 +26,8 @@ class StudentController extends Controller
     /** GET /my/payments: the fee plan of the student's current enrollment. */
     public function payments(Request $request): JsonResponse
     {
-        $enrollment = $this->currentEnrollment($request);
+        // No amounts for students while fees are off (config/features.php).
+        $enrollment = config('features.fees') ? $this->currentEnrollment($request) : null;
         if (! $enrollment) {
             return response()->json(['data' => ['total' => 0, 'gstPct' => self::GST_PCT, 'paid' => 0, 'installments' => []]]);
         }
@@ -193,9 +195,11 @@ class StudentController extends Controller
     }
 
     /** GET /my/courses?kind=short: self-paced courses, with the student's progress. Shape of web Course. */
-    public function courses(Request $request, CurriculumService $curriculum): JsonResponse
+    public function courses(Request $request, CurriculumService $curriculum, CourseAccess $access): JsonResponse
     {
-        $courses = Program::where('kind', 'short')->where('is_published', true)->with('coach')->orderBy('id')->get();
+        $user = $request->user();
+        $courses = Program::where('kind', 'short')->where('is_published', true)->with('coach')->orderBy('id')->get()
+            ->filter(fn (Program $c) => $access->has($user, $c))->values();
 
         return response()->json(['data' => $courses->map(fn (Program $c) => [
             'id' => $c->id,
@@ -208,7 +212,7 @@ class StudentController extends Controller
             'description' => $c->description,
             'cover' => $c->cover,
             'status' => 'published',
-            'modules' => $curriculum->forUser($c, $request->user(), $c->duration_weeks),
+            'modules' => $curriculum->forUser($c, $user, CourseAccess::ALL_WEEKS),
         ])->values()]);
     }
 

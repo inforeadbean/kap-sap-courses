@@ -3,6 +3,7 @@ import { CalendarDays, GraduationCap, Users, Video } from "lucide-react";
 import { Reveal, SplitWords, Stagger } from "@/components/motion/primitives";
 import { MkButton } from "@/components/marketing/mk-button";
 import { SITE_ONLY } from "@/lib/site-only";
+import { brand } from "@/content/site";
 import { Curriculum, Pillars, SectionLabel } from "@/components/marketing/sections-program";
 import { Benefits } from "@/components/marketing/sections-academy";
 import { ApplySection, Faq, StickyApplyBar } from "@/components/marketing/sections-close";
@@ -42,7 +43,7 @@ export default function ProgramPage() {
             </p>
             <div className="mt-10 flex flex-wrap gap-3">
               <MkButton href="#apply">Apply for CGR Workshop</MkButton>
-              <MkButton href="#investment" variant="outlineLight">Investment details</MkButton>
+              <MkButton href="#talk" variant="outlineLight">Talk to our team</MkButton>
             </div>
           </Reveal>
           <Stagger className="mt-16 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-white/10 bg-white/10 lg:grid-cols-4" delay={0.6}>
@@ -65,17 +66,18 @@ export default function ProgramPage() {
       <Curriculum />
       <Benefits />
 
-      <section id="investment" className="bg-white py-28">
+      <section id="talk" className="bg-white py-28">
         <div className="mx-auto max-w-4xl px-6">
           <Reveal className="relative overflow-hidden rounded-2xl border border-line bg-cream-50 p-8 sm:p-12">
-            <SectionLabel>Investment</SectionLabel>
+            <SectionLabel>Admissions</SectionLabel>
             <h2 className="font-display mt-5 text-3xl font-bold tracking-tight text-ink-900 sm:text-5xl">Next batch starts soon.</h2>
             <p className="mt-4 max-w-xl text-ink-400">
-              Fees are shared on your discovery call so we can recommend the right plan. Pay in full or choose an
-              instalment plan. Every payment comes with a GST invoice.
+              Talk to our team. We listen to where your business is today, answer your questions and help you choose the
+              right batch.
             </p>
             <div className="mt-10 flex flex-wrap gap-3">
-              <MkButton href="#apply">Get investment details</MkButton>
+              <MkButton href={`https://wa.me/${brand.whatsapp}`}>Talk to us on WhatsApp</MkButton>
+              <MkButton href="#apply" variant="outline">Apply now</MkButton>
               {!SITE_ONLY && <MkButton href="/login" variant="outline">Already enrolled? Log in</MkButton>}
             </div>
           </Reveal>

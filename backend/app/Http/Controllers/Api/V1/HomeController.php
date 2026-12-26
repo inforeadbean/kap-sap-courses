@@ -5,14 +5,12 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Models\Batch;
 use App\Models\Enrollment;
-use App\Models\Lead;
+use App\Models\CourseRequest;
 use App\Models\LessonProgress;
-use App\Models\Payment;
 use App\Models\Program;
-use App\Models\RazorpayOrder;
-use App\Services\Razorpay;
 use App\Models\User;
 use App\Services\Community;
+use App\Services\CourseAccess;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -21,12 +19,12 @@ use Illuminate\Support\Facades\Log;
 use Throwable;
 
 /**
- * The app Home: featured courses with prices, free videos from MD Sir's YouTube channel, partner testimonials
- * and the life-story film. "Buy now" records a lead for the team until Razorpay checkout is built.
+ * The app Home: every course (open, or locked until our team approves a request), free videos from MD Sir's
+ * YouTube channel, partner testimonials and the life-story film. Prices are never sent to students.
  */
 class HomeController extends Controller
 {
-    public function __construct(private Community $community) {}
+    public function __construct(private Community $community, private CourseAccess $access) {}
 
     /** GET /home */
     public function index(Request $request): JsonResponse
@@ -83,22 +81,15 @@ class HomeController extends Controller
         ]]);
     }
 
-    /** @return array<string, mixed> One course card: price (next batch price for a cohort program), GST, seats left. */
-    private function row(Program $program, ?User $user): array
+    /** @return array<string, mixed> One course card: what it is, whether it is open to this student, and their request. */
+    private function row(Program $program, User $user): array
     {
         $batch = $program->kind === 'program'
             ? Batch::where('program_id', $program->id)->where('status', 'upcoming')->whereDate('start_date', '>=', today())
                 ->withCount(['enrollments' => fn ($q) => $q->whereIn('status', ['active', 'pending'])])->orderBy('start_date')->first()
             : null;
-        $price = $batch?->price ?: $program->price;
-        $gst = $price ? (int) round($price * Payment::GST_RATE) : 0;
-        // A cohort program is yours once you are in one of its batches. A self-paced course is open to every
-        // signed-in student while fees are switched off (config/features.php), so it counts as yours then.
-        // The team sees every course as open (a preview of the student side).
-        $owned = $user && ($user->isTeam() || ($program->kind === 'program'
-            ? Enrollment::where('user_id', $user->id)->whereIn('status', ['active', 'completed'])
-                ->whereHas('batch', fn ($q) => $q->where('program_id', $program->id))->exists()
-            : ! config('features.fees') || RazorpayOrder::where('user_id', $user->id)->where('program_id', $program->id)->where('status', 'paid')->exists()));
+        $owned = $this->access->has($user, $program);
+        $request = $owned ? null : $this->access->requestFor($user, $program);
 
         return [
             'slug' => $program->slug,
@@ -112,53 +103,43 @@ class HomeController extends Controller
             'modulesCount' => $program->modules_count,
             'durationSec' => (int) ($program->lessons_sum_duration_sec ?? 0),
             'learners' => $this->learners($program),
-            'price' => $price ?: null,
-            'mrp' => $program->mrp && $program->mrp > $price ? $program->mrp : null,
-            'gst' => $gst,
-            'total' => $price ? $price + $gst : null,
+            // Kept (always empty) for app builds up to 1.0.0 (2), which still read them.
+            'price' => null,
+            'mrp' => null,
+            'gst' => 0,
+            'total' => null,
             'nextBatch' => $batch ? [
                 'name' => $batch->name,
                 'startDate' => $batch->start_date->toDateString(),
                 'seatsLeft' => max(0, $batch->seats - $batch->enrollments_count),
             ] : null,
+            // Open to this student now. Otherwise the course is locked, and `request` says where their request stands.
             'owned' => $owned,
-            // The website can take the payment itself (Razorpay keys set); otherwise Buy now sends an enquiry.
-            'payOnline' => ! $owned && $price > 0 && app(Razorpay::class)->enabled(),
+            'request' => $request?->toStudentArray(),
         ];
     }
 
-    /** People learning this course: students in its batches, or (self-paced) anyone who has started a lesson. */
+    /** People learning this course: students in its batches, those our team approved, and (self-paced) anyone who has started a lesson. */
     private function learners(Program $program): int
     {
-        if ($program->kind === 'program') {
-            return Enrollment::whereIn('status', ['active', 'completed'])
-                ->whereHas('batch', fn ($q) => $q->where('program_id', $program->id))->distinct()->count('user_id');
-        }
+        $approved = CourseRequest::where('program_id', $program->id)->where('status', CourseRequest::APPROVED)->pluck('user_id');
+        $active = $program->kind === 'program'
+            ? Enrollment::whereIn('status', ['active', 'completed'])->whereHas('batch', fn ($q) => $q->where('program_id', $program->id))->pluck('user_id')
+            : LessonProgress::whereIn('lesson_id', $program->lessons()->select('lessons.id'))->distinct()->pluck('user_id');
 
-        return LessonProgress::whereIn('lesson_id', $program->lessons()->select('lessons.id'))->distinct()->count('user_id');
+        return $approved->merge($active)->unique()->count();
     }
 
-    /** POST /home/courses/{slug}/buy: tells the team; they send a payment link (Razorpay checkout comes later). */
-    public function buy(Request $request, string $slug): JsonResponse
+    /** POST /home/courses/{slug}/request {note?}: ask our team to open a locked course. Asking twice changes nothing. */
+    public function requestAccess(Request $request, string $slug): JsonResponse
     {
+        $d = $request->validate(['note' => ['nullable', 'string', 'max:500']]);
         $program = Program::where('slug', $slug)->where('is_published', true)->firstOrFail();
-        $user = $request->user();
-        $goal = "Wants to buy {$program->title} (from the app)";
+        $row = $this->access->ask($request->user(), $program, $d['note'] ?? null);
 
-        $lead = Lead::where('source', 'App')->where('business_goals', $goal)
-            ->where(fn ($q) => $q->when($user->phone, fn ($q) => $q->where('phone', $user->phone))->when(! $user->phone, fn ($q) => $q->where('email', $user->email)))
-            ->where('created_at', '>=', now()->subDay())->first();
-        $lead ??= Lead::create([
-            'name' => $user->name,
-            'email' => $user->email,
-            'phone' => $user->phone,
-            'city' => $user->city,
-            'business_goals' => $goal,
-            'source' => 'App',
-            'status' => 'new',
-        ]);
-
-        return response()->json(['data' => ['leadId' => $lead->id, 'message' => 'Thank you! Our team will call you and send a secure payment link on WhatsApp.']], $lead->wasRecentlyCreated ? 201 : 200);
+        return response()->json(['data' => $row->toStudentArray() + [
+            'message' => 'Our team will check it. The course opens here as soon as it is approved.',
+        ]], $row->wasRecentlyCreated ? 201 : 200);
     }
 
     /** @return list<array<string, string>> Latest uploads from the channel feed; an empty list if YouTube is down. */

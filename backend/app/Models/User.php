@@ -80,6 +80,12 @@ class User extends Authenticatable
         return $this->hasMany(Enrollment::class);
     }
 
+    /** Courses this student asked our team to open. */
+    public function courseRequests(): HasMany
+    {
+        return $this->hasMany(CourseRequest::class);
+    }
+
     public function posts(): HasMany
     {
         return $this->hasMany(Post::class);

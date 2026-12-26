@@ -5,7 +5,7 @@
 #   bash infra/deploy-kap.sh                deploy the committed code (HEAD)
 #   bash infra/deploy-kap.sh --videos       also upload the KAP class 1 videos and seed their lessons
 #   bash infra/deploy-kap.sh --apk=FILE     also put this Android APK behind kitchenfoodconsultant.in/app (Download the app)
-#   bash infra/deploy-kap.sh --env=RAZORPAY_KEY_ID=rzp_test_xxx --env=RAZORPAY_KEY_SECRET=xxx
+#   bash infra/deploy-kap.sh --env=BREVO_API_KEY=xxx --env=OTP_DRIVER=auto
 #                                           also set these keys in the server Laravel .env (a copy is kept first)
 #
 # Needs the SSH alias `redbean-vps` (key ~/.ssh/redbean_vps). The server is shared with other live sites: this script
@@ -23,7 +23,7 @@ VIDEOS=("$ROOT/backend/storage/app/private/videos/kap-class1-a.mp4" "$ROOT/backe
 
 DRY=0; WITH_VIDEOS=0; APK=""; ENVS=()
 # Keys --env may set in the server .env (nothing else, so a typo cannot break the site).
-ENV_ALLOWED="RAZORPAY_KEY_ID RAZORPAY_KEY_SECRET RAZORPAY_WEBHOOK_SECRET FEATURE_FEES BREVO_API_KEY OTP_MAIL_FROM OTP_DRIVER"
+ENV_ALLOWED="FEATURE_FEES BREVO_API_KEY OTP_MAIL_FROM OTP_DRIVER"
 for a in "$@"; do
   case "$a" in
     --dry-run) DRY=1 ;;
@@ -150,7 +150,7 @@ else
     printf '  %-16s %s\n' "$p" "$(curl -s -o /dev/null --max-time 30 -w '%{http_code}' "$SITE$p")"
   done
   printf '  %-16s %s (401 = route exists)\n' "DELETE my/account" "$(curl -s -o /dev/null --max-time 30 -X DELETE -H 'Accept: application/json' -w '%{http_code}' "$SITE/api/v1/my/account")"
-  printf '  %-16s %s (400 = route exists)\n' "Razorpay webhook" "$(curl -s -o /dev/null --max-time 30 -X POST -H 'Accept: application/json' -w '%{http_code}' "$SITE/api/v1/webhooks/razorpay")"
+  printf '  %-16s %s (401 = route exists)\n' "Course requests" "$(curl -s -o /dev/null --max-time 30 -H 'Accept: application/json' -w '%{http_code}' "$SITE/api/v1/admin/course-requests")"
 fi
 echo
 echo "Done."

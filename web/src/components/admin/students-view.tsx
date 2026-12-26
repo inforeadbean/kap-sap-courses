@@ -315,6 +315,8 @@ function SignupsList({ rows, batchOptions }: { rows: SignupRow[]; batchOptions: 
                   <dd className="truncate text-fg">{place(r) || "—"}</dd>
                   <dt className="text-fg-muted">Language</dt>
                   <dd className="truncate text-fg">{r.lang ? LANG_LABEL[r.lang] : "—"}</dd>
+                  <dt className="text-fg-muted">Courses</dt>
+                  <dd className="text-fg">{r.courses.join(", ") || "None open yet"}</dd>
                 </dl>
                 <div className="mt-auto flex flex-wrap gap-2">
                   <button onClick={() => setAdding(r)} className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-bean-600 text-sm font-semibold text-white hover:bg-bean-700">

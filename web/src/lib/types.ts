@@ -95,6 +95,10 @@ export interface Lesson {
   posterSrc?: string | null;
   /** When the lesson opens for students (UTC ISO). Locked until then. Null/absent = follows its week. */
   releaseAt?: string | null;
+  /** Team only: size of the video, the size that was uploaded, and the background shrinking (app:shrink-videos). */
+  videoBytes?: number | null;
+  uploadedBytes?: number | null;
+  shrink?: "pending" | "running" | "done" | "kept" | "failed" | null;
 }
 
 /** A course students can watch: the enrolled program, or a short self-paced course. */
@@ -112,6 +116,7 @@ export interface Course {
   startsAt?: string | null;
   endsAt?: string | null;
   status?: "draft" | "published";
+  access?: CourseAccess;
   /** Cover photo: a site path such as /photos/sector-hospitals.webp (or an uploaded image URL once the backend exists). */
   cover?: string | null;
 }
@@ -126,6 +131,7 @@ export interface CourseDraft {
   startsAt: string;
   endsAt: string;
   publish: boolean;
+  access: CourseAccess;
   cover?: string | null;
   /** Ids are sent when editing, so existing lessons keep their video and student progress. */
   modules: { id?: number; title: string; lessons: { id?: number; title: string; releaseAt: string; fileName: string | null; isPreview: boolean }[] }[];
@@ -257,6 +263,8 @@ export interface SignupRow {
   avatar: string | null;
   profileComplete: boolean;
   isActive: boolean;
+  /** Courses our team opened for them without a batch */
+  courses: string[];
   joinedAt: string;
 }
 
@@ -441,6 +449,33 @@ export interface CertificateEntry {
 
 /* ───────── Course catalogue (the "Courses" tab; same data as the app's Courses tab, GET /home) ───────── */
 
+export type CourseRequestStatus = "pending" | "approved" | "rejected" | "revoked";
+
+/** The student's own request for a locked course. */
+export interface CourseAsk {
+  status: CourseRequestStatus;
+  requestedAt: string;
+  /** What our team wrote with a "no" */
+  reply: string | null;
+}
+
+/** One row of Admin → Course requests. */
+export interface CourseRequestRow {
+  id: number;
+  status: CourseRequestStatus;
+  student: { id: number; name: string; phone: string; email: string; city: string; state: string; avatar: string | null };
+  course: { slug: string; title: string; kind: "program" | "short" };
+  note: string | null;
+  reply: string | null;
+  batchName: string | null;
+  requestedAt: string;
+  decidedAt: string | null;
+  decidedBy: string | null;
+}
+
+/** request = locked until our team approves the student; open = every signed-in student. */
+export type CourseAccess = "request" | "open";
+
 export interface CatalogCourse {
   slug: string;
   title: string;
@@ -454,14 +489,11 @@ export interface CatalogCourse {
   modulesCount: number;
   durationSec: number;
   learners: number;
-  /** Whole rupees before GST; null = price on request. */
-  price: number | null;
-  gst: number;
-  total: number | null;
   nextBatch: { name: string; startDate: string; seatsLeft: number } | null;
+  /** Open to this student now; false = locked, they can send a request. */
   owned: boolean;
-  /** The website takes the payment itself (Razorpay); false = Buy now sends an enquiry to our team. */
-  payOnline?: boolean;
+  /** Where the student's request for a locked course stands; null = not asked yet. */
+  request: CourseAsk | null;
 }
 
 export interface CatalogDetails extends CatalogCourse {

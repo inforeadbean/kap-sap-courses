@@ -14,7 +14,7 @@ import { getAdminCourses, getBatches, getSignups, getStudents } from "../api/dat
 import { DEMO_VIDEOS, mockCoaches } from "../api/mock";
 import { nextId, store } from "../api/mock-store";
 import { isSafeCover } from "../course-covers";
-import type { ActionResult, BatchSummary, ClassSession, Course, CourseDraft, Lead, Lesson, PaymentRow, StudentRow } from "../types";
+import type { ActionResult, BatchSummary, ClassSession, Course, CourseDraft, CourseRequestRow, Lead, Lesson, PaymentRow, StudentRow } from "../types";
 import { COURSE_KAP } from "@/content/site";
 
 const STAFF = ["super_admin", "admin"] as const;
@@ -150,6 +150,27 @@ export async function deleteStudent(id: number): Promise<ActionResult> {
   if (!isMock) return remote(`/admin/students/${id}`, "DELETE", undefined, "Couldn't remove the student.");
   store.students.deleted.add(id);
   return { ok: true };
+}
+
+/* ───────── Course requests ───────── */
+
+const decisionSchema = z.object({
+  status: z.enum(["approved", "rejected", "revoked"]),
+  reply: z.string().trim().max(500, "Keep the message under 500 letters."),
+  batchId: z.number().int().positive().nullable(),
+});
+
+/** Approve, reject or take back a student's access to a course. Approved opens the course at once. */
+export async function decideCourseRequest(id: number, input: z.input<typeof decisionSchema>): Promise<ActionResult<CourseRequestRow>> {
+  const me = await requireRole([...STAFF]);
+  const p = decisionSchema.safeParse(input);
+  if (!p.success) return { ok: false, error: first(p.error) };
+  if (!isMock) return remote(`/admin/course-requests/${id}`, "PATCH", { ...p.data, reply: p.data.reply || null });
+
+  const row = store.courseRequests.find((r) => r.id === id);
+  if (!row) return { ok: false, error: "This request is gone. Reload the page." };
+  Object.assign(row, { status: p.data.status, reply: p.data.reply || null, decidedAt: new Date().toISOString(), decidedBy: me.name });
+  return { ok: true, data: row };
 }
 
 /* ───────── Batches ───────── */
@@ -329,6 +350,7 @@ const detailsSchema = z.object({
   level: z.enum(["Beginner", "Intermediate", "Advanced"]),
   coachId: z.number().int().positive("Choose a coach."),
   publish: z.boolean(),
+  access: z.enum(["request", "open"]),
   cover: z.string().nullable().optional(),
 });
 const fullSchema = detailsSchema
@@ -370,7 +392,7 @@ export async function updateCourse(slug: string, input: CourseDraft): Promise<Ac
     const base = (await getAdminCourses()).find((c) => c.slug === slug);
     if (!base) return { ok: false, error: "Course not found." };
     const d = p.data;
-    store.courseOverrides.set(slug, { ...base, title: d.title, tagline: d.tagline, description: d.description || null, level: d.level, coach, cover, status: d.publish ? "published" : "draft" });
+    store.courseOverrides.set(slug, { ...base, title: d.title, tagline: d.tagline, description: d.description || null, level: d.level, coach, cover, access: d.access, status: d.publish ? "published" : "draft" });
     return { ok: true, data: { slug } };
   }
 
@@ -379,6 +401,7 @@ export async function updateCourse(slug: string, input: CourseDraft): Promise<Ac
   const d = p.data;
   const oldLessons = new Map(created.modules.flatMap((m) => m.lessons).map((l) => [l.id, l]));
   Object.assign(created, {
+    access: d.access,
     title: d.title,
     tagline: d.tagline,
     description: d.description || null,

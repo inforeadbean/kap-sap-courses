@@ -1,20 +1,20 @@
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon, type IconName } from '@/components/icon';
-import { Button, Screen, SectionTitle } from '@/components/ui';
+import { Button, Field, Screen, SectionTitle } from '@/components/ui';
 import { Frost, GradFill } from '@/components/glass';
 import { LinearGradient } from 'expo-linear-gradient';
 import { brand, font, cardSurface, glass, isGlass } from '@/lib/brand';
 import { FEATURES } from '@/lib/features';
-import { rupees } from '@/lib/format';
-import { buyCourse, type CourseDetails } from '@/lib/home';
+import { accessOf, requestCourse, type CourseDetails } from '@/lib/home';
 import { useFmt, useT } from '@/lib/i18n';
-import { useApi, useWrite } from '@/lib/use-api';
+import { useApi, useReloadOnFocus, useWrite } from '@/lib/use-api';
 
-/** A course's sales page, from Home "View details": price, what you learn, what is included, the parts, the coach, Buy now. */
+/** A course's details: open or locked, what you learn, what is included, the parts and the coach. A locked course is asked for here. */
 export default function CourseInfo() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const insets = useSafeAreaInsets();
@@ -23,9 +23,23 @@ export default function CourseInfo() {
   const { fmtDay } = useFmt();
   const write = useWrite();
   const q = useApi<CourseDetails>(slug ? `/home/courses/${encodeURIComponent(slug)}` : null);
+  useReloadOnFocus(q.reload);
   const c = q.data;
+  const state = c ? accessOf(c) : 'open';
+  const canAsk = state === 'locked' || state === 'refused';
+  const [note, setNote] = useState('');
+  const [busy, setBusy] = useState(false);
+  const ask = async () => {
+    if (!c || busy) return;
+    setBusy(true);
+    if (await requestCourse(c, write, T, note)) {
+      setNote('');
+      await q.reload();
+    }
+    setBusy(false);
+  };
   const width = useWindowDimensions().width;
-  // Photo on the left of the price card; it narrows on small phones so the price never squeezes
+  // Photo on the left of the card; it narrows on small phones so the words never squeeze
   const photoW = Math.round(Math.min(170, Math.max(108, (Math.min(width, 640) - 32) * 0.38)));
 
   return (
@@ -37,7 +51,7 @@ export default function CourseInfo() {
           <>
             {isGlass ? (
               <View style={[styles.card, { padding: 0, gap: 0, overflow: 'hidden' }]}>
-                {/* Big photo with glass chips, then three stat tiles and the price (reference: service detail page) */}
+                {/* Big photo with glass chips, then three stat tiles and the next batch (reference: service detail page) */}
                 <View style={styles.gPhoto}>
                   {c.coverUrl ? <Image source={{ uri: c.coverUrl }} contentFit="cover" style={StyleSheet.absoluteFill} accessibilityLabel={c.title} /> : null}
                   <LinearGradient colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.4)']} locations={[0.45, 1]} style={StyleSheet.absoluteFill} />
@@ -54,16 +68,11 @@ export default function CourseInfo() {
                   <StatTile icon="book-outline" value={String(c.kind === 'program' ? c.lessons : c.modulesCount)} label={c.kind === 'program' ? t.app.lessons(c.lessons).replace(/^\d+\s*/, '') : T.parts(c.modulesCount).replace(/^\d+\s*/, '')} />
                   <StatTile icon="people-outline" value={String(c.learners)} label={t.app.learners(c.learners).replace(/^\d+\s*/, '')} />
                 </View>
-                <View style={styles.gPrice}>
-                  <View style={styles.priceRow}>
-                    <Text style={styles.price} adjustsFontSizeToFit numberOfLines={1}>
-                      {c.price ? rupees(c.price) : T.onRequest}
-                    </Text>
-                    {c.mrp ? <Text style={styles.mrp}>{rupees(c.mrp)}</Text> : null}
-                    {c.price ? <Text style={styles.muted}>+ {rupees(c.gst)} GST (18%)</Text> : null}
+                {c.nextBatch ? (
+                  <View style={styles.gFoot}>
+                    <Fact icon="calendar-outline" text={t.app.batchStarts(c.nextBatch.name.split(' · ')[0], fmtDay(c.nextBatch.startDate), c.nextBatch.seatsLeft)} />
                   </View>
-                  {c.nextBatch ? <Fact icon="calendar-outline" text={t.app.batchStarts(c.nextBatch.name.split(' · ')[0], fmtDay(c.nextBatch.startDate), c.nextBatch.seatsLeft)} /> : null}
-                </View>
+                ) : null}
               </View>
             ) : (
             <View style={[styles.card, { padding: 0, gap: 0, overflow: 'hidden' }]}>
@@ -77,13 +86,6 @@ export default function CourseInfo() {
                   </View>
                 </View>
                 <View style={styles.heroBody}>
-                  <View style={styles.priceRow}>
-                    <Text style={styles.price} adjustsFontSizeToFit numberOfLines={1}>
-                      {c.price ? rupees(c.price) : T.onRequest}
-                    </Text>
-                    {c.mrp ? <Text style={styles.mrp}>{rupees(c.mrp)}</Text> : null}
-                  </View>
-                  {c.price ? <Text style={styles.muted}>+ {rupees(c.gst)} GST (18%)</Text> : null}
                   <View style={[styles.facts, { gap: 6 }]}>
                     <Fact small icon={c.kind === 'program' ? 'videocam-outline' : 'play-circle-outline'} text={c.kind === 'program' ? `${T.weeks(c.durationWeeks ?? 52)}${FEATURES.live ? ` · ${t.app.liveClasses}` : ''}` : T.selfPaced} />
                     <Fact small icon="book-outline" text={`${T.parts(c.modulesCount)} · ${t.app.lessons(c.lessons)}`} />
@@ -91,14 +93,34 @@ export default function CourseInfo() {
                   </View>
                 </View>
               </View>
-              {c.price || c.nextBatch ? (
+              {c.nextBatch ? (
                 <View style={styles.heroFoot}>
-                  {c.price ? <Fact icon="calculator-outline" text={t.app.totalGst(rupees(c.total ?? 0))} /> : null}
-                  {c.nextBatch ? <Fact icon="calendar-outline" text={t.app.batchStarts(c.nextBatch.name.split(' · ')[0], fmtDay(c.nextBatch.startDate), c.nextBatch.seatsLeft)} /> : null}
+                  <Fact icon="calendar-outline" text={t.app.batchStarts(c.nextBatch.name.split(' · ')[0], fmtDay(c.nextBatch.startDate), c.nextBatch.seatsLeft)} />
                 </View>
               ) : null}
             </View>
             )}
+
+            {state !== 'open' ? (
+              <View style={styles.card}>
+                <View style={styles.lockHead}>
+                  <View style={[styles.lockIcon, state === 'waiting' && { backgroundColor: brand.warnBg }]}>
+                    <Icon name={state === 'waiting' ? 'time-outline' : state === 'refused' ? 'information-circle-outline' : 'lock-closed-outline'} size={22} color={state === 'waiting' ? brand.warn : brand.accent} />
+                  </View>
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <Text style={styles.lockTitle}>{state === 'waiting' ? T.waitingTitle : state === 'refused' ? T.refusedTitle : T.lockedTitle}</Text>
+                    <Text style={styles.muted}>{state === 'waiting' ? T.waitingBody : state === 'refused' ? T.refusedBody : T.lockedBody}</Text>
+                  </View>
+                </View>
+                {state === 'refused' && c.request?.reply ? (
+                  <View style={styles.reply}>
+                    <Text style={styles.muted}>{T.teamReply}</Text>
+                    <Text style={styles.body}>{c.request.reply}</Text>
+                  </View>
+                ) : null}
+                {canAsk ? <Field label={T.askNote} placeholder={T.askNotePh} value={note} onChangeText={setNote} maxLength={500} multiline style={{ minHeight: 76 }} /> : null}
+              </View>
+            ) : null}
 
             {c.description ? <Text style={styles.body}>{c.description}</Text> : null}
 
@@ -173,14 +195,16 @@ export default function CourseInfo() {
         <View pointerEvents="box-none" style={isGlass ? [styles.gBarWrap, { bottom: Math.max(insets.bottom, 10) }] : undefined}>
           <Frost strong style={isGlass ? styles.gBar : [styles.bar, { paddingBottom: 12 + insets.bottom }]}>
             <View style={{ flex: 1 }}>
-              <Text style={styles.barPrice}>{c.total ? rupees(c.total) : T.onRequest}</Text>
-              {c.total ? <Text style={styles.muted}>{t.app.inclGst}</Text> : null}
+              <Text style={styles.barTitle} numberOfLines={2}>
+                {state === 'open' ? T.enrolled : state === 'waiting' ? T.waitingTitle : state === 'refused' ? T.refusedChip : T.lockedChip}
+              </Text>
+              {state === 'waiting' && c.request ? <Text style={styles.muted}>{T.askedOn(fmtDay(c.request.requestedAt))}</Text> : null}
             </View>
-            {c.owned ? (
+            {state === 'open' ? (
               <Button label={T.openCourse} icon="play" onPress={() => router.push({ pathname: '/course/[slug]', params: { slug: c.slug } })} style={{ flex: 1.3 }} />
-            ) : (
-              <Button label={T.buyNow} icon="arrow-forward" onPress={() => void buyCourse(c, (p, m) => write(p, m), T)} style={{ flex: 1.3 }} />
-            )}
+            ) : canAsk ? (
+              <Button label={state === 'refused' ? T.askAgain : T.ask} icon="send" busy={busy} onPress={() => void ask()} style={{ flex: 1.6 }} />
+            ) : null}
           </Frost>
         </View>
       ) : null}
@@ -229,9 +253,10 @@ const styles = StyleSheet.create({
   heroFoot: { gap: 8, padding: 14, borderTopWidth: 1, borderTopColor: brand.line },
   factSmall: { fontSize: 13.5, lineHeight: 18 },
   card: { ...cardSurface, padding: 14, gap: 10 },
-  priceRow: { flexDirection: 'row', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' },
-  price: { fontFamily: font.heavy, fontSize: 26, color: brand.ink, flexShrink: 1 },
-  mrp: { fontFamily: font.medium, fontSize: 16, color: brand.muted, textDecorationLine: 'line-through' },
+  lockHead: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
+  lockIcon: { width: 42, height: 42, borderRadius: 13, backgroundColor: brand.tint, alignItems: 'center', justifyContent: 'center' },
+  lockTitle: { fontFamily: font.heavy, fontSize: 17, lineHeight: 23, color: brand.ink },
+  reply: { borderRadius: 12, padding: 12, gap: 2, backgroundColor: brand.track },
   muted: { fontFamily: font.medium, fontSize: 13.5, lineHeight: 19, color: brand.muted },
   facts: { gap: 8, marginTop: 4 },
   fact: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
@@ -254,8 +279,8 @@ const styles = StyleSheet.create({
   gStatIcon: { width: 28, height: 28, borderRadius: 9, backgroundColor: brand.tint, alignItems: 'center', justifyContent: 'center', marginBottom: 6 },
   gStatValue: { fontFamily: font.heavy, fontSize: 20, color: brand.ink },
   gStatLabel: { fontFamily: font.medium, fontSize: 12.5, color: brand.muted },
-  gPrice: { paddingHorizontal: 14, paddingBottom: 14, gap: 8 },
+  gFoot: { paddingHorizontal: 14, paddingBottom: 14, gap: 8 },
   gBarWrap: { position: 'absolute', left: 12, right: 12, alignItems: 'center' },
   gBar: { width: '100%', maxWidth: 616, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 10, paddingLeft: 18, borderRadius: 24, borderWidth: 1, borderColor: glass.edge, boxShadow: '0px 14px 34px -10px rgba(90,30,20,0.28)' },
-  barPrice: { fontFamily: font.heavy, fontSize: 20, color: brand.ink },
+  barTitle: { fontFamily: font.heavy, fontSize: 16.5, lineHeight: 21, color: brand.ink },
 });

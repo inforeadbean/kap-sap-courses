@@ -171,7 +171,14 @@ export function LearnView({
                     <CourseCard mine={m} onOpen={() => router.push(`/student/learn?course=${m.course.slug}`)} />
                   </motion.li>
                 ))}
-                {mine.length === 0 && <li className="col-span-full rounded-xl border border-dashed border-line-strong p-10 text-center text-base text-fg-muted">{t.learn.noCourses}</li>}
+                {mine.length === 0 && (
+                  <li className="col-span-full flex flex-col items-center gap-5 rounded-xl border border-dashed border-line-strong p-10 text-center text-base text-fg-muted">
+                    {t.learn.noCourses}
+                    <Link href="/student/courses" className={btnPrimary}>
+                      {t.courses.chooseCourse} <ArrowRight className="size-4" />
+                    </Link>
+                  </li>
+                )}
                 {mine.length > 0 && listed.length === 0 && <li className="rounded-xl border border-dashed border-line-strong p-10 text-center text-base text-fg-muted">{t.common.noMatch}</li>}
               </ul>
               <ShowMore shown={limit} total={listed.length} step={STEP} onChange={setLimit} moreLabel={t.common.showMore} lessLabel={t.common.showLess} />

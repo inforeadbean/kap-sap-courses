@@ -1,8 +1,10 @@
 import { Linking } from 'react-native';
 
-import { rupees } from '@/lib/format';
 import { confirm, notify } from '@/lib/notify';
 import type { Dict } from './i18n';
+
+/** The student's request for a locked course: waiting, approved, or not approved (with our team's reply). */
+export type CourseAsk = { status: 'pending' | 'approved' | 'rejected' | 'revoked'; requestedAt: string; reply: string | null };
 
 /** GET /home and GET /home/courses/{slug} (backend HomeController). */
 export type FeaturedCourse = {
@@ -19,13 +21,10 @@ export type FeaturedCourse = {
   durationSec: number;
   /** People learning it (batch students, or anyone who started a self-paced lesson) */
   learners: number;
-  /** Whole rupees before GST; null = price on request. */
-  price: number | null;
-  mrp: number | null;
-  gst: number;
-  total: number | null;
   nextBatch: { name: string; startDate: string; seatsLeft: number } | null;
+  /** The course is open for this student */
   owned: boolean;
+  request: CourseAsk | null;
 };
 
 export type CourseDetails = FeaturedCourse & {
@@ -48,9 +47,10 @@ export type HomeData = {
   channelUrl: string;
 };
 
-/** "₹1,50,000 + GST" */
-export function priceLine(c: Pick<FeaturedCourse, 'price'>): string {
-  return c.price ? `${rupees(c.price)} + GST` : 'Price on request';
+/** Where a course stands for this student: open, locked, waiting for our team, or not approved. */
+export function accessOf(c: Pick<FeaturedCourse, 'owned' | 'request'>): 'open' | 'locked' | 'waiting' | 'refused' {
+  if (c.owned) return 'open';
+  return c.request?.status === 'pending' ? 'waiting' : c.request?.status === 'rejected' ? 'refused' : 'locked';
 }
 
 /** Opens a YouTube video in the YouTube app (or a new tab on the web). */
@@ -58,17 +58,20 @@ export function openVideo(url: string) {
   Linking.openURL(url).catch(() => notify('Could not open the video', 'Please check that YouTube is installed or try again.'));
 }
 
-/**
- * Buy now. Card payments are not in the app yet, so this asks once, tells the team (a lead) and says a secure
- * payment link will come on WhatsApp. When Razorpay checkout is built, it opens from here.
- */
-export async function buyCourse(c: Pick<FeaturedCourse, 'slug' | 'title' | 'total'>, post: <T>(path: string, method: 'POST') => Promise<T>, words: Dict['courses']) {
-  const ok = await confirm(words.confirmTitle(c.title), words.confirmBody(c.total ? rupees(c.total) : ''), words.confirmYes);
-  if (!ok) return;
+/** Ask our team to open a locked course: one question, then the request goes to the admin panel. True when it was sent. */
+export async function requestCourse(
+  c: Pick<FeaturedCourse, 'slug' | 'title'>,
+  post: <T>(path: string, method: 'POST', body?: unknown) => Promise<T>,
+  words: Dict['courses'],
+  note = '',
+): Promise<boolean> {
+  if (!(await confirm(words.askTitle(c.title), words.askBody, words.askYes, { no: words.cancel }))) return false;
   try {
-    const r = await post<{ message: string }>(`/home/courses/${encodeURIComponent(c.slug)}/buy`, 'POST');
-    notify(words.requested, r.message);
+    await post(`/home/courses/${encodeURIComponent(c.slug)}/request`, 'POST', { note: note.trim() || null });
+    notify(words.requested, words.waitingBody);
+    return true;
   } catch (e) {
-    notify(words.requested, e instanceof Error ? e.message : '');
+    notify(words.askFailed, e instanceof Error ? e.message : '');
+    return false;
   }
 }

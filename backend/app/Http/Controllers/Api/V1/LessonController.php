@@ -4,13 +4,13 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Models\Doubt;
-use App\Models\Enrollment;
 use App\Models\Lesson;
 use App\Models\LessonProgress;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
+use App\Services\CourseAccess;
 use App\Support\RangedFile;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -124,28 +124,22 @@ class LessonController extends Controller
         ];
     }
 
-    /** The lesson, if this user may watch it now (enrolled, and the lesson is unlocked). Team can always. */
+    /** The lesson, if this user may watch it now (the course is open to them, and the lesson is unlocked). Team can always. */
     private function accessibleLesson(Request $request, int $id): Lesson
     {
         $user = $request->user();
         $lesson = Lesson::with('module.program')->findOrFail($id);
-        $program = $lesson->module->program;
-
-        if ($user->isTeam() || ($program->kind === 'short' && $program->is_published)) {
+        if ($user->isTeam()) {
             return $lesson;
         }
 
-        $enrollment = Enrollment::where('user_id', $user->id)
-            ->whereIn('status', ['active', 'completed'])
-            ->whereHas('batch', fn ($q) => $q->where('program_id', $program->id))
-            ->with('batch.program')->latest('enrolled_at')->first();
-
-        abort_unless($enrollment, 404);
+        $week = app(CourseAccess::class)->week($user, $lesson->module->program);
+        abort_if($week === null, 404);
 
         $locked = ! $lesson->is_preview && (
             $lesson->release_at
                 ? $lesson->release_at->isFuture()
-                : ($lesson->week !== null && $lesson->week > $enrollment->batch->currentWeek())
+                : ($lesson->week !== null && $lesson->week > $week)
         );
         abort_if($locked, 403, 'This lesson is not open yet.');
 

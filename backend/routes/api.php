@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\V1\AppDownloadController;
 use App\Http\Controllers\Api\V1\Admin\AnalyticsController;
 use App\Http\Controllers\Api\V1\Admin\BatchAdminController;
 use App\Http\Controllers\Api\V1\Admin\CourseAdminController;
+use App\Http\Controllers\Api\V1\Admin\CourseRequestAdminController;
 use App\Http\Controllers\Api\V1\Admin\DoubtAdminController;
 use App\Http\Controllers\Api\V1\Admin\LeadAdminController;
 use App\Http\Controllers\Api\V1\Admin\LessonAdminController;
@@ -13,7 +14,6 @@ use App\Http\Controllers\Api\V1\Admin\SessionAdminController;
 use App\Http\Controllers\Api\V1\Admin\StudentAdminController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\CertificateController;
-use App\Http\Controllers\Api\V1\CheckoutController;
 use App\Http\Controllers\Api\V1\Community\ChatController;
 use App\Http\Controllers\Api\V1\Community\CoachController;
 use App\Http\Controllers\Api\V1\Community\CommentController;
@@ -41,8 +41,6 @@ Route::prefix('v1')->group(function () {
     // The Android app file, shared from the website until it is on the Play Store.
     Route::get('app/info', [AppDownloadController::class, 'info'])->middleware('throttle:60,1');
     Route::get('app/android', [AppDownloadController::class, 'android'])->middleware('throttle:20,1');
-    // Razorpay tells us about payments here (signature checked inside).
-    Route::post('webhooks/razorpay', [CheckoutController::class, 'webhook'])->middleware('throttle:120,1');
     Route::get('avatars/{file}', [ProfileController::class, 'show'])->where('file', '[A-Za-z0-9]{20,64}\\.(jpg|jpeg|png|webp)')->name('avatars.show');
 
     // The video bytes. Authority comes from the signature, which is only issued by /lessons/{id}/stream.
@@ -141,10 +139,9 @@ Route::prefix('v1')->group(function () {
 
         Route::get('home', [HomeController::class, 'index']);
         Route::get('home/courses/{slug}', [HomeController::class, 'show']);
-        Route::post('home/courses/{slug}/buy', [HomeController::class, 'buy'])->middleware('throttle:10,1');
-        // Buy a course on the website with Razorpay (the app keeps the enquiry above).
-        Route::post('checkout/{slug}/order', [CheckoutController::class, 'order'])->middleware('throttle:10,1');
-        Route::post('checkout/verify', [CheckoutController::class, 'verify'])->middleware('throttle:30,1');
+        // Ask our team to open a locked course. /buy is what app builds up to 1.0.0 (2) call; it does the same.
+        Route::post('home/courses/{slug}/request', [HomeController::class, 'requestAccess'])->middleware('throttle:10,1');
+        Route::post('home/courses/{slug}/buy', [HomeController::class, 'requestAccess'])->middleware('throttle:10,1');
 
         Route::get('events', [EventController::class, 'index']);
         Route::get('events/{id}', [EventController::class, 'show'])->whereNumber('id');
@@ -173,6 +170,7 @@ Route::prefix('v1')->group(function () {
             Route::get('students/{id}', [StudentAdminController::class, 'show'])->whereNumber('id');
             Route::get('signups', [StudentAdminController::class, 'signups']);
             Route::get('batches', [BatchAdminController::class, 'index']);
+            Route::get('course-requests', [CourseRequestAdminController::class, 'index']);
             Route::get('courses', [CourseAdminController::class, 'index']);
             Route::get('courses/{slug}', [CourseAdminController::class, 'show']);
             Route::get('programs/{slug}/modules', [ProgramController::class, 'modules']);
@@ -195,6 +193,7 @@ Route::prefix('v1')->group(function () {
                 Route::patch('batches/{id}', [BatchAdminController::class, 'update'])->whereNumber('id');
                 Route::delete('batches/{id}', [BatchAdminController::class, 'destroy'])->whereNumber('id');
 
+                Route::patch('course-requests/{id}', [CourseRequestAdminController::class, 'update'])->whereNumber('id');
                 Route::post('courses', [CourseAdminController::class, 'store']);
                 Route::patch('courses/{slug}', [CourseAdminController::class, 'update']);
                 Route::delete('courses/{slug}', [CourseAdminController::class, 'destroy']);

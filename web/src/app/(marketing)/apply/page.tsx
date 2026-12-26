@@ -11,8 +11,8 @@ export const metadata: Metadata = {
 const steps = [
   ["Apply", "Share your details and business goals."],
   ["Discovery call", "Our team calls within 24 hours to understand where you are."],
-  ["Investment details", "Get the fee, instalment options and batch dates."],
-  ["Enrol", "Pay securely via Razorpay and get instant portal access."],
+  ["Your batch", "Get the batch dates and choose the one that suits you."],
+  ["Start learning", "Get your login and open the portal and the app."],
 ];
 
 export default function ApplyPage() {

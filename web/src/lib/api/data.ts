@@ -91,7 +91,7 @@ function noBatchEnrollment(user: User): Enrollment {
     batch: {
       id: NO_BATCH,
       programId: NO_BATCH,
-      name: team ? "Team preview" : "No batch yet",
+      name: team ? "Team preview" : "No course yet",
       startDate: today,
       endDate: today,
       seats: 0,
@@ -128,14 +128,17 @@ export const getModules = cache(async (): Promise<ProgramModule[]> => {
   await requireUser();
   if (isMock) return mock.mockModules(new Date()).map((m) => ({ ...m, lessons: [...m.lessons, ...(mstore.store.lessonsAdded.get(m.id) ?? [])] }));
   const [user, e] = await Promise.all([requireUser(), getEnrollment()]);
-  // A student without a batch has no program lessons yet (the API would refuse them).
-  if (e.id === NO_BATCH && user.role === "student") return [];
+  // The program is locked for a student whose seat is not active yet (the API would refuse them).
+  if (!hasProgram(user, e)) return [];
   return apiFetch<ProgramModule[]>(`/programs/${e.program.slug}/modules`);
 });
 
-/** Everything the student can watch: their enrolled program first, then short self-paced courses. */
-export async function getCourses(): Promise<Course[]> {
-  const [enrollment, modules] = await Promise.all([getEnrollment(), getModules()]);
+/** Is the 52-week program open to this person? (Approved by our team, in a batch, or a team member.) */
+export const hasProgram = (user: User, e: Enrollment) => user.role !== "student" || e.status === "active" || e.status === "completed";
+
+/** Everything the student can watch: the program first (when it is open to them), then the other courses. */
+export const getCourses = cache(async (): Promise<Course[]> => {
+  const [user, enrollment, modules] = await Promise.all([requireUser(), getEnrollment(), getModules()]);
   const program: Course = {
     id: enrollment.program.id,
     slug: enrollment.program.slug,
@@ -151,14 +154,14 @@ export async function getCourses(): Promise<Course[]> {
   const programEdit = isMock ? mstore.store.courseOverrides.get(program.slug) : undefined;
   if (programEdit) Object.assign(program, { title: programEdit.title, tagline: programEdit.tagline, cover: programEdit.cover ?? program.cover });
   const shortCourses = mock.mockShortCourses()
-    .filter((c) => !(c.slug in mock.MOCK_FOR_SALE))
+    .filter((c) => !mock.MOCK_LOCKED.has(c.slug) || mstore.store.courseRequests.some((r) => r.student.id === user.id && r.course.slug === c.slug && r.status === "approved"))
     .map(mstore.withCourseEdits)
     .filter((c): c is Course => c !== null && c.status !== "draft");
   const all = isMock
     ? [program, ...shortCourses, ...mstore.publishedCourses(await getRequestTime())]
-    : [program, ...(await apiFetch<Course[]>("/my/courses?kind=short"))];
+    : [...(hasProgram(user, enrollment) ? [program] : []), ...(await apiFetch<Course[]>("/my/courses?kind=short"))];
   return all.map(withoutLockedMedia);
-}
+});
 
 /** Never send a locked lesson's video/poster URL to the browser: it would be readable in the page data. */
 function withoutLockedMedia(c: Course): Course {

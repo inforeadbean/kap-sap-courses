@@ -91,6 +91,7 @@ export function mockSignups(now = new Date()): SignupRow[] {
       avatar: null,
       profileComplete: complete,
       isActive: true,
+      courses: [],
       joinedAt: ago(now, 5 + i * 19),
     };
   });
