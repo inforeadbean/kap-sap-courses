@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Batch;
 use App\Models\CourseRequest;
 use App\Services\CourseAccess;
+use App\Services\Notices;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -35,6 +36,8 @@ class CourseRequestAdminController extends Controller
             CourseRequest::findOrFail($id), $d['status'], $request->user(), $d['reply'] ?? null,
             isset($d['batchId']) ? Batch::find($d['batchId']) : null,
         );
+
+        app(Notices::class)->courseDecided($row->load('user', 'program'));
 
         return response()->json(['data' => $this->shape($row->load('user', 'program', 'batch', 'decider'))]);
     }

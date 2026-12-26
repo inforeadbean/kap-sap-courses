@@ -5,6 +5,7 @@
 #   bash infra/deploy-kap.sh                deploy the committed code (HEAD)
 #   bash infra/deploy-kap.sh --videos       also upload the KAP class 1 videos and seed their lessons
 #   bash infra/deploy-kap.sh --apk=FILE     also put this Android APK behind kitchenfoodconsultant.in/app (Download the app)
+#   bash infra/deploy-kap.sh --fcm=FILE     also put the Firebase service account key in place (phone push notifications)
 #   bash infra/deploy-kap.sh --env=BREVO_API_KEY=xxx --env=OTP_DRIVER=auto
 #                                           also set these keys in the server Laravel .env (a copy is kept first)
 #
@@ -21,7 +22,7 @@ SITE=https://kitchenfoodconsultant.in
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 VIDEOS=("$ROOT/backend/storage/app/private/videos/kap-class1-a.mp4" "$ROOT/backend/storage/app/private/videos/kap-class1-b.mp4")
 
-DRY=0; WITH_VIDEOS=0; APK=""; ENVS=()
+DRY=0; WITH_VIDEOS=0; APK=""; FCM=""; ENVS=()
 # Keys --env may set in the server .env (nothing else, so a typo cannot break the site).
 ENV_ALLOWED="FEATURE_FEES BREVO_API_KEY OTP_MAIL_FROM OTP_DRIVER"
 for a in "$@"; do
@@ -29,6 +30,7 @@ for a in "$@"; do
     --dry-run) DRY=1 ;;
     --videos) WITH_VIDEOS=1 ;;
     --apk=*) APK=${a#--apk=} ;;
+    --fcm=*) FCM=${a#--fcm=} ;;
     --env=*)
       kv=${a#--env=}; k=${kv%%=*}; v=${kv#*=}
       case " $ENV_ALLOWED " in *" $k "*) ;; *) echo "--env: $k is not one of: $ENV_ALLOWED" >&2; exit 2 ;; esac
@@ -53,6 +55,9 @@ if [ -n "$APK" ]; then
   [ -f "$APK" ] || { echo "  Missing APK: $APK" >&2; exit 1; }
   echo "  APK: $APK ($(du -h "$APK" | cut -f1))"
 fi
+if [ -n "$FCM" ]; then
+  grep -q '"private_key"' "$FCM" && grep -q '"project_id"' "$FCM" || { echo "  Not a Firebase service account file: $FCM" >&2; exit 1; }
+fi
 if [ "$DRY" = 0 ]; then
   ssh -o BatchMode=yes -o ConnectTimeout=15 "$HOST" true || { echo "  Cannot reach $HOST over SSH (key ~/.ssh/redbean_vps)." >&2; exit 1; }
 fi
@@ -71,6 +76,13 @@ if [ "$WITH_VIDEOS" = 1 ]; then
 fi
 if [ -n "$APK" ]; then
   run scp -q "$APK" "$HOST:/tmp/kitchen-auto-pilot.apk"
+fi
+# Straight to its private place, never through the world-readable /tmp.
+if [ -n "$FCM" ]; then
+  F=$API/storage/app/private/firebase-service-account.json
+  if [ "$DRY" = 1 ]; then echo "  [dry-run] Firebase key -> $F"; else
+    ssh "$HOST" "umask 077; cat > $F && { [ \$(id -u) != 0 ] || chown redbean:redbean $F; }" < "$FCM"
+  fi
 fi
 WITH_APK=$([ -n "$APK" ] && echo 1 || echo 0)
 # KEY=VALUE lines for the server .env, one per line (values were checked above, so they need no quoting).

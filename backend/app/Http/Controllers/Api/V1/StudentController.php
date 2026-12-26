@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
-use App\Models\Announcement;
 use App\Models\Assignment;
 use App\Models\AssignmentSubmission;
 use App\Models\BillingProfile;
@@ -48,23 +47,6 @@ class StudentController extends Controller
                 'invoiceNo' => $i->invoice_no,
             ])->values(),
         ]]);
-    }
-
-    /** GET /my/announcements: for everyone, or for the student's own batches. Pinned first. */
-    public function announcements(Request $request): JsonResponse
-    {
-        $batchIds = $this->batchIds($request);
-
-        $rows = Announcement::where(fn ($q) => $q->whereNull('batch_id')->orWhereIn('batch_id', $batchIds))
-            ->orderByDesc('pinned')->latest()->limit(50)->get();
-
-        return response()->json(['data' => $rows->map(fn ($a) => [
-            'id' => $a->id,
-            'title' => $a->title,
-            'body' => $a->body,
-            'createdAt' => $a->created_at->toIso8601String(),
-            'pinned' => $a->pinned,
-        ])->values()]);
     }
 
     /** GET /my/assignments */
@@ -137,7 +119,9 @@ class StudentController extends Controller
             'session_title' => $data['sessionTitle'] ?? null,
         ]);
 
-        return response()->json(['data' => $doubt->load('user', 'answerer')->toStudentArray()], 201);
+        app(\App\Services\Notices::class)->questionAsked($doubt->load('user', 'answerer'));
+
+        return response()->json(['data' => $doubt->toStudentArray()], 201);
     }
 
     /** GET /my/billing-profile: the GST details printed on invoices, or null. */

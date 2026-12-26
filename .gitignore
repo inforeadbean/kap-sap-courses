@@ -6,3 +6,7 @@ node_modules/
 
 # Source recordings (GBs); processed copies live in backend/storage/app/private/videos
 /video/
+
+# Firebase service account key (server only)
+*service-account*.json
+*firebase-adminsdk*.json

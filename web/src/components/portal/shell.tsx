@@ -9,6 +9,7 @@ import { LangToggle, useT } from "@/components/i18n";
 import type { Dict } from "@/lib/i18n/dict";
 import { brand } from "@/content/site";
 import { AppName, Logo } from "@/components/ui/logo";
+import { NoticeBell } from "./notice-bell";
 import { logout } from "@/lib/actions/auth";
 import { isOn, type FeatureKey } from "@/lib/features";
 import { cn } from "@/lib/utils";
@@ -342,7 +343,7 @@ export function Topbar({ user, userWide, extra, tools }: { user?: ReactNode; use
           {(path) => {
             const n = [...onNav].reverse().find((x) => isActive(path, x.href));
             const Icon = path?.startsWith("/student/class") ? CalendarDays : (n?.icon ?? Home);
-            const label = path?.startsWith("/student/class") ? t.shell.liveClass : n ? t.nav[n.key] : "";
+            const label = path?.startsWith("/student/class") ? t.shell.liveClass : path?.startsWith("/student/notices") ? t.home.announcements : n ? t.nav[n.key] : "";
             return (
               <div className="flex min-w-0 items-center gap-2.5">
                 <Icon className="hidden size-[18px] shrink-0 text-fg-muted lg:block" strokeWidth={1.75} />
@@ -357,6 +358,7 @@ export function Topbar({ user, userWide, extra, tools }: { user?: ReactNode; use
           {tools && <div className="hidden sm:block">{tools}</div>}
           <LangToggle className="hidden sm:inline-flex" />
           <HelpButton inline />
+          <NoticeBell />
           <div className="lg:hidden">{extra}</div>
           {/* phones and tablets: the avatar only (the sidebar user card is hidden there) */}
           {user && <div className="lg:hidden">{user}</div>}

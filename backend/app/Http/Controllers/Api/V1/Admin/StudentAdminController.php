@@ -84,7 +84,12 @@ class StudentAdminController extends Controller
             'enrolled_at' => now(),
         ]);
 
-        return response()->json(['data' => $this->stats->studentRow($enrollment->load('user', 'batch.program', 'installments', 'payments'))], 201);
+        $enrollment->load('user', 'batch.program', 'installments', 'payments');
+        if ($enrollment->status === 'active') {
+            app(\App\Services\Notices::class)->joinedBatch($enrollment);
+        }
+
+        return response()->json(['data' => $this->stats->studentRow($enrollment)], 201);
     }
 
     /** GET /admin/students/{id}: everything the student profile page shows. Money parts are hidden from coaches. */

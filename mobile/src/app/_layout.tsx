@@ -12,6 +12,7 @@ import { PosterIntro } from '@/components/poster-intro';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { brand, isGlass, isMinimal, isRoyal } from '@/lib/brand';
 import { LangProvider } from '@/lib/i18n';
+import { usePush } from '@/lib/push';
 import { initSounds } from '@/lib/sounds';
 
 SplashScreen.preventAutoHideAsync();
@@ -42,6 +43,9 @@ function Routes() {
   useEffect(() => {
     void initSounds();
   }, []);
+
+  // Phone notifications: once someone is signed in, has filled their profile and the entrance is over
+  usePush(ready && fontsReady && introDone && session && !session.user.needsProfile ? session.token : null);
 
   return (
     <View style={{ flex: 1, backgroundColor: introDone ? brand.bg : brand.ink }}>

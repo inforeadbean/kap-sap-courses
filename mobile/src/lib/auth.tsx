@@ -2,6 +2,7 @@ import { storage } from './storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import { api, ApiError, type User } from './api';
+import { forgetPhone } from './push';
 
 const TOKEN_KEY = 'rb_token';
 
@@ -80,6 +81,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const token = session?.token;
     setSession(null);
     await storage.remove(TOKEN_KEY);
+    if (token) await forgetPhone(token);
     if (token) await api('/auth/logout', { method: 'POST', token }).catch(() => undefined);
   }, [session]);
 

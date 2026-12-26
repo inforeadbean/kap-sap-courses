@@ -24,7 +24,7 @@ const sections: LegalSection[] = [
           <li><strong>Enquiries:</strong> when you fill in an application or enquiry form, we keep your name, phone, email, city and the business goals you share.</li>
           <li><strong>Learning activity:</strong> which lessons you open, how far you watch each video, lessons you finish, the questions you ask and our answers, and any certificate you earn.</li>
           <li><strong>Billing details:</strong> if you pay a fee, the amount, date, method and invoice, and your GST details if you give them to us for a tax invoice. Card and bank details are handled by the payment provider and never reach our servers.</li>
-          <li><strong>Technical details:</strong> basic information your browser or phone sends, such as IP address, device and browser type, kept in server logs for security.</li>
+          <li><strong>Technical details:</strong> basic information your browser or phone sends, such as IP address, device and browser type, kept in server logs for security. In the Android app, if you allow notifications, we also keep the notification address of that phone (a Firebase token), and remove it when you sign out.</li>
         </ul>
       </>
     ),
@@ -51,7 +51,7 @@ const sections: LegalSection[] = [
         <p><strong>We do not sell or rent your personal information, and we do not show ads.</strong> We share it only with:</p>
         <ul>
           <li>Our team and coaches, so they can teach and support you.</li>
-          <li>Service providers who run parts of the service for us, only for that purpose: our hosting provider (Hostinger), Google (only if you use Google sign-in), and, when we use them, providers for live classes, payments, email and WhatsApp messages.</li>
+          <li>Service providers who run parts of the service for us, only for that purpose: our hosting provider (Hostinger), Google (if you use Google sign-in, and Firebase to deliver notifications to the app), and, when we use them, providers for live classes, payments, email and WhatsApp messages.</li>
           <li>Anyone who checks a certificate: the public certificate check page shows only the name printed on the certificate, the course and the issue date, never your phone or email.</li>
           <li>Government or legal authorities, when Indian law requires it.</li>
         </ul>

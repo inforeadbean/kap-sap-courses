@@ -139,15 +139,16 @@ class LessonAdminController extends Controller
         Cache::forget($this->key($id));
 
         $old = $lesson?->video_path;
-        DB::transaction(function () use ($lesson, $module, $state, $path) {
+        $added = DB::transaction(function () use ($lesson, $module, $state, $path) {
             if ($lesson) {
                 // A new video for the same lesson: the old watch progress no longer matches it.
                 $lesson->update(['video_path' => $path, 'duration_sec' => $state['durationSec'], 'type' => 'video', 'shrink_status' => 'pending', 'video_bytes' => $state['size'], 'uploaded_bytes' => $state['size']]);
                 LessonProgress::where('lesson_id', $lesson->id)->delete();
 
-                return;
+                return null;
             }
-            Lesson::create([
+
+            return Lesson::create([
                 'program_module_id' => $module->id,
                 'title' => trim($state['title']),
                 'type' => 'video',
@@ -162,6 +163,9 @@ class LessonAdminController extends Controller
             ]);
         });
         $this->forgetFile($old);
+        if ($added) {
+            app(\App\Services\Notices::class)->lessonAdded($added->fresh(), $program);
+        }
 
         return $this->modules($request, $program, Response::HTTP_CREATED);
     }

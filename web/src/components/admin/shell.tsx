@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
 import { useState, type ReactNode } from "react";
-import { ArrowUpRight, BarChart3, BookOpen, CalendarRange, ClipboardList, CreditCard, GraduationCap, Inbox, KeyRound, Layers, LayoutDashboard, LogOut, Menu, MessageCircleQuestion, X } from "lucide-react";
+import { ArrowUpRight, BarChart3, Bell, BookOpen, CalendarRange, ClipboardList, CreditCard, GraduationCap, Inbox, KeyRound, Layers, LayoutDashboard, LogOut, Menu, MessageCircleQuestion, X } from "lucide-react";
 import { AppName, Logo } from "@/components/ui/logo";
 import { WithPath } from "@/components/portal/shell";
 import { logout } from "@/lib/actions/auth";
@@ -18,6 +18,7 @@ const allAdminNav: readonly NavItem[] = [
   { href: "/admin/leads", label: "Leads", icon: Inbox, group: "main" },
   { href: "/admin/requests", label: "Course requests", icon: KeyRound, group: "main" },
   { href: "/admin/students", label: "Students", icon: GraduationCap, group: "main" },
+  { href: "/admin/notices", label: "Notifications", icon: Bell, group: "main" },
   { href: "/admin/payments", label: "Payments", icon: CreditCard, feature: "fees", group: "main" },
   { href: "/admin/courses", label: "Course content", icon: BookOpen, group: "content" },
   { href: "/admin/batches", label: "Programs & batches", icon: Layers, group: "content" },

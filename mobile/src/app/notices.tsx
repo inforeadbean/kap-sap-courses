@@ -1,14 +1,18 @@
+import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { TabPage } from '@/components/kap';
 import { Async, PageTitle, ShowMore } from '@/components/ui';
+import { useAuth } from '@/lib/auth';
 import { brand, font, cardSurface, isGlass } from '@/lib/brand';
 import { useFmt, useT } from '@/lib/i18n';
+import { noticeHref, noticeIcon } from '@/lib/notice-link';
 import { storage } from '@/lib/storage';
 import type { Announcement } from '@/lib/types';
-import { useApi } from '@/lib/use-api';
+import { markNoticesSeen } from '@/lib/unread';
+import { useApi, useReloadOnFocus } from '@/lib/use-api';
 
 const STEP = 6;
 const SEEN_KEY = 'rb_notices_seen';
@@ -22,6 +26,7 @@ const DAY = 86_400_000;
 export default function Notices() {
   const { t } = useT();
   const A = t.app;
+  const { session } = useAuth();
   const news = useApi<Announcement[]>('/my/announcements');
   const [limit, setLimit] = useState(STEP);
   // When this phone last opened Notices: anything newer is "New". Saved after the list has been shown.
@@ -37,8 +42,11 @@ export default function Notices() {
     };
   }, []);
   useEffect(() => {
-    if (news.data) void storage.set(SEEN_KEY, String(Date.now())).catch(() => {});
-  }, [news.data]);
+    if (!news.data) return;
+    void storage.set(SEEN_KEY, String(Date.now())).catch(() => {});
+    void markNoticesSeen(session?.token);
+  }, [news.data, session?.token]);
+  useReloadOnFocus(news.reload);
 
   const all = [...(news.data ?? [])].sort((a, b) => Number(b.pinned) - Number(a.pinned) || +new Date(b.createdAt) - +new Date(a.createdAt));
   const shown = all.slice(0, limit);
@@ -84,10 +92,11 @@ function Notice({ a, isNew }: { a: Announcement; isNew: boolean }) {
   const { fmtDate } = useFmt();
   const [open, setOpen] = useState(false);
   const long = a.body.length > 160;
+  const href = noticeHref(a.link);
   return (
-    <Pressable accessibilityRole="button" disabled={!long} onPress={() => setOpen((o) => !o)} style={[styles.card, a.pinned && styles.pinned]}>
+    <Pressable accessibilityRole="button" disabled={!long && !href} onPress={() => (href ? router.push(href) : setOpen((o) => !o))} style={[styles.card, a.pinned && styles.pinned]}>
       <View style={[styles.icon, a.pinned && styles.iconPinned]}>
-        <Icon name={a.pinned ? 'pin' : 'megaphone-outline'} size={19} color={a.pinned ? '#fff' : brand.accent} />
+        <Icon name={a.pinned ? 'pin' : noticeIcon(a.link)} size={19} color={a.pinned ? '#fff' : brand.accent} />
       </View>
       <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
         <View style={styles.head}>
@@ -99,12 +108,12 @@ function Notice({ a, isNew }: { a: Announcement; isNew: boolean }) {
             </View>
           ) : null}
         </View>
-        <Text style={styles.body} numberOfLines={open ? undefined : 3}>
+        <Text style={styles.body} numberOfLines={open || href ? undefined : 3}>
           {a.body}
         </Text>
         <View style={styles.foot}>
           <Text style={styles.date}>{fmtDate(a.createdAt)}</Text>
-          {long ? <Text style={styles.more}>{open ? t.common.showLess : t.app.readMore}</Text> : null}
+          {href ? <Text style={styles.more}>{t.common.open}</Text> : long ? <Text style={styles.more}>{open ? t.common.showLess : t.app.readMore}</Text> : null}
         </View>
       </View>
     </Pressable>

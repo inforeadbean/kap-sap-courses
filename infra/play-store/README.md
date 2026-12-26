@@ -131,13 +131,14 @@ They show the real courses and class 1 lessons. Add My classes and My profile sh
 | Photos: profile photo | Yes | App functionality (shown on the profile) | Optional |
 | App activity: lesson progress, class attendance | Yes | App functionality, certificates | Required |
 | App activity: questions the student writes | Yes | App functionality (answered by the team) | Optional |
-| Crash logs, diagnostics, device IDs, location, contacts | No | | |
+| Device or other IDs: Firebase notification token | Yes | App functionality (notifications) | Optional |
+| Crash logs, diagnostics, location, contacts | No | | |
 
 - Data is encrypted in transit: Yes.
 - Users can ask for their data to be deleted: Yes, in the app (My profile → Delete my account) and at https://kitchenfoodconsultant.in/delete-account.
 - If crash reporting (Sentry) is added later, add "Crash logs" and "Diagnostics" (App functionality, Analytics: no) before that release.
 
-**Permissions the app asks for:** Camera and Photos, only when the student chooses to take or pick a profile photo. Microphone, overlay and background audio are blocked in `app.json`.
+**Permissions the app asks for:** Notifications (Android 13+), after the first sign-in. Camera and Photos, only when the student chooses to take or pick a profile photo. Microphone, overlay and background audio are blocked in `app.json`.
 
 ## 6. Selling courses
 

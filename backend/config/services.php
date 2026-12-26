@@ -55,4 +55,9 @@ return [
         'ffprobe' => env('FFPROBE_PATH', 'ffprobe'),
     ],
 
+    // Phone push notifications (App\Services\Push): the Firebase service account file. Never in git.
+    'fcm' => [
+        'credentials' => env('FCM_CREDENTIALS') ?: storage_path('app/private/firebase-service-account.json'),
+    ],
+
 ];

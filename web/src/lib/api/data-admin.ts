@@ -1,8 +1,9 @@
 import "server-only";
-import type { Coach, Course, BusinessAnalytics, LearningAnalytics, StudentProfile, AdminOverview, AssignmentAdmin, BatchSummary, ClassSession, CourseRequestRow, Doubt, Lead, PaymentRow, ProgramModule, SignupRow, StudentRow } from "../types";
+import type { AdminNotice, Coach, Course, BusinessAnalytics, LearningAnalytics, StudentProfile, AdminOverview, AssignmentAdmin, BatchSummary, ClassSession, CourseRequestRow, Doubt, Lead, PaymentRow, ProgramModule, SignupRow, StudentRow } from "../types";
 import { apiFetch, isMock } from "./client";
 import { cache } from "react";
 import { requireRole } from "./data";
+import { mockAnnouncements } from "./mock";
 import * as mock from "./mock-admin";
 import { mockCoaches, mockModules, mockSessions, mockShortCourses } from "./mock";
 import * as mstore from "./mock-store";
@@ -44,6 +45,13 @@ export const getCourseRequests = cache(async (): Promise<CourseRequestRow[]> => 
   if (!isMock) return apiFetch<CourseRequestRow[]>("/admin/course-requests");
   return [...mstore.store.courseRequests].sort((a, b) => Number(b.status === "pending") - Number(a.status === "pending"));
 });
+
+/** What the team sent to students, and whether phone push is set up on the server. */
+export async function getAdminNotices(): Promise<{ pushReady: boolean; items: AdminNotice[] }> {
+  await requireRole();
+  if (!isMock) return apiFetch("/admin/announcements");
+  return { pushReady: false, items: mockAnnouncements(new Date()).map((a) => ({ ...a, batchName: null })) };
+}
 
 export async function getAdminPayments(): Promise<PaymentRow[]> {
   await requireRole();

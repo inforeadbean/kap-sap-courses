@@ -14,7 +14,7 @@ import { getAdminCourses, getBatches, getSignups, getStudents } from "../api/dat
 import { DEMO_VIDEOS, mockCoaches } from "../api/mock";
 import { nextId, store } from "../api/mock-store";
 import { isSafeCover } from "../course-covers";
-import type { ActionResult, BatchSummary, ClassSession, Course, CourseDraft, CourseRequestRow, Lead, Lesson, PaymentRow, StudentRow } from "../types";
+import type { ActionResult, AdminNotice, BatchSummary, ClassSession, Course, CourseDraft, CourseRequestRow, Lead, Lesson, PaymentRow, StudentRow } from "../types";
 import { COURSE_KAP } from "@/content/site";
 
 const STAFF = ["super_admin", "admin"] as const;
@@ -171,6 +171,29 @@ export async function decideCourseRequest(id: number, input: z.input<typeof deci
   if (!row) return { ok: false, error: "This request is gone. Reload the page." };
   Object.assign(row, { status: p.data.status, reply: p.data.reply || null, decidedAt: new Date().toISOString(), decidedBy: me.name });
   return { ok: true, data: row };
+}
+
+/* ───────── Notifications to students ───────── */
+
+const noticeSchema = z.object({
+  title: z.string().trim().min(3, "Write a title.").max(120),
+  body: z.string().trim().min(3, "Write the message.").max(2000),
+  batchId: z.number().int().positive().nullable(),
+  pinned: z.boolean(),
+});
+
+export async function sendNotice(input: z.input<typeof noticeSchema>): Promise<ActionResult<AdminNotice>> {
+  await requireRole([...STAFF]);
+  const p = noticeSchema.safeParse(input);
+  if (!p.success) return { ok: false, error: first(p.error) };
+  if (isMock) return { ok: false, error: "Notifications need the live server." };
+  return remote("/admin/announcements", "POST", p.data, "Couldn't send. Please try again.");
+}
+
+export async function deleteNotice(id: number): Promise<ActionResult> {
+  await requireRole([...STAFF]);
+  if (isMock) return { ok: false, error: "Notifications need the live server." };
+  return remote(`/admin/announcements/${id}`, "DELETE", undefined, "Couldn't delete it.");
 }
 
 /* ───────── Batches ───────── */

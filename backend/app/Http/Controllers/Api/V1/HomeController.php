@@ -11,6 +11,7 @@ use App\Models\Program;
 use App\Models\User;
 use App\Services\Community;
 use App\Services\CourseAccess;
+use App\Services\Notices;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -136,6 +137,11 @@ class HomeController extends Controller
         $d = $request->validate(['note' => ['nullable', 'string', 'max:500']]);
         $program = Program::where('slug', $slug)->where('is_published', true)->firstOrFail();
         $row = $this->access->ask($request->user(), $program, $d['note'] ?? null);
+
+        // Asking twice while it waits tells the team only once
+        if ($row->wasRecentlyCreated || $row->wasChanged('status')) {
+            app(Notices::class)->courseAsked($row->load('user', 'program'));
+        }
 
         return response()->json(['data' => $row->toStudentArray() + [
             'message' => 'Our team will check it. The course opens here as soon as it is approved.',

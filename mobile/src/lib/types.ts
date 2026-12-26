@@ -80,6 +80,8 @@ export interface Announcement {
   body: string;
   createdAt: string;
   pinned: boolean;
+  /** Where a tap goes (lib/notice-link.ts). */
+  link?: string | null;
 }
 
 export interface Submission {

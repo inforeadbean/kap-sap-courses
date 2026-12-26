@@ -122,3 +122,9 @@ export async function requestCourse(slug: string, note: string): Promise<ActionR
     return { ok: false, error: e instanceof ApiError && e.status === 422 ? e.message : "Couldn't send your request. Please try again." };
   }
 }
+
+/** The notifications page is open: nothing on the bell is new any more. */
+export async function markNoticesSeen(): Promise<void> {
+  await requireUser();
+  if (!isMock) await apiFetch("/my/notices/seen", { method: "POST" }).catch(() => undefined);
+}

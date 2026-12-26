@@ -16,7 +16,11 @@ class DoubtAdminController extends Controller
     {
         $data = $request->validate(['body' => ['required', 'string', 'min:2', 'max:4000']]);
         $doubt = Doubt::with('user', 'answerer')->findOrFail($id);
+        $first = ! $doubt->answered_at; // editing an answer later stays quiet
         $doubt->update(['answer_body' => trim($data['body']), 'answered_by' => $request->user()->id, 'answered_at' => now()]);
+        if ($first) {
+            app(\App\Services\Notices::class)->questionAnswered($doubt);
+        }
 
         return response()->json(['data' => $doubt->fresh(['user', 'answerer'])->toStudentArray()]);
     }

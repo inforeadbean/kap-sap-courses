@@ -11,8 +11,10 @@ use App\Models\Installment;
 use App\Models\Lead;
 use App\Models\LessonProgress;
 use App\Models\Payment;
+use App\Models\PushToken;
 use App\Models\ReminderPref;
 use App\Models\User;
+use App\Models\UserNotice;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -59,6 +61,8 @@ class AccountController extends Controller
                 Certificate::where('user_id', $me->id)->delete();
                 CourseRequest::where('user_id', $me->id)->delete();
                 ReminderPref::where('user_id', $me->id)->delete();
+                UserNotice::where('user_id', $me->id)->delete();
+                PushToken::where('user_id', $me->id)->delete();
                 $me->forceFill([
                     'name' => 'Deleted account',
                     'email' => null,

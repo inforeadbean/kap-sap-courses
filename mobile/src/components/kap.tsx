@@ -9,6 +9,7 @@ import { Icon, type IconName } from '@/components/icon';
 import { Backdrop, Frost, GradFill } from '@/components/glass';
 import { brand, font, glass, isGlass, isMinimal } from '@/lib/brand';
 import { initials } from '@/lib/community';
+import { useUnread } from '@/lib/unread';
 import { useT } from '@/lib/i18n';
 import { useReduceMotion } from '@/lib/motion';
 import { BeanParty, LiquidRefreshIndicator, useLiquidRefresh } from '@/components/liquid-refresh';
@@ -67,7 +68,7 @@ export function AppBar({ title, back, hello, onHeight, expanded, onBubble }: { t
         </View>
         )}
         <View style={styles.barIcons}>
-          <BarIcon icon="notifications-outline" label={t.home.announcements} onPress={() => router.push('/notices')} />
+          <Bell />
         </View>
       </View>
   );
@@ -138,8 +139,33 @@ export function SplitBar({ title, onHeight }: { title?: string; onHeight?: (h: n
             </View>
           </Frost>
         </View>
-        <GlassRound icon="notifications-outline" label={t.home.announcements} onPress={() => router.push('/notices')} />
+        <Bell round />
       </View>
+    </View>
+  );
+}
+
+/** The bell of every top bar, with how many notifications are new. */
+function Bell({ round }: { round?: boolean }) {
+  const { t } = useT();
+  const unread = useUnread();
+  const label = unread ? `${t.home.announcements}, ${t.home.unread(unread)}` : t.home.announcements;
+  const Button = round ? GlassRound : BarIcon;
+  return (
+    <View>
+      <Button icon="notifications-outline" label={label} onPress={() => router.push('/notices')} />
+      <UnreadDot n={unread} />
+    </View>
+  );
+}
+
+function UnreadDot({ n }: { n: number }) {
+  if (!n) return null;
+  return (
+    <View pointerEvents="none" style={styles.unread}>
+      <Text style={styles.unreadText} maxFontSizeMultiplier={1.2}>
+        {n > 9 ? '9+' : n}
+      </Text>
     </View>
   );
 }
@@ -189,6 +215,7 @@ function MorphBar({ title, hello, expanded, onHeight, onBubble }: { title?: stri
   const { t } = useT();
   const { width } = useWindowDimensions();
   const reduce = useReduceMotion();
+  const unread = useUnread();
   const full = Math.min(width - 24, MAX_W);
   const p = useState(() => new Animated.Value(expanded ? 1 : 0))[0];
   const squash = useState(() => new Animated.Value(0))[0];
@@ -258,9 +285,15 @@ function MorphBar({ title, hello, expanded, onHeight, onBubble }: { title?: stri
             )}
           </Animated.View>
           <Animated.View pointerEvents={expanded ? 'auto' : 'none'} style={[styles.morphBell, { opacity: fade, transform: [{ scale: bellIn }] }]}>
-            <BarIcon icon="notifications-outline" label={t.home.announcements} onPress={() => router.push('/notices')} />
+            <Bell />
           </Animated.View>
         </Animated.View>
+        {/* Folded, the bell is hidden, so the number sits on the edge of the bubble (outside it: the capsule clips) */}
+        {expanded ? null : (
+          <View pointerEvents="none" style={{ position: 'absolute', top: insets.top + 6, left: '50%', marginLeft: BAR_H / 2 - 18, width: 20, height: 20 }}>
+            <UnreadDot n={unread} />
+          </View>
+        )}
       </View>
     </View>
   );
@@ -443,6 +476,8 @@ const styles = StyleSheet.create({
   helloKicker: { fontFamily: font.medium, fontSize: 13.5, color: brand.accent },
   helloName: { fontFamily: font.heavy, fontSize: 19, color: brand.ink, letterSpacing: -0.2 },
   barIcon: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.1)' },
+  unread: { position: 'absolute', top: -2, right: -2, minWidth: 20, height: 20, paddingHorizontal: 5, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: brand.accent, borderWidth: 2, borderColor: '#fff' },
+  unreadText: { fontFamily: font.bold, fontSize: 11, lineHeight: 14, color: '#fff' },
   barIconMinimal: { borderRadius: 8, backgroundColor: 'transparent', borderWidth: 1, borderColor: brand.line },
   // Glass: a liquid-glass capsule floating over the page (same family as the bottom menu)
   barFloatWrap: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 20 },

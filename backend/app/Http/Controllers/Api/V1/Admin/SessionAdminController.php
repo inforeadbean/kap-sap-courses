@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\ClassSessionResource;
 use App\Models\Batch;
 use App\Models\ClassSession;
+use App\Services\Notices;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -21,6 +22,8 @@ use Illuminate\Validation\Rule;
  */
 class SessionAdminController extends Controller
 {
+    public function __construct(private Notices $notices) {}
+
     private const TYPES = ['live', 'webinar', 'mentorship'];
 
     /** POST /admin/sessions */
@@ -55,6 +58,9 @@ class SessionAdminController extends Controller
             'recording_status' => 'off',
             'join_url' => $d['join_url'],
         ]);
+        if ($session->ends_at->isFuture()) {
+            $this->notices->classNews($session, 'added');
+        }
 
         return response()->json(['data' => $this->shape($request, $session)], 201);
     }
@@ -100,7 +106,21 @@ class SessionAdminController extends Controller
             $session->starts_at = $starts;
             $session->ends_at = $starts->copy()->addMinutes($minutes);
         }
+        $moved = $session->isDirty('starts_at');
+        if ($moved) {
+            $session->forceFill(['reminded_day_at' => null, 'reminded_min15_at' => null]);
+        }
+        $cancelled = $session->isDirty('is_cancelled');
+        $recording = $session->isDirty('recording_url') && $session->recording_url;
         $session->save();
+        $ahead = $session->ends_at->isFuture();
+        if ($recording) {
+            $this->notices->classNews($session, 'recording');
+        } elseif ($ahead && $cancelled) {
+            $this->notices->classNews($session, $session->is_cancelled ? 'cancelled' : 'added');
+        } elseif ($ahead && $moved && ! $session->is_cancelled) {
+            $this->notices->classNews($session, 'moved');
+        }
 
         return response()->json(['data' => $this->shape($request, $session)]);
     }
@@ -108,7 +128,11 @@ class SessionAdminController extends Controller
     /** DELETE /admin/sessions/{id}: removes the class (and who joined it). */
     public function destroy(int $id): Response
     {
-        ClassSession::findOrFail($id)->delete();
+        $session = ClassSession::findOrFail($id);
+        if ($session->starts_at->isFuture() && ! $session->is_cancelled) {
+            $this->notices->classNews($session, 'cancelled');
+        }
+        $session->delete();
 
         return response()->noContent();
     }

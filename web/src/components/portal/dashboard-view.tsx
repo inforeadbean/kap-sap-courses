@@ -15,6 +15,7 @@ import { Bar, Section, ShowMore, card } from "@/components/portal/ui";
 import { useState } from "react";
 import { kapCurriculum as curriculum } from "@/content/site";
 import { FEATURES } from "@/lib/features";
+import { noticeHref } from "@/lib/notice-links";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 
@@ -246,7 +247,7 @@ export function DashboardView({
           )}
 
           <motion.div variants={item}>
-            <Section title={H.announcements} action={notices.length > NOTICE_STEP ? <span className="text-sm text-fg-muted tabular-nums">{notices.length}</span> : undefined}>
+            <Section title={H.announcements} action={<Link href="/student/notices" className="text-sm font-semibold text-bean-700 hover:underline">{H.allNotices}</Link>}>
               {announcements.length === 0 ? (
                 <p className="py-4 text-base text-fg-muted">{H.noNotices}</p>
               ) : (
@@ -261,7 +262,7 @@ export function DashboardView({
                               <Pin className="size-3" /> {H.pinned}
                             </span>
                           )}
-                          <h3 className="text-base font-semibold leading-snug text-fg">{a.title}</h3>
+                          <h3 className="text-base font-semibold leading-snug text-fg">{noticeHref(a.link) ? <Link href={noticeHref(a.link)!} className="hover:underline">{a.title}</Link> : a.title}</h3>
                           <p className="mt-1 max-w-3xl text-base leading-relaxed text-fg-muted">{a.body}</p>
                         </div>
                         <time dateTime={a.createdAt} className="shrink-0 text-sm text-fg-muted sm:pt-0.5">{fmtDayLong(a.createdAt)}</time>

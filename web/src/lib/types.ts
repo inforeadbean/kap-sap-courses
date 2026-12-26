@@ -198,6 +198,18 @@ export interface Announcement {
   body: string;
   createdAt: string;
   pinned: boolean;
+  /** Where a tap goes, e.g. course:kitchen-auto-pilot (see lib/notice-links.ts). */
+  link?: string | null;
+}
+
+/** A notice the team wrote (Admin → Notifications). `batchName` null = every student. */
+export interface AdminNotice {
+  id: number;
+  title: string;
+  body: string;
+  pinned: boolean;
+  batchName: string | null;
+  createdAt: string;
 }
 
 export interface LeadInput {

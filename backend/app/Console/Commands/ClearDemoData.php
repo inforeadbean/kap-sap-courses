@@ -21,7 +21,7 @@ class ClearDemoData extends Command
     /** Whole tables that only hold activity made by demo users. */
     private const WIPE = [
         'attendances', 'lesson_progress', 'certificates', 'payments', 'installments', 'assignment_submissions',
-        'assignments', 'doubts', 'announcements', 'billing_profiles', 'reminder_prefs', 'class_sessions',
+        'assignments', 'doubts', 'announcements', 'user_notices', 'push_tokens', 'billing_profiles', 'reminder_prefs', 'class_sessions',
         'enrollments', 'batches', 'referrals', 'follows', 'post_reports', 'post_likes', 'post_comments',
         'poll_votes', 'poll_options', 'posts', 'short_likes', 'shorts', 'chat_messages', 'conversations',
         'coach_messages', 'event_interests', 'cache', 'cache_locks', 'sessions',

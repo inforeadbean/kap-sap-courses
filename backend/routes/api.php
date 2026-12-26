@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\V1\AccountController;
 use App\Http\Controllers\Api\V1\AppDownloadController;
 use App\Http\Controllers\Api\V1\Admin\AnalyticsController;
+use App\Http\Controllers\Api\V1\Admin\AnnouncementAdminController;
 use App\Http\Controllers\Api\V1\Admin\BatchAdminController;
 use App\Http\Controllers\Api\V1\Admin\CourseAdminController;
 use App\Http\Controllers\Api\V1\Admin\CourseRequestAdminController;
@@ -27,6 +28,7 @@ use App\Http\Controllers\Api\V1\LessonController;
 use App\Http\Controllers\Api\V1\StudentController;
 use App\Http\Controllers\Api\V1\MyController;
 use App\Http\Controllers\Api\V1\HomeController;
+use App\Http\Controllers\Api\V1\NoticeController;
 use App\Http\Controllers\Api\V1\ProfileController;
 use App\Http\Controllers\Api\V1\ProgramController;
 use App\Http\Controllers\Api\V1\SessionController;
@@ -73,7 +75,12 @@ Route::prefix('v1')->group(function () {
         Route::post('sessions/{id}/join', [SessionController::class, 'join'])->whereNumber('id')->middleware('throttle:30,1');
 
         Route::get('my/payments', [StudentController::class, 'payments']);
-        Route::get('my/announcements', [StudentController::class, 'announcements']);
+        // The bell: announcements and this person's own notices, and the phones that get them as push
+        Route::get('my/announcements', [NoticeController::class, 'index']);
+        Route::get('my/notices/unread', [NoticeController::class, 'unread']);
+        Route::post('my/notices/seen', [NoticeController::class, 'seen']);
+        Route::post('my/push-token', [NoticeController::class, 'addPhone'])->middleware('throttle:30,1');
+        Route::delete('my/push-token', [NoticeController::class, 'removePhone']);
         Route::get('my/assignments', [StudentController::class, 'assignments']);
         Route::post('assignments/{id}/submissions', [StudentController::class, 'submit'])->whereNumber('id');
         Route::get('my/doubts', [StudentController::class, 'doubts']);
@@ -171,6 +178,7 @@ Route::prefix('v1')->group(function () {
             Route::get('signups', [StudentAdminController::class, 'signups']);
             Route::get('batches', [BatchAdminController::class, 'index']);
             Route::get('course-requests', [CourseRequestAdminController::class, 'index']);
+            Route::get('announcements', [AnnouncementAdminController::class, 'index']);
             Route::get('courses', [CourseAdminController::class, 'index']);
             Route::get('courses/{slug}', [CourseAdminController::class, 'show']);
             Route::get('programs/{slug}/modules', [ProgramController::class, 'modules']);
@@ -194,6 +202,8 @@ Route::prefix('v1')->group(function () {
                 Route::delete('batches/{id}', [BatchAdminController::class, 'destroy'])->whereNumber('id');
 
                 Route::patch('course-requests/{id}', [CourseRequestAdminController::class, 'update'])->whereNumber('id');
+                Route::post('announcements', [AnnouncementAdminController::class, 'store'])->middleware('throttle:20,1');
+                Route::delete('announcements/{id}', [AnnouncementAdminController::class, 'destroy'])->whereNumber('id');
                 Route::post('courses', [CourseAdminController::class, 'store']);
                 Route::patch('courses/{slug}', [CourseAdminController::class, 'update']);
                 Route::delete('courses/{slug}', [CourseAdminController::class, 'destroy']);

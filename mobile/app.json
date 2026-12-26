@@ -12,7 +12,7 @@
     },
     "android": {
       "package": "com.redbeanhospitality.kitchenautopilot",
-      "versionCode": 2,
+      "versionCode": 3,
       "adaptiveIcon": {
         "backgroundColor": "#fdfbf8",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -63,6 +63,17 @@
         }
       ],
       "expo-asset",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/images/notification-icon.png",
+          "color": "#e3262f",
+          "defaultChannel": "kap_news",
+          "sounds": [
+            "./assets/sounds/kap_notify.wav"
+          ]
+        }
+      ],
       "./plugins/with-release-signing"
     ],
     "experiments": {
